@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude API 全体像</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#1d1d1b; --sub:#5d5d58; --line:#d9d8d2;
+  --app:#e8f0fb; --app-b:#3b6fb6; --claude:#fbeee6; --claude-b:#c4623a;
+  --ext:#eaf5ec; --ext-b:#3e8a52; --warn:#fff6dc; --warn-b:#b88a12; --code:#f1f0ec;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+    --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+    --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+  --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+  --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:40px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:.88rem;color:var(--sub)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:.86rem}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.app{background:var(--app);border:2px solid var(--app-b)}
+.claude{background:var(--claude);border:2px solid var(--claude-b)}
+.ext{background:var(--ext);border:2px solid var(--ext-b)}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid currentColor;margin-left:6px;vertical-align:2px}
+.box-title{font-weight:700;margin:0 0 4px}
+ul{margin:4px 0;padding-left:1.3em}
+
+/* 全体図 */
+.overview{display:grid;grid-template-columns:1fr 64px 1.5fr 64px 1fr;gap:0;align-items:stretch;margin-top:14px}
+.arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.72rem;color:var(--sub);text-align:center;line-height:1.3}
+.arrow b{font-size:1.4rem;color:var(--ink)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.inner{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.88rem}
+@media (max-width:760px){
+  .overview{grid-template-columns:1fr}
+  .arrow{flex-direction:row;gap:8px;padding:6px 0}
+  .arrow b{transform:rotate(90deg)}
+}
+
+/* リクエスト・レスポンス */
+.rr{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+@media (max-width:760px){.rr{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+.tbl{overflow-x:auto}
+
+/* ループ */
+.loop{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.step{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:start}
+.num{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:.9rem}
+.n-app{background:var(--app-b)} .n-cl{background:var(--claude-b)} .n-ext{background:var(--ext-b)}
+.step .card{padding:8px 12px}
+.back{border-left:3px dashed var(--sub);margin-left:14px;padding:4px 0 4px 18px;color:var(--sub);font-size:.88rem}
+
+/* 4方式 */
+.ways{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+@media (max-width:760px){.ways{grid-template-columns:1fr 1fr}}
+@media (max-width:460px){.ways{grid-template-columns:1fr}}
+.way h3{font-size:1rem;margin:0 0 4px}
+.who{font-size:.8rem;font-weight:700;color:var(--claude-b)}
+
+.warn{background:var(--warn);border:1px solid var(--warn-b);border-radius:10px;padding:12px 16px;margin-top:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+a{color:var(--app-b)}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Claude API 全体像</h1>
+<p class="lead">「アプリ」「Claude」「ツール」「ループ」の関係を1枚にまとめたメモ（CCDV-F の勉強用）</p>
+<p class="note">作成: 2026-11-24 ／ Claude との会話の内容をまとめたもの。<strong>細かい仕様（パラメータ名・イベント名など）は公式ドキュメントで裏どりすること</strong>（リンクは最後）。</p>
+
+<!-- 1 -->
+<h2>1. 登場人物と全体図</h2>
+<p>ポイントは<strong>「間に立つのは自分たちのアプリ」</strong>。Claude は考えて「このツールを使って」と頼むだけで、他のサービスを実際に呼ぶのはアプリ。</p>
+
+<div class="overview">
+  <div class="card">
+    <p class="box-title">ユーザー</p>
+    <div class="note">チャットで打つ人。<br>アラートなどで自動起動する場合は、人がいないこともある。</div>
+  </div>
+
+  <div class="arrow"><b>⇄</b>依頼<br>／回答</div>
+
+  <div class="card app">
+    <p class="box-title">自分たちのアプリ <span class="tag" style="color:var(--app-b)">自分で作る</span></p>
+    <div class="stack">
+      <div class="inner"><b>画面（UI）</b>：なくてもよい</div>
+      <div class="inner"><b>SDK</b>：API を呼ぶ窓口のライブラリ（<code>pip install anthropic</code> など）</div>
+      <div class="inner"><b>ループ</b>：Claude を呼ぶ → ツール実行 → 結果を返す、を繰り返す</div>
+      <div class="inner"><b>ツールの実装</b>：本当に DB や API を叩く関数</div>
+      <div class="inner"><b>フック・権限チェック</b>：実行前に止める／実行後に整形・記録</div>
+    </div>
+  </div>
+
+  <div class="arrow"><b>⇄</b>HTTP<br>（API キー）</div>
+
+  <div class="stack">
+    <div class="card claude">
+      <p class="box-title">Claude（モデル本体）</p>
+      <div class="note">Anthropic のサーバー<br>または AWS Bedrock／Google Vertex AI の中で動く。手元には来ない。</div>
+    </div>
+    <div class="card ext">
+      <p class="box-title">ツールの先にあるもの</p>
+      <div class="note">自社 DB、自社の注文 API、Slack、決済サービス…<br><b>アプリ</b>（または MCP サーバー）経由でだけつながる。</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <p class="box-title">Claude ができること</p>
+    <ul>
+      <li>文章を読んで考え、答える</li>
+      <li>渡されたツールの中から選んで「この引数で呼んで」と<b>頼む</b></li>
+    </ul>
+  </div>
+  <div class="card">
+    <p class="box-title">Claude ができないこと</p>
+    <ul>
+      <li>ツールを自分で実行する</li>
+      <li>渡されていないツールを使う</li>
+      <li>アプリのチェック（フック・権限）を飛ばす</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2>2. 1回の API 呼び出しの中身</h2>
+<p>API を呼ぶ ＝ JSON を1つ送って、JSON を1つ受け取るだけ（エンドポイントは Messages API）。</p>
+
+<div class="rr">
+  <div class="card app">
+    <p class="box-title">送るもの（リクエスト）</p>
+<pre>{
+  "model": "claude-...",
+  "max_tokens": 1024,
+  "system": "あなたは…（前提の指示書）",
+  "tools": [ { "name": "search_logs", … } ],
+  "messages": [
+    { "role": "user", "content": "障害を調べて" }
+  ],
+  "stream": true
+}</pre>
+  </div>
+  <div class="card claude">
+    <p class="box-title">返ってくるもの（レスポンス）</p>
+<pre>{
+  "role": "assistant",
+  "content": [
+    { "type": "text", "text": "ログを確認します" },
+    { "type": "tool_use", "id": "toolu_A",
+      "name": "search_logs",
+      "input": { "query": "error" } }
+  ],
+  "stop_reason": "tool_use",
+  "usage": { "input_tokens": 512,
+             "output_tokens": 48 }
+}</pre>
+  </div>
+</div>
+
+<div class="tbl" style="margin-top:12px">
+<table>
+<tr><th>項目</th><th>意味</th><th>たとえ／関連する問題</th></tr>
+<tr><td><code>system</code></td><td>開発者が書く前提の指示（役割・ルール・出力形式）。「強いお願い」であって強制ではない</td><td>新人に渡す業務マニュアル／agent2-3、prompt2-3</td></tr>
+<tr><td><code>messages</code></td><td>会話の履歴。user と assistant が交互に並ぶ。<b>毎回、履歴を全部送り直す</b></td><td>—</td></tr>
+<tr><td><code>tools</code></td><td>使える道具の一覧（名前・説明・引数の形）。中身の処理は渡さない</td><td>関数のシグネチャ＋doc コメント／agent2-7</td></tr>
+<tr><td><code>stream</code></td><td>true なら返事を SSE で少しずつ受け取る</td><td>チャットで文字が流れて出る／tech2-6</td></tr>
+<tr><td><code>content</code></td><td>返事の中身。text・tool_use・thinking などの「ブロック」が並ぶ</td><td>—</td></tr>
+<tr><td><code>stop_reason</code></td><td>止まった理由。<code>end_turn</code>＝終わり、<code>tool_use</code>＝ツールを呼んでほしい、<code>max_tokens</code>＝上限で途中切れ</td><td>ループを続けるかどうかの判断材料</td></tr>
+<tr><td><code>usage</code></td><td>使ったトークン数。料金はこれで決まる</td><td>model2 系</td></tr>
+</table>
+</div>
+
+<!-- 3 -->
+<h2>3. ツール使用ループ（エージェントループ）</h2>
+<p>2 の呼び出しを、<code>stop_reason</code> が <code>end_turn</code> になるか、終了条件を満たすまで繰り返す。これが「エージェント」。</p>
+
+<div class="loop">
+  <div class="step"><div class="num n-app">1</div><div class="card"><b>アプリ → Claude</b>：system・tools・これまでの messages を送る</div></div>
+  <div class="step"><div class="num n-cl">2</div><div class="card"><b>Claude → アプリ</b>：<code>tool_use</code>「search_logs を query="error" で呼んで」（stop_reason = tool_use）</div></div>
+  <div class="step"><div class="num n-app">3</div><div class="card"><b>アプリ</b>：<span style="color:var(--app-b);font-weight:700">PreToolUse フック</span>（危険なら止める）→ ツールを実際に実行 → <span style="color:var(--app-b);font-weight:700">PostToolUse フック</span>（整形・ログ）</div></div>
+  <div class="step"><div class="num n-ext">4</div><div class="card"><b>ツールの先</b>：ログ基盤・DB・外部 API が結果を返す</div></div>
+  <div class="step"><div class="num n-app">5</div><div class="card"><b>アプリ → Claude</b>：<code>tool_result</code> を返す（<b>tool_use の id と対応させる</b>）。終了条件をアプリ側で判定</div></div>
+  <div class="back">↑ 終わっていなければ 1 に戻る（messages に今回のやりとりを追加して送り直す）</div>
+  <div class="step"><div class="num n-cl">6</div><div class="card"><b>Claude</b>：十分な情報が集まったら text で回答（stop_reason = end_turn）→ ループ終了</div></div>
+</div>
+
+<div class="warn">
+  <b>ループで守るルール（どの方式でも消えない）</b>
+  <ul>
+    <li><b>ペアリング</b>：tool_use の1つ1つに、同じ id の tool_result を返す</li>
+    <li><b>終了条件</b>：モデル任せにせず、アプリ側でも持つ（暴走・コスト増を防ぐ）</li>
+    <li><b>依存のある呼び出しは順番に</b>：後のツールが前の結果を使うなら、description にそう書く（agent2-7）</li>
+    <li><b>毎回必ずやらせたい処理はフック</b>：プロンプトのお願いは確率的、フックは決定的（agent2-3）</li>
+  </ul>
+</div>
+
+<!-- 4 -->
+<h2>4. ワークフローか、エージェントか</h2>
+<div class="tbl">
+<table>
+<tr><th></th><th>ワークフロー</th><th>エージェント</th></tr>
+<tr><td>次の手順を決めるのは</td><td>コード（人間）</td><td>Claude</td></tr>
+<tr><td>手順</td><td>事前に列挙できる・毎回同じ</td><td>前の結果しだいで変わる</td></tr>
+<tr><td>ループ</td><td>なし（決まった回数だけ呼ぶ）</td><td>あり（3 のループ）</td></tr>
+<tr><td>予測・コスト</td><td>読みやすい</td><td>ターン数で増える</td></tr>
+</table>
+</div>
+<p class="note">選ぶ順番：単発の呼び出し → ワークフロー → エージェント。足りないときだけ上げる。見分け方は「経路を事前にコードで書けるか」。</p>
+
+<!-- 5 -->
+<h2>5. ループを誰が持つか（4つの方式）</h2>
+<p>3 のループを書く人が違うだけで、ループの中身とルールは同じ。</p>
+<div class="ways">
+  <div class="card way">
+    <h3>自前のループ</h3>
+    <div class="who">ループ：自分</div>
+    <p class="note">Messages API（＋Anthropic SDK）を直接使う。完全に制御できる。独自の承認・監査を毎回挟みたいとき（agent2-4）。</p>
+  </div>
+  <div class="card way">
+    <h3>Agent SDK</h3>
+    <div class="who">ループ：SDK（自分のプロセス内）</div>
+    <p class="note">Claude Code と同じループと道具を、自分のプログラムに組み込む。設定ファイルを読むかは <code>settingSources</code> で明示（agent2-5）。</p>
+  </div>
+  <div class="card way">
+    <h3>Managed Agents</h3>
+    <div class="who">ループ：Anthropic のサーバー</div>
+    <p class="note">ループとサンドボックスを任せる。長時間の実行向け。アプリは SSE で進み具合を受け取る。ZDR・HIPAA BAA の対象外とされる（要確認）。</p>
+  </div>
+  <div class="card way">
+    <h3>フレームワーク</h3>
+    <div class="who">ループ：LangGraph など</div>
+    <p class="note">既存のグラフや状態管理を活かせる。ただしループのルールは消えないので、Claude の機能が使えるか、トレースで追えるかを確認（agent2-6）。</p>
+  </div>
+</div>
+
+<!-- 6 -->
+<h2>6. その他の機能マップ（今後の勉強の地図）</h2>
+<div class="tbl">
+<table>
+<tr><th>機能</th><th>ひとことで</th><th>ドリルの分野</th></tr>
+<tr><td>ストリーミング（SSE）</td><td>返事をできた順に受け取る。長い出力はタイムアウト対策にも</td><td>tech2・api2</td></tr>
+<tr><td>プロンプトキャッシュ</td><td>毎回同じ前半部分（system など）を再利用して安く・速く。<code>cache_control</code> で区切る</td><td>api2・model2</td></tr>
+<tr><td>extended thinking</td><td>答える前に考える時間を与える。ツールと併用するときは thinking ブロックの扱いに注意</td><td>api2・tech2</td></tr>
+<tr><td>画像入力（vision）</td><td>写真や図を送って読ませる。解像度の上限あり</td><td>api2</td></tr>
+<tr><td>structured outputs</td><td>決めたスキーマどおりの JSON で返させる</td><td>design2・prompt2</td></tr>
+<tr><td>Message Batches API</td><td>急がない大量処理をまとめて安く</td><td>api2・model2</td></tr>
+<tr><td>MCP</td><td>ツールのつなぎ方の共通規格。サービスごとに MCP サーバーを作って差し込む</td><td>tools2・sec2</td></tr>
+<tr><td>Bedrock／Vertex AI</td><td>AWS・Google Cloud の中で Claude を使う。データの置き場所の要件で選ぶ</td><td>api2</td></tr>
+</table>
+</div>
+
+<!-- 7 -->
+<h2>7. ここまでに出てきた単語</h2>
+<div class="tbl">
+<table>
+<tr><th>単語</th><th>意味</th></tr>
+<tr><td>アプリ</td><td>Claude の API を呼び、ツールを実行している自分たちのプログラム全体。チャット画面はその入り口にすぎない</td></tr>
+<tr><td>SDK</td><td>API を呼びやすくするライブラリ。Anthropic SDK（API を包むだけ）と Agent SDK（ループごと提供）は別物</td></tr>
+<tr><td>ツール</td><td>Claude に渡す道具。見せるのは名前・説明・引数の形だけで、実行はアプリ</td></tr>
+<tr><td>tool_use／tool_result</td><td>Claude からの「呼んで」／アプリからの「結果はこれ」</td></tr>
+<tr><td>system prompt</td><td>開発者が書く前提の指示書。CLAUDE.md に近い</td></tr>
+<tr><td>フック</td><td>決まったタイミングでアプリが自動実行する処理。PreToolUse（実行前・止められる）／PostToolUse（実行後・止められない）</td></tr>
+<tr><td>supervisor／subagent</td><td>分解・統合する親役と、自分だけの文脈で動く子役。子は親の履歴を引き継がない</td></tr>
+<tr><td>トレース</td><td>エージェントが何をしたかの記録。<code>???</code> のような推測値は情報不足のサイン</td></tr>
+<tr><td>SSE</td><td>Server-Sent Events。サーバーから一方向にイベントを流し続ける仕組み</td></tr>
+<tr><td>few-shot</td><td>プロンプトに例をいくつか見せる手法</td></tr>
+<tr><td>決定的</td><td>同じ条件なら必ず同じ動き。プロンプトは確率的、フックは決定的</td></tr>
+</table>
+</div>
+
+<!-- 8 -->
+<h2>8. 裏どり先（公式）</h2>
+<ul>
+  <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>（ワークフローとエージェント）</li>
+  <li><a href="https://docs.claude.com/en/docs/get-started">Get started</a>（最初の API 呼び出し）</li>
+  <li><a href="https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview">Tool use</a>（tool_use／tool_result、並列呼び出し）</li>
+  <li><a href="https://docs.claude.com/en/docs/build-with-claude/streaming">Streaming</a>（SSE のイベント）</li>
+  <li><a href="https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/system-prompts">System prompts</a></li>
+  <li><a href="https://docs.claude.com/en/api/client-sdks">Client SDKs</a>／<a href="https://docs.claude.com/en/docs/agent-sdk/overview">Agent SDK</a></li>
+  <li><a href="https://docs.claude.com/en/docs/claude-code/hooks">Claude Code hooks</a></li>
+  <li><a href="https://modelcontextprotocol.io">Model Context Protocol</a></li>
+</ul>
+<p class="note">URL・パラメータ名・イベント名は会話中の説明をもとにしており、未検証のものを含む。リンク切れや記述の違いを見つけたら、このファイルを直す。</p>
+
+</main>
+</body>
+</html>
