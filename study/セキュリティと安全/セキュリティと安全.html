@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>セキュリティと安全</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#1d1d1b; --sub:#5d5d58; --line:#d9d8d2;
+  --app:#e8f0fb; --app-b:#3b6fb6; --claude:#fbeee6; --claude-b:#c4623a;
+  --ext:#eaf5ec; --ext-b:#3e8a52; --warn:#fff6dc; --warn-b:#b88a12; --code:#f1f0ec;
+  --ng:#b23b3b; --ng-bg:#fbe9e9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+    --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+    --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+    --ng:#e88080; --ng-bg:#3a2222;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+  --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+  --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+  --ng:#e88080; --ng-bg:#3a2222;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:40px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:1rem;margin:20px 0 0}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:.88rem;color:var(--sub)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:.86rem}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.app{background:var(--app);border:2px solid var(--app-b)}
+.claude{background:var(--claude);border:2px solid var(--claude-b)}
+.ext{background:var(--ext);border:2px solid var(--ext-b)}
+.warn{background:var(--warn);border:2px solid var(--warn-b)}
+.ng{background:var(--ng-bg);border:2px solid var(--ng)}
+.box-title{font-weight:700;margin:0 0 4px}
+ul{margin:4px 0;padding-left:1.3em}
+.summary{margin-top:14px;font-size:1rem}
+.summary b{color:var(--claude-b)}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+
+/* 層状防御 */
+.defense{display:grid;grid-template-columns:110px repeat(4,1fr) 110px;gap:8px;align-items:stretch;margin-top:14px}
+.defense .end{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:.85rem;border-radius:10px;padding:8px}
+.attack{background:var(--ng-bg);border:2px solid var(--ng);color:var(--ng)}
+.goal{background:var(--card);border:2px dashed var(--sub);color:var(--sub)}
+.wall{border-radius:10px;padding:10px;font-size:.85rem;display:flex;flex-direction:column;gap:4px}
+.wall .k{font-weight:700;font-size:.9rem}
+.wall .lowers{font-size:.75rem;font-weight:700;margin-top:auto;padding-top:4px;border-top:1px dashed currentColor}
+.pass{display:grid;grid-template-columns:110px repeat(4,1fr) 110px;gap:8px;margin-top:6px;font-size:.78rem;text-align:center;color:var(--ng)}
+
+/* 非信頼の入力 */
+.uflow{display:grid;grid-template-columns:1fr 30px 1fr 30px 1fr 30px 1fr;align-items:stretch;margin-top:12px}
+.uflow .arrow{display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--sub)}
+.uflow .card{font-size:.88rem}
+.outcome{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px;max-width:520px;margin-left:auto}
+
+/* PII */
+.mask{font-family:Consolas,monospace;font-size:.82rem;line-height:1.8;margin-top:6px}
+.mask .hid{background:var(--ink);color:var(--bg);padding:0 4px;border-radius:3px}
+.mask .leak{color:var(--ng);font-weight:700}
+
+/* 秘密 */
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}
+.git{font-family:Consolas,monospace;font-size:.8rem;line-height:1.8;margin-top:6px}
+.git .bad{color:var(--ng);font-weight:700}
+
+@media (max-width:760px){
+  .defense,.pass{grid-template-columns:1fr}
+  .pass{display:none}
+  .compare,.three,.outcome{grid-template-columns:1fr}
+  .uflow{grid-template-columns:1fr}
+  .uflow .arrow{transform:rotate(90deg);padding:2px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>セキュリティと安全</h1>
+<p class="lead">CCDV-F 分野7（セキュリティと安全性）のまとめ</p>
+
+<div class="card warn summary">
+  プロンプトの一文は<b>お願いで、強制ではない</b>。<br>
+  非信頼の入力は指示と分けて<b>データとして扱い</b>、危険な行動は<b>フックと最小権限</b>で止める。<br>
+  秘密は<b>環境変数かシークレットマネージャ</b>に置き、識別子は<b>用途ごとに分けて</b>記録を残す。
+</div>
+
+<!-- ===================== 1 ===================== -->
+<h2>1. 層状防御：1つ破られても崩れないように重ねる</h2>
+
+<div class="defense">
+  <div class="end attack">注入<br>（攻撃）</div>
+  <div class="wall card app">
+    <span class="k">モデルの訓練・分類器</span>
+    <span>注入を見抜く</span>
+    <span class="lowers">↓ 注入が<b>成立する</b>頻度</span>
+  </div>
+  <div class="wall card app">
+    <span class="k">データの扱い</span>
+    <span>区切りで包み、指示と分ける</span>
+    <span class="lowers">↓ 成立した注入が<b>実行される</b>頻度</span>
+  </div>
+  <div class="wall card warn">
+    <span class="k">フック</span>
+    <span>行動の前に検査して止め、記録する</span>
+    <span class="lowers">行動の前に<b>強制</b>する</span>
+  </div>
+  <div class="wall card warn">
+    <span class="k">最小権限</span>
+    <span>そもそもできることを絞る</span>
+    <span class="lowers">↓ 成功しても<b>届く範囲</b></span>
+  </div>
+  <div class="end goal">被害</div>
+</div>
+<div class="pass">
+  <span></span><span>すり抜けても…</span><span>すり抜けても…</span><span>すり抜けても…</span><span>届く範囲が狭い</span><span></span>
+</div>
+
+<div class="compare">
+  <div class="card app">
+    <p class="box-title">確率で減らす層（青）</p>
+    モデルの訓練・分類器、データの扱い<br>
+    <span class="note">頻度は下げるが、ゼロにはできない</span>
+  </div>
+  <div class="card warn">
+    <p class="box-title">決定的に止める層（黄）</p>
+    フック、最小権限<br>
+    <span class="note">モデルの判断に関係なく必ず効く</span>
+  </div>
+</div>
+<p class="note"><b>どれか1つでは足りない。</b>重ねることで、1つが破られても次の層で止まる。</p>
+
+<!-- ===================== 2 ===================== -->
+<h2>2. 非信頼の入力</h2>
+<p class="lead">他人が書ける内容（ウェブページ・社内 wiki・メール・ツールの結果）は、区切りで包んで<b>データとして</b>渡す。</p>
+
+<div class="uflow">
+  <div class="card">
+    <p class="box-title">他人が書ける内容</p>
+    <span class="note">ウェブページ・社内 wiki・メール・ツールの結果</span>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card app">
+    <p class="box-title">区切りで包む</p>
+    <code>&lt;document&gt;…&lt;/document&gt;</code><br>
+    <span class="note">データとして渡す</span>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card claude">
+    <p class="box-title">読んだ後の行動</p>
+    <span class="note">外部送信・書き込み</span>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card warn">
+    <p class="box-title">フックで検査</p>
+    <span class="note">宛先や範囲</span>
+  </div>
+</div>
+<div class="outcome">
+  <div class="card ext" style="text-align:center">範囲内<br><b>実行</b></div>
+  <div class="card ng" style="text-align:center">外れたら<br><b>人の承認へ回す</b></div>
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2>3. PII とログ</h2>
+<p class="lead">ログに残す<b>前に</b>伏せる。</p>
+
+<div class="compare">
+  <div class="card ext">
+    <p class="box-title">決定的な処理で伏せる（推奨）</p>
+    パターン検出によるマスキング
+    <div class="mask">
+      元：電話 090-1234-5678<br>
+      後：電話 <span class="hid">***-****-****</span>
+    </div>
+    <span class="note">パターンに合えば必ず伏せられる</span>
+  </div>
+  <div class="card ng">
+    <p class="box-title">モデルに伏せさせる</p>
+    「個人情報を伏せて」と頼む
+    <div class="mask">
+      後：電話 <span class="hid">***</span>、メール <span class="leak">taro@example.com</span><br>
+      <span class="leak">← 取りこぼし</span>
+    </div>
+    <span class="note">取りこぼしが出る</span>
+  </div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <p class="box-title">さらに絞る</p>
+  <ul>
+    <li><b>保存期間</b>を決める</li>
+    <li><b>閲覧できる人</b>を絞る</li>
+  </ul>
+</div>
+
+<!-- ===================== 4 ===================== -->
+<h2>4. 秘密と識別子</h2>
+
+<div class="three">
+  <div class="card ng">
+    <p class="box-title">コミットした秘密は履歴に残る</p>
+    <div class="git">
+      commit A：API キーを追加 <span class="bad">← 残る</span><br>
+      commit B：API キーを削除
+    </div>
+    <span class="note">消しても<b>ローテーション</b>（キーの作り直し）が要る</span>
+  </div>
+  <div class="card ext">
+    <p class="box-title">設定ファイルには参照だけ</p>
+    <pre style="margin:6px 0">api_key: ${API_KEY}</pre>
+    <span class="note">中身は環境変数かシークレットマネージャに置く</span>
+  </div>
+  <div class="card app">
+    <p class="box-title">識別子は用途ごとに分ける</p>
+    CI やサービスには<b>専用の最小権限</b>の識別子を発行する<br>
+    <span class="note">誰が何をしたかを追えるようにする</span>
+  </div>
+</div>
+
+<div class="card warn" style="margin-top:14px">
+  <p class="box-title">プロンプトの一文はお願いで、強制ではない</p>
+  「秘密を出力しないこと」「外部に送信しないこと」とプロンプトに書いても、守られる保証はない。<br>
+  → 強制したいことは<b>フック・権限・設定</b>の側で決める。
+</div>
+
+<p class="note" style="margin-top:30px">裏どり先：公式ドキュメントの Mitigate jailbreaks and prompt injections、Claude Code の Security・Hooks・Settings（permissions）、API キーの管理（Console）のページ</p>
+</main>
+</body>
+</html>

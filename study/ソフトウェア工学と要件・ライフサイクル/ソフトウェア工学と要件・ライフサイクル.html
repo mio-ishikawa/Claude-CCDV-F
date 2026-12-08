@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ソフトウェア工学とライフサイクル</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#1d1d1b; --sub:#5d5d58; --line:#d9d8d2;
+  --app:#e8f0fb; --app-b:#3b6fb6; --claude:#fbeee6; --claude-b:#c4623a;
+  --ext:#eaf5ec; --ext-b:#3e8a52; --warn:#fff6dc; --warn-b:#b88a12; --code:#f1f0ec;
+  --ng:#b23b3b; --ng-bg:#fbe9e9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+    --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+    --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+    --ng:#e88080; --ng-bg:#3a2222;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+  --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+  --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+  --ng:#e88080; --ng-bg:#3a2222;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:40px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:1rem;margin:20px 0 0}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:.88rem;color:var(--sub)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:.86rem}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.app{background:var(--app);border:2px solid var(--app-b)}
+.claude{background:var(--claude);border:2px solid var(--claude-b)}
+.ext{background:var(--ext);border:2px solid var(--ext-b)}
+.warn{background:var(--warn);border:2px solid var(--warn-b)}
+.ng{background:var(--ng-bg);border:2px solid var(--ng)}
+.box-title{font-weight:700;margin:0 0 4px}
+ul{margin:4px 0;padding-left:1.3em}
+.summary{margin-top:14px;font-size:1rem}
+.summary b{color:var(--claude-b)}
+
+/* ライフサイクル */
+.cycle{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.phase{text-align:center;padding:10px 4px;font-size:.88rem;font-weight:700;border-radius:8px}
+.phase small{display:block;font-weight:400;font-size:.72rem;color:var(--sub);line-height:1.4;margin-top:4px}
+.gates{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:4px;font-size:.75rem;text-align:center}
+.gate{border-radius:6px;padding:4px;font-weight:700}
+.back{margin-top:8px;border:2px dashed var(--app-b);border-top:none;border-radius:0 0 12px 12px;height:22px;position:relative}
+.back span{position:absolute;left:50%;transform:translateX(-50%);bottom:-11px;background:var(--bg);padding:0 8px;font-size:.78rem;color:var(--app-b);font-weight:700;white-space:nowrap}
+
+/* 比較 */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}
+
+/* シーケンス */
+.seq{font-family:Consolas,monospace;font-size:.82rem;line-height:1.9;margin-top:6px}
+.seq .bad{color:var(--ng);font-weight:700}
+.seq .good{color:var(--ext-b);font-weight:700}
+
+/* タイムライン（直列・並列） */
+.tl{margin-top:8px}
+.tl-row{display:flex;gap:3px;margin-top:3px}
+.tl-row i{display:block;height:14px;border-radius:3px;background:var(--app-b)}
+.tl-row i.ng{background:var(--ng)}
+
+/* 変更ループ */
+.flow{display:grid;grid-template-columns:1fr 36px 1fr 36px 2fr;align-items:stretch;margin-top:12px}
+.flow .arrow{display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:var(--sub)}
+.loopbox{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:6px}
+.loopbox span{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 10px;font-size:.88rem}
+
+/* 表 */
+.tbl-wrap{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:10px;overflow:hidden;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+thead th{background:var(--app);color:var(--app-b)}
+
+@media (max-width:760px){
+  .cycle,.gates{grid-template-columns:1fr}
+  .gates{display:none}
+  .back{display:none}
+  .compare,.three{grid-template-columns:1fr}
+  .flow{grid-template-columns:1fr}
+  .flow .arrow{transform:rotate(90deg);padding:4px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>ソフトウェア工学と要件・ライフサイクル</h1>
+<p class="lead">Claude を組み込んでも、土台は普通のソフトウェア工学</p>
+
+<div class="card warn summary">
+  問われるのは、<b>再送しても壊れない API 呼び出し</b>、<b>並列の上限</b>、<b>小さく刻んだ変更とレビュー</b>、そして<b>要件からフェーズを追う進め方</b>。
+</div>
+
+<!-- ===================== 1 ===================== -->
+<h2>1. ライフサイクルの7フェーズとゲート</h2>
+
+<div class="cycle">
+  <div class="phase card">要件<small>機能とインフラ（residency など）</small></div>
+  <div class="phase card">設計<small>提供先・モデル・信頼境界を選ぶ</small></div>
+  <div class="phase card">構築<small>作る</small></div>
+  <div class="phase card ext">テスト<small>eval と rubric を書いて走らせる</small></div>
+  <div class="phase card warn">デプロイ<small>ID を固定し、eval の結果で昇格を判断</small></div>
+  <div class="phase card app">運用<small>コストと誤りを計測</small></div>
+  <div class="phase card app">改善<small>要件へ戻す</small></div>
+</div>
+<div class="gates">
+  <span></span><span></span><span></span>
+  <span class="gate" style="color:var(--ext-b)">eval を書く</span>
+  <span class="gate" style="color:var(--warn-b)">昇格を止める</span>
+  <span></span><span></span>
+</div>
+<div class="back"><span>↺ 計測した結果を要件へ戻す</span></div>
+
+<div class="compare" style="margin-top:28px">
+  <div class="card ext">
+    <p class="box-title">テストフェーズ</p>
+    eval を<b>書いて走らせる</b>
+  </div>
+  <div class="card warn">
+    <p class="box-title">デプロイフェーズ</p>
+    eval の結果で<b>昇格を止める</b>（ゲート）<br>
+    <span class="note">モデル ID を固定してから出す</span>
+  </div>
+</div>
+<p class="note">ひっかけ：「eval を書く」のと「eval の結果で止める」のは別のフェーズ。</p>
+
+<!-- ===================== 2 ===================== -->
+<h2>2. REST と冪等性</h2>
+<p class="lead">冪等（べきとう）＝ <b>何回やっても結果が1回と同じ</b>。タイムアウト後の再送で副作用が二重に起きないようにする。</p>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>メソッド</th><th>何度呼ぶと</th><th>対策</th></tr></thead>
+  <tbody>
+    <tr><th><code>GET</code>（読むだけ）</th><td>何度呼んでも同じ</td><td>そのまま再送してよい</td></tr>
+    <tr><th><code>POST</code>（書き込み）</th><td>工夫しないと<b>重複する</b></td><td><b>冪等キー</b>を付ける</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="compare">
+  <div class="card ng">
+    <p class="box-title">冪等キーなし</p>
+    <div class="seq">
+      POST 注文 → サーバーで登録済み<br>
+      ← 返事がタイムアウト<br>
+      POST 注文（再送）→ もう一度登録<br>
+      <span class="bad">→ 注文が2件になる</span>
+    </div>
+  </div>
+  <div class="card ext">
+    <p class="box-title">冪等キーあり</p>
+    <div class="seq">
+      POST 注文 key=abc → 登録済み<br>
+      ← 返事がタイムアウト<br>
+      POST 注文 key=abc（再送）<br>
+      <span class="good">→ 「abc は処理済み」で1件のまま</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2>3. 非同期と並列</h2>
+<p class="lead"><code>async</code> で書いても、1件ずつ <code>await</code> すれば直列のまま。</p>
+
+<div class="three">
+  <div class="card">
+    <p class="box-title">1件ずつ await</p>
+    <span class="note">直列のまま（遅い）</span>
+    <div class="tl">
+      <div class="tl-row"><i style="width:30%"></i></div>
+      <div class="tl-row"><i style="width:30%;margin-left:30%"></i></div>
+      <div class="tl-row"><i style="width:30%;margin-left:60%"></i></div>
+    </div>
+  </div>
+  <div class="card ng">
+    <p class="box-title">gather だけ（上限なし）</p>
+    <span class="note">全部同時 → <b>レート制限（429）</b></span>
+    <div class="tl">
+      <div class="tl-row"><i style="width:30%"></i></div>
+      <div class="tl-row"><i style="width:30%"></i></div>
+      <div class="tl-row"><i class="ng" style="width:30%"></i></div>
+      <div class="tl-row"><i class="ng" style="width:30%"></i></div>
+    </div>
+  </div>
+  <div class="card ext">
+    <p class="box-title">gather ＋ セマフォ</p>
+    <span class="note">並列だが同時数に上限（例：2件まで）</span>
+    <div class="tl">
+      <div class="tl-row"><i style="width:30%"></i></div>
+      <div class="tl-row"><i style="width:30%"></i></div>
+      <div class="tl-row"><i style="width:30%;margin-left:30%"></i></div>
+      <div class="tl-row"><i style="width:30%;margin-left:30%"></i></div>
+    </div>
+  </div>
+</div>
+
+<pre># Python のイメージ
+sem = asyncio.Semaphore(2)            # 同時に2件まで
+
+async def call(item):
+    async with sem:                   # 空きがなければここで待つ
+        return await client.messages.create(...)
+
+results = await asyncio.gather(*(call(x) for x in items))</pre>
+
+<!-- ===================== 4 ===================== -->
+<h2>4. 変更とレビュー</h2>
+<p class="lead">大きな移行は、まず影響範囲を掴んでから、小さく刻んで進める。</p>
+
+<div class="flow">
+  <div class="card app">
+    <p class="box-title">explore</p>
+    <span class="note">コードを調べる</span>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card app">
+    <p class="box-title">plan</p>
+    <span class="note">影響範囲を掴む</span>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card ext">
+    <p class="box-title">単位ごとに繰り返す</p>
+    <div class="loopbox"><span>変更</span>→<span>テスト</span>→<span>コミット</span>↺</div>
+  </div>
+</div>
+
+<div class="compare">
+  <div class="card warn">
+    <p class="box-title">AI が書いた変更も</p>
+    <b>人のレビュー</b>と <b>CI</b> を通す
+  </div>
+  <div class="card warn">
+    <p class="box-title">PR は小さく</p>
+    <span class="note">小さいほどレビューしやすく、問題も見つけやすい</span>
+  </div>
+</div>
+
+<!-- ===================== 5 ===================== -->
+<h2>5. 要件</h2>
+
+<div class="compare">
+  <div class="card app">
+    <p class="box-title">機能要件</p>
+    「何をするか」を<b>検証できる形</b>で書く
+  </div>
+  <div class="card app">
+    <p class="box-title">インフラ要件</p>
+    <ul>
+      <li><b>latency</b>：応答の速さ</li>
+      <li><b>scale</b>：さばく量</li>
+      <li><b>residency</b>：データを置く場所（国・地域）</li>
+      <li><b>identity</b>：誰がアクセスするか（認証）</li>
+    </ul>
+  </div>
+</div>
+
+<p class="note" style="margin-top:30px">裏どり先：公式ドキュメントの Rate limits・Errors、Claude Code の Common workflows（explore → plan）、Python 公式の asyncio（gather・Semaphore）</p>
+</main>
+</body>
+</html>

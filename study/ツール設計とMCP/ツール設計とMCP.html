@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ツール設計とMCP</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#1d1d1b; --sub:#5d5d58; --line:#d9d8d2;
+  --app:#e8f0fb; --app-b:#3b6fb6; --claude:#fbeee6; --claude-b:#c4623a;
+  --ext:#eaf5ec; --ext-b:#3e8a52; --warn:#fff6dc; --warn-b:#b88a12; --code:#f1f0ec;
+  --ng:#b23b3b; --ng-bg:#fbe9e9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+    --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+    --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+    --ng:#e88080; --ng-bg:#3a2222;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+  --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+  --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+  --ng:#e88080; --ng-bg:#3a2222;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:40px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:1rem;margin:20px 0 0}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:.88rem;color:var(--sub)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:.86rem}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.app{background:var(--app);border:2px solid var(--app-b)}
+.claude{background:var(--claude);border:2px solid var(--claude-b)}
+.ext{background:var(--ext);border:2px solid var(--ext-b)}
+.warn{background:var(--warn);border:2px solid var(--warn-b)}
+.ng{background:var(--ng-bg);border:2px solid var(--ng)}
+.box-title{font-weight:700;margin:0 0 4px}
+ul{margin:4px 0;padding-left:1.3em}
+.summary{margin-top:14px;font-size:1rem}
+.summary b{color:var(--claude-b)}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.four .card{text-align:center}
+.four .q{font-size:.8rem;color:var(--sub)}
+
+/* 表 */
+.tbl-wrap{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:10px;overflow:hidden;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+thead th{background:var(--app);color:var(--app-b)}
+td.ok{color:var(--app-b);font-weight:700}
+
+/* 判断 */
+.dq{display:grid;grid-template-columns:1fr 30px 1fr;align-items:center;margin-top:8px}
+.dq .arrow{text-align:center;color:var(--sub);font-size:1.2rem}
+.dq .q{font-weight:700}
+.dq .a{font-weight:700;color:var(--app-b)}
+
+/* 承認フロー */
+.approve{display:grid;grid-template-columns:1fr 30px 1fr 30px 1fr 30px 1fr;align-items:stretch;margin-top:12px}
+.approve .arrow{display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--sub)}
+.approve .card{font-size:.88rem}
+
+/* MCP */
+.mcp{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;margin-top:12px;align-items:stretch}
+.server{display:flex;flex-direction:column;gap:8px}
+.who{font-size:.75rem;font-weight:700;display:inline-block;padding:0 8px;border-radius:999px;border:1px solid currentColor;margin-left:6px}
+
+@media (max-width:760px){
+  .compare,.three,.mcp{grid-template-columns:1fr}
+  .four{grid-template-columns:1fr 1fr}
+  .dq{grid-template-columns:1fr}
+  .dq .arrow{transform:rotate(90deg)}
+  .approve{grid-template-columns:1fr}
+  .approve .arrow{transform:rotate(90deg);padding:2px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>ツール設計とMCP</h1>
+<p class="lead">CCDV-F 分野8（ツールとMCP）のまとめ</p>
+
+<div class="card warn summary">
+  ツールを選ぶのは <b>description</b>。何をするか・いつ使うか・いつ使わないか・何を返すかを書く。<br>
+  危ない操作はプロンプトでなく<b>アプリ側の承認</b>で止める。<br>
+  「何として提供するか」は<b>4択</b>（組み込みツール・自作ツール・Skill・MCP）で、<b>再利用の範囲</b>と、<b>外の仕組みに生きたまま触れる必要があるか</b>で決める。
+</div>
+
+<!-- ===================== 1 ===================== -->
+<h2>1. ツールを選ぶのは description</h2>
+<p class="lead">Claude は description を読んで、どのツールをいつ呼ぶかを決める。</p>
+
+<div class="four">
+  <div class="card app"><p class="box-title">何をするか</p><span class="q">機能</span></div>
+  <div class="card app"><p class="box-title">いつ使うか</p><span class="q">使う場面</span></div>
+  <div class="card claude"><p class="box-title">いつ使わないか</p><span class="q">他のツールとの境目</span></div>
+  <div class="card app"><p class="box-title">何を返すか</p><span class="q">結果の形</span></div>
+</div>
+
+<div class="compare">
+  <div class="card ng">
+    <p class="box-title">足りない description</p>
+    <pre style="margin:6px 0">"Looks up an order."</pre>
+    <span class="note">何を渡せばよいか分からず、顧客名を渡してしまう</span>
+  </div>
+  <div class="card ext">
+    <p class="box-title">4つを書いた description</p>
+    <pre style="margin:6px 0;white-space:pre-wrap">注文IDから注文の状況を調べる。
+注文IDが分かっているときに使う。
+顧客名しか分からないときは使わない。
+状況・発送日・金額を返す。</pre>
+  </div>
+</div>
+
+<!-- ===================== 2 ===================== -->
+<h2>2. 何として提供するか（4択）</h2>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>要件</th><th>向く形</th><th>理由</th></tr></thead>
+  <tbody>
+    <tr><th>ファイル検索で足りる</th><td class="ok">○ 組み込みツール</td><td>作らなくてよい</td></tr>
+    <tr><th>1アプリで細かく制御</th><td class="ok">○ 自作ツール</td><td>description とエラーを握れる</td></tr>
+    <tr><th>手順を必要時だけ</th><td class="ok">○ Skill</td><td>普段は名前と説明だけ</td></tr>
+    <tr><th>複数アプリで共有</th><td class="ok">○ MCP</td><td>アプリと独立に保守</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>どれを選ぶか</h3>
+<div class="card" style="margin-top:8px">
+  <div class="dq"><span class="q">すでにある機能（ファイル操作・検索など）で足りる？</span><span class="arrow">→</span><span class="a">組み込みツール</span></div>
+  <div class="dq"><span class="q">手順や判断基準を、必要なときだけ読ませたい？</span><span class="arrow">→</span><span class="a">Skill</span></div>
+  <div class="dq"><span class="q">外部システムへの接続を、複数のアプリで共有したい？</span><span class="arrow">→</span><span class="a">MCP</span></div>
+  <div class="dq"><span class="q">1つのアプリの中で細かく制御したい？</span><span class="arrow">→</span><span class="a">自作ツール</span></div>
+</div>
+
+<div class="compare">
+  <div class="card app">
+    <p class="box-title">決め手 ① 再利用の範囲</p>
+    1つのアプリだけか、複数のアプリで使うか
+  </div>
+  <div class="card app">
+    <p class="box-title">決め手 ② 外の仕組みに生きたまま触れるか</p>
+    外部システムに接続して操作する必要があるか（手順を読ませるだけなら Skill）
+  </div>
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2>3. ツールセットの組み方</h2>
+
+<div class="three">
+  <div class="card ext">
+    <p class="box-title">最小限から始める</p>
+    足りないことが<b>確認できてから</b>足す
+  </div>
+  <div class="card ext">
+    <p class="box-title">name は具体的に</p>
+    <span class="note">例：<code>search</code> より <code>search_orders</code></span>
+  </div>
+  <div class="card ext">
+    <p class="box-title">required は本当に必須な項目だけ</p>
+  </div>
+</div>
+
+<h3>似た形のツールが並ぶと、選び間違いの最大の原因になる</h3>
+<div class="compare">
+  <div class="card ng">
+    <p class="box-title">似たツールが並ぶ</p>
+    <pre style="margin:6px 0">search_orders(query)
+search_invoices(query)
+search_refunds(query)</pre>
+    <span class="note">どれを呼べばよいか迷う</span>
+  </div>
+  <div class="card ext">
+    <p class="box-title">対策は2つ</p>
+    <ul>
+      <li>description で<b>使い分けを書く</b></li>
+      <li><b>type パラメータ付きの1つに統合</b>する
+        <pre style="margin:6px 0">search(type, query)
+  type: "order" | "invoice" | "refund"</pre>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===================== 4 ===================== -->
+<h2>4. エラーと承認</h2>
+
+<h3>失敗は空の結果で返さない</h3>
+<div class="compare">
+  <div class="card ng">
+    <p class="box-title">空の結果で返す</p>
+    <pre style="margin:6px 0">tool_result: []</pre>
+    <span class="note">Claude は「<b>該当なし</b>」と読んでしまう</span>
+  </div>
+  <div class="card ext">
+    <p class="box-title"><code>is_error</code> を付けて理由を返す</p>
+    <pre style="margin:6px 0">tool_result: {
+  is_error: true,
+  content: "DB に接続できません"
+}</pre>
+    <span class="note">失敗したと分かる</span>
+  </div>
+</div>
+
+<h3>取り消せない操作は、アプリが止めて人の承認を得る</h3>
+<div class="approve">
+  <div class="card claude">
+    <p class="box-title">① tool_use</p>
+    <span class="note">返金・削除・送信など</span>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card warn">
+    <p class="box-title">② アプリが止める</p>
+    <span class="note">受けた時点で実行しない</span>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card app">
+    <p class="box-title">③ 人の承認</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card ext">
+    <p class="box-title">④ 実行</p>
+  </div>
+</div>
+<p class="note">プロンプトで「返金は慎重に」と頼むのではなく、<b>アプリ側の仕組み</b>で止める。</p>
+
+<!-- ===================== 5 ===================== -->
+<h2>5. MCP サーバーが公開するもの</h2>
+
+<div class="mcp">
+  <div class="server">
+    <div class="card claude">
+      <p class="box-title">tools<span class="who" style="color:var(--claude-b)">モデルが呼ぶ</span></p>
+      モデルが呼ぶ操作
+    </div>
+    <div class="card app">
+      <p class="box-title">resources<span class="who" style="color:var(--app-b)">クライアントが取り込む</span></p>
+      読み取り専用のデータ<br>
+      <span class="note">固定アドレスとパラメータ付き</span>
+    </div>
+    <div class="card ext">
+      <p class="box-title">prompts<span class="who" style="color:var(--ext-b)">サーバー側で保守</span></p>
+      指示のテンプレート
+    </div>
+  </div>
+  <div>
+    <div class="tbl-wrap" style="margin-top:0">
+    <table>
+      <thead><tr><th>通信（トランスポート）</th><th>使う場面</th></tr></thead>
+      <tbody>
+        <tr><th>stdio</th><td>手元のサブプロセス</td></tr>
+        <tr><th>HTTP</th><td>別のマシン・共有</td></tr>
+        <tr><th>SSE だけの方式</th><td><b>旧式</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="card warn" style="margin-top:12px">
+      <p class="box-title">MCP が向くのは</p>
+      外部システムへの接続を<b>複数のアプリで共有</b>し、<b>アプリと独立に保守</b>したいとき
+    </div>
+  </div>
+</div>
+
+<p class="note" style="margin-top:30px">裏どり先：公式ドキュメントの Tool use（Define tools・Handle tool errors）、Agent Skills、Model Context Protocol（MCP 公式サイトの Concepts・Transports）のページ</p>
+</main>
+</body>
+</html>

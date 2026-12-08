@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モデル選択とコスト</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#1d1d1b; --sub:#5d5d58; --line:#d9d8d2;
+  --app:#e8f0fb; --app-b:#3b6fb6; --claude:#fbeee6; --claude-b:#c4623a;
+  --ext:#eaf5ec; --ext-b:#3e8a52; --warn:#fff6dc; --warn-b:#b88a12; --code:#f1f0ec;
+  --ng:#b23b3b; --ng-bg:#fbe9e9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+    --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+    --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+    --ng:#e88080; --ng-bg:#3a2222;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+  --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+  --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+  --ng:#e88080; --ng-bg:#3a2222;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:40px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:1rem;margin:20px 0 0}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:.88rem;color:var(--sub)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:.86rem}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.app{background:var(--app);border:2px solid var(--app-b)}
+.claude{background:var(--claude);border:2px solid var(--claude-b)}
+.ext{background:var(--ext);border:2px solid var(--ext-b)}
+.warn{background:var(--warn);border:2px solid var(--warn-b)}
+.ng{background:var(--ng-bg);border:2px solid var(--ng)}
+.box-title{font-weight:700;margin:0 0 4px}
+ul{margin:4px 0;padding-left:1.3em}
+.summary{margin-top:14px;font-size:1rem}
+.summary b{color:var(--claude-b)}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+
+/* モデルの決め方 */
+.flow{display:flex;flex-direction:column;align-items:center;margin-top:12px}
+.flow .one{width:100%;max-width:420px;text-align:center}
+.down{text-align:center;color:var(--sub);font-size:.8rem;line-height:1.2;padding:6px 0}
+.down b{display:block;font-size:1.3rem;color:var(--ink)}
+.branch{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:760px}
+
+/* ルーティング */
+.route{display:grid;grid-template-columns:1fr 40px 1.2fr 40px 1fr;align-items:center;margin-top:12px}
+.route .arrow{text-align:center;font-size:1.3rem;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:.8rem}
+.outs{display:flex;flex-direction:column;gap:8px}
+
+/* 計測の棒 */
+.bars{margin-top:12px}
+.brow{display:grid;grid-template-columns:150px 1fr 50px;gap:10px;align-items:center;margin-top:6px;font-size:.88rem}
+.brow .b{height:18px;border-radius:4px;background:var(--app-b)}
+.brow .b.big{background:var(--claude-b)}
+
+/* キャッシュ損益 */
+.tbl-wrap{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:10px;overflow:hidden;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+thead th{background:var(--app);color:var(--app-b)}
+td.win{color:var(--ext-b);font-weight:700}
+td.lose{color:var(--ng);font-weight:700}
+.conds{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.conds .card{text-align:center;font-size:.9rem}
+
+@media (max-width:760px){
+  .compare,.branch{grid-template-columns:1fr}
+  .route{grid-template-columns:1fr}
+  .route .arrow{transform:rotate(90deg);padding:4px 0}
+  .brow{grid-template-columns:100px 1fr 40px}
+  .conds{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>モデル選択とコスト</h1>
+<p class="lead">CCDV-F 分野5（モデルの選択と最適化）のまとめ</p>
+
+<div class="card warn summary">
+  モデルは <b>Sonnet から始め</b>、eval が不足を示したら上げ、品質低下が許容と示せたら下げる。<br>
+  混在するトラフィックは、既定のモデルに<b>安い目印での上書き</b>を足す。<br>
+  コストは<b>「どのステップが払っているか」を測ってから</b>下げる。キャッシュは書き込みが割増、読み出しが割引なので、<b>読み出しの回数で元を取る</b>。
+</div>
+
+<!-- ===================== 1 ===================== -->
+<h2>1. モデルの決め方</h2>
+
+<div class="flow">
+  <div class="card one">
+    <p class="box-title">Sonnet で始める</p>
+    <span class="note">本番の既定</span>
+  </div>
+  <div class="down"><b>↓</b></div>
+  <div class="card warn one">
+    <p class="box-title">eval で測る</p>
+    <span class="note">品質・遅延・コスト</span>
+  </div>
+  <div class="branch">
+    <div class="down"><b>↓</b>不足なら上げる</div>
+    <div class="down"><b>↓</b>許容なら下げる</div>
+  </div>
+  <div class="branch">
+    <div class="card claude">
+      <p class="box-title">Opus</p>
+      <span class="note">難しい推論・誤りが高くつく</span>
+    </div>
+    <div class="card app">
+      <p class="box-title">Haiku</p>
+      <span class="note">大量・単純・速さ重視</span>
+    </div>
+  </div>
+</div>
+<p class="note">上げるのも下げるのも、<b>eval の結果</b>が根拠。「なんとなく」では変えない。</p>
+
+<!-- ===================== 2 ===================== -->
+<h2>2. ルーティング</h2>
+<p class="lead">既定モデル ＋ <b>安い目印</b>で上位モデルへ上書きする。</p>
+
+<div class="route">
+  <div class="card">
+    <p class="box-title">リクエスト</p>
+    <span class="note">いろいろな種類が混ざる</span>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card warn">
+    <p class="box-title">安い目印で判定</p>
+    <div class="chips"><span>タスク種別</span><span>入力長</span><span>難易度</span></div>
+  </div>
+  <div class="arrow">→</div>
+  <div class="outs">
+    <div class="card app" style="padding:8px 12px"><b>既定モデル</b><br><span class="note">ふつうはこちら</span></div>
+    <div class="card claude" style="padding:8px 12px"><b>上位モデル</b><br><span class="note">目印に当てはまるときだけ</span></div>
+  </div>
+</div>
+
+<div class="compare">
+  <div class="card ext">
+    <p class="box-title">リクエストが均一なら</p>
+    ルーティングは要らない。<b>1モデル固定</b>でよい
+  </div>
+  <div class="card ng">
+    <p class="box-title">誤りのコストも計算に入れる</p>
+    安いモデルの誤りで<b>下流に損害</b>が出るなら、その分も含めて比べる
+  </div>
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2>3. モデル更新の破壊的変更</h2>
+<p class="lead">新しいモデルが<b>上位互換とは限らない</b>。</p>
+
+<div class="compare">
+  <div class="card ng">
+    <p class="box-title">新世代で振る舞いが変わる例</p>
+    <ul>
+      <li>サンプリング指定（temperature など）が <b>400</b></li>
+      <li>固定の思考予算（budget_tokens）が <b>400</b></li>
+      <li>thinking の中身を<b>既定で返さない</b></li>
+    </ul>
+  </div>
+  <div class="card ext">
+    <p class="box-title">切り替える前に確かめる</p>
+    <ul>
+      <li><b>固定した eval</b> で品質を比べる</li>
+      <li><b>破壊的変更の一覧</b>を確認する</li>
+    </ul>
+    <span class="note">確かめてから切り替える</span>
+  </div>
+</div>
+
+<!-- ===================== 4 ===================== -->
+<h2>4. 使用量の計測</h2>
+<p class="lead">応答の <code>usage</code>（入力・出力・キャッシュの書き込みと読み出し）を、<b>ステップ別・リクエスト種別別</b>に記録する。</p>
+
+<div class="card" style="margin-top:12px">
+  <p class="box-title">例：ステップ別の支出</p>
+  <div class="bars">
+    <div class="brow"><span>① 分類</span><div class="b" style="width:8%"></div><span>5%</span></div>
+    <div class="brow"><span>② 文書の要約</span><div class="b big" style="width:100%"></div><span>75%</span></div>
+    <div class="brow"><span>③ 返信の作成</span><div class="b" style="width:20%"></div><span>15%</span></div>
+    <div class="brow"><span>④ チェック</span><div class="b" style="width:7%"></div><span>5%</span></div>
+  </div>
+  <p class="note" style="margin:8px 0 0">1つのステップが支出の大半、ということが多い。<b>そこから下げる</b>のが効く。</p>
+</div>
+
+<div class="compare">
+  <div class="card app">
+    <p class="box-title"><code>usage</code></p>
+    送った<b>後</b>に返ってくる実績
+  </div>
+  <div class="card app">
+    <p class="box-title"><code>count_tokens</code></p>
+    送る<b>前</b>の見積もり用
+  </div>
+</div>
+
+<!-- ===================== 5 ===================== -->
+<h2>5. キャッシュの損益</h2>
+
+<div class="compare">
+  <div class="card ng">
+    <p class="box-title">書き込み：割増</p>
+    基本入力の <b>1.25倍</b>（5分 TTL の場合）
+  </div>
+  <div class="card ext">
+    <p class="box-title">読み出し：割引</p>
+    基本入力の約 <b>0.1倍</b>
+  </div>
+</div>
+
+<h3>何回使えば元が取れるか（基本入力の料金を 1 とした場合）</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>使った回数</th><th>キャッシュなし</th><th>キャッシュあり</th><th>結果</th></tr></thead>
+  <tbody>
+    <tr><th>1回だけ</th><td>1</td><td>1.25（書き込み）</td><td class="lose">損</td></tr>
+    <tr><th>2回</th><td>2</td><td>1.25 ＋ 0.1 ＝ 1.35</td><td class="win">得</td></tr>
+    <tr><th>10回</th><td>10</td><td>1.25 ＋ 0.1 × 9 ＝ 2.15</td><td class="win">大きく得</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">1回しか使わないなら割増の分だけ損。<b>読み出しの回数で元を取る</b>。</p>
+
+<h3>得になる条件</h3>
+<div class="conds">
+  <div class="card ext">接頭辞が<br><b>完全一致</b></div>
+  <div class="card ext"><b>短い間隔</b>で<br>再来する（TTL 内）</div>
+  <div class="card ext"><b>最小長</b>を<br>超える</div>
+  <div class="card ext"><b>何度も</b><br>読み出される</div>
+</div>
+
+<p class="note" style="margin-top:30px">裏どり先：公式ドキュメントの Models overview（モデルの選び方）、Prompt caching（料金・TTL・最小長）、Token counting（count_tokens）、Pricing、各モデルの移行ガイド</p>
+</main>
+</body>
+</html>

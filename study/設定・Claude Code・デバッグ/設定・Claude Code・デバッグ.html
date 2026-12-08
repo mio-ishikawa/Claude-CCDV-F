@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設定・Claude Code・デバッグ</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#1d1d1b; --sub:#5d5d58; --line:#d9d8d2;
+  --app:#e8f0fb; --app-b:#3b6fb6; --claude:#fbeee6; --claude-b:#c4623a;
+  --ext:#eaf5ec; --ext-b:#3e8a52; --warn:#fff6dc; --warn-b:#b88a12; --code:#f1f0ec;
+  --ng:#b23b3b; --ng-bg:#fbe9e9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+    --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+    --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+    --ng:#e88080; --ng-bg:#3a2222;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+  --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+  --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+  --ng:#e88080; --ng-bg:#3a2222;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:40px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:1rem;margin:20px 0 0}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:.88rem;color:var(--sub)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:.86rem}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.app{background:var(--app);border:2px solid var(--app-b)}
+.claude{background:var(--claude);border:2px solid var(--claude-b)}
+.ext{background:var(--ext);border:2px solid var(--ext-b)}
+.warn{background:var(--warn);border:2px solid var(--warn-b)}
+.ng{background:var(--ng-bg);border:2px solid var(--ng)}
+.box-title{font-weight:700;margin:0 0 4px}
+ul{margin:4px 0;padding-left:1.3em}
+.summary{margin-top:14px;font-size:1rem}
+.summary b{color:var(--claude-b)}
+
+/* 上書きの積み重ね */
+.layers{display:grid;grid-template-columns:1fr 200px;gap:16px;margin-top:12px;align-items:stretch}
+.stack{display:flex;flex-direction:column;gap:6px}
+.lay{display:grid;grid-template-columns:260px 1fr;gap:10px;align-items:center;padding:10px 14px;border-radius:8px}
+.lay .f{font-family:Consolas,monospace;font-weight:700;font-size:.85rem;word-break:break-all}
+.strength{display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:.8rem;color:var(--sub);text-align:center}
+.strength .bar{flex:1;width:10px;border-radius:999px;background:linear-gradient(180deg,var(--ng),var(--app-b));margin:6px 0}
+
+/* 表 */
+.tbl-wrap{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:10px;overflow:hidden;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+thead th{background:var(--app);color:var(--app-b)}
+td.ok{color:var(--app-b);font-weight:700}
+td.ngt{color:var(--ng);font-weight:700}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+
+/* トレース */
+.trace{display:grid;grid-template-columns:1fr 30px 1fr 30px 1fr 30px 1fr;align-items:stretch;margin-top:12px}
+.trace .arrow{display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:1.2rem}
+.trace .card{font-size:.85rem;text-align:center;padding:10px 8px}
+.trace .io{font-size:.72rem;color:var(--sub);display:block}
+
+/* 判断フロー */
+.dflow{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.drow{display:grid;grid-template-columns:1fr 30px 1fr;align-items:center}
+.drow .arrow{text-align:center;color:var(--sub);font-size:1.2rem}
+
+/* バックオフ */
+.backoff{display:flex;align-items:flex-end;gap:10px;margin-top:10px;height:90px}
+.backoff div{flex:1;background:var(--app);border:2px solid var(--app-b);border-radius:6px 6px 0 0;display:flex;align-items:flex-end;justify-content:center;font-size:.78rem;padding-bottom:2px}
+.backoff div.cap{background:var(--warn);border-color:var(--warn-b)}
+
+@media (max-width:760px){
+  .layers{grid-template-columns:1fr}
+  .strength{display:none}
+  .lay{grid-template-columns:1fr;gap:2px}
+  .compare{grid-template-columns:1fr}
+  .trace{grid-template-columns:1fr}
+  .trace .arrow{transform:rotate(90deg);padding:2px 0}
+  .drow{grid-template-columns:1fr}
+  .drow .arrow{transform:rotate(90deg)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>設定・Claude Code・デバッグ</h1>
+<p class="lead">CCDV-F 分野3（Claude Code）・分野4（評価、テスト、デバッグ）・分野2（統合のレジリエンス）にまたがるまとめ</p>
+
+<div class="card warn summary">
+  設定は<b>「誰が上書きできるか」</b>で読む。Claude Code の機能は<b>「いつ文脈に入るか」</b>で読む。<br>
+  デバッグは<b>「壊れたのが統合層かモデルの出力か」</b>を先に分け、エラーは<b>再試行してよい種類か</b>で振り分ける。
+</div>
+
+<!-- ===================== 1 ===================== -->
+<h2>1. 設定の上書き関係</h2>
+<p class="lead">下から順に読み込まれ、上にあるものが下を上書きする。</p>
+
+<div class="layers">
+  <div class="stack">
+    <div class="lay card ng">
+      <span class="f">managed-settings.json</span>
+      <span>管理者が配る。<b>誰も上書きできない</b></span>
+    </div>
+    <div class="lay card app">
+      <span class="f">.claude/settings.local.json</span>
+      <span>個人の上書き。自動で git-ignore</span>
+    </div>
+    <div class="lay card ext">
+      <span class="f">.claude/settings.json</span>
+      <span>チームで共有（git に入れる）</span>
+    </div>
+    <div class="lay card">
+      <span class="f">~/.claude/settings.json</span>
+      <span>個人の既定（全プロジェクト共通）</span>
+    </div>
+  </div>
+  <div class="strength">
+    <span>強い</span>
+    <div class="bar"></div>
+    <span>弱い</span>
+  </div>
+</div>
+
+<div class="card warn" style="margin-top:14px">
+  <p class="box-title">権限は deny が最強</p>
+  <code>deny</code> は <code>allow</code> とモードより<b>常に強い</b>。どこかで deny されたら、allow や権限モードでは解除できない。
+</div>
+
+<!-- ===================== 2 ===================== -->
+<h2>2. 文脈に入るタイミング</h2>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>機能</th><th>いつ文脈に入るか</th></tr></thead>
+  <tbody>
+    <tr><th>CLAUDE.md</th><td><b>毎セッション</b></td></tr>
+    <tr><th>rules（<code>paths</code> 無し）</th><td><b>起動時に無条件</b></td></tr>
+    <tr><th>rules（<code>paths</code> 付き）</th><td>該当ファイルを扱うときだけ</td></tr>
+    <tr><th>Skill</th><td><code>description</code> が一致したときに<b>全文</b></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="compare">
+  <div class="card app">
+    <p class="box-title">いつも入る</p>
+    CLAUDE.md、paths 無しの rules
+  </div>
+  <div class="card ext">
+    <p class="box-title">条件が合ったときだけ入る</p>
+    paths 付きの rules、Skill
+  </div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <p class="box-title"><code>/init</code></p>
+  CLAUDE.md の<b>雛形を作るだけ</b>。検証と整理は人がする。
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2>3. 発生源の切り分け</h2>
+<p class="lead">トレースで各ステップの<b>入力・出力・時間</b>を見て、どのステップで壊れたかを特定する。</p>
+
+<div class="trace">
+  <div class="card">リクエスト作成<span class="io">入力・出力・時間</span></div>
+  <div class="arrow">→</div>
+  <div class="card ext">Claude の応答<span class="io">stop_reason: end_turn<br>中身も読める</span></div>
+  <div class="arrow">→</div>
+  <div class="card ng">パース<span class="io">ここで落ちた</span></div>
+  <div class="arrow">→</div>
+  <div class="card">後段の処理<span class="io">届かない</span></div>
+</div>
+
+<div class="compare">
+  <div class="card ext">
+    <p class="box-title">直すのは</p>
+    <b>出力の契約とパース側</b><br>
+    <span class="note">（スキーマ、構造化出力、パース処理）</span>
+  </div>
+  <div class="card ng">
+    <p class="box-title">直さない</p>
+    プロンプトの言い回し<br>
+    <span class="note">モデルはちゃんと答えている</span>
+  </div>
+</div>
+
+<!-- ===================== 4 ===================== -->
+<h2>4. エラーの振り分け</h2>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>応答</th><th>再試行</th><th>扱い</th></tr></thead>
+  <tbody>
+    <tr><th>429 レート制限</th><td class="ok">○ する</td><td><code>retry-after</code> を優先して待つ</td></tr>
+    <tr><th>529 過負荷</th><td class="ok">○ する</td><td>続くなら代替の経路へ</td></tr>
+    <tr><th>5xx</th><td class="ok">○ する</td><td>上限付きの指数バックオフ</td></tr>
+    <tr><th>400・401・403・404</th><td class="ngt">× しない</td><td>即座に失敗させる。リクエストか認証を直す</td></tr>
+    <tr><th>200 ＋ refusal</th><td class="ngt">× しない</td><td>拒否として利用者へ返す</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="compare">
+  <div class="card ext">
+    <p class="box-title">再試行してよい ＝ 一時的な問題</p>
+    429・529・5xx<br>
+    <span class="note">待てば通る可能性がある</span>
+  </div>
+  <div class="card ng">
+    <p class="box-title">再試行しない ＝ 何度送っても同じ</p>
+    400・401・403・404、200 ＋ refusal<br>
+    <span class="note">リクエスト自体を直す必要がある</span>
+  </div>
+</div>
+
+<h3>再試行のしかた：上限付きの指数バックオフとジッタ</h3>
+<div class="card" style="margin-top:8px">
+  <div class="backoff">
+    <div style="height:15%">1秒</div>
+    <div style="height:30%">2秒</div>
+    <div style="height:55%">4秒</div>
+    <div style="height:100%">8秒</div>
+    <div class="cap" style="height:100%">上限</div>
+  </div>
+  <ul style="margin-top:10px">
+    <li><b>指数バックオフ</b>：待ち時間を倍々に増やす</li>
+    <li><b>上限付き</b>：待ち時間と回数に上限を決める</li>
+    <li><b>ジッタ</b>：待ち時間にランダムなずれを足す（全員が同時に再送しないように）</li>
+    <li><code>retry-after</code> があれば、それを優先する</li>
+  </ul>
+</div>
+
+<div class="card warn" style="margin-top:14px">
+  <p class="box-title">ひっかけ：HTTP 200 でも成功とは限らない</p>
+  <code>stop_reason</code> が <code>refusal</code> なら、再試行せず拒否として扱う。
+</div>
+
+<p class="note" style="margin-top:30px">裏どり先：Claude Code の Settings・Memory・Skills のページ、API の Errors・Rate limits のページ</p>
+</main>
+</body>
+</html>

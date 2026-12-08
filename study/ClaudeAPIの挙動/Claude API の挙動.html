@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude API の挙動</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#1d1d1b; --sub:#5d5d58; --line:#d9d8d2;
+  --app:#e8f0fb; --app-b:#3b6fb6; --claude:#fbeee6; --claude-b:#c4623a;
+  --ext:#eaf5ec; --ext-b:#3e8a52; --warn:#fff6dc; --warn-b:#b88a12; --code:#f1f0ec;
+  --ng:#b23b3b; --ng-bg:#fbe9e9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+    --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+    --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+    --ng:#e88080; --ng-bg:#3a2222;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+  --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+  --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+  --ng:#e88080; --ng-bg:#3a2222;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:40px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:1rem;margin:20px 0 0}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:.88rem;color:var(--sub)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:.86rem}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.app{background:var(--app);border:2px solid var(--app-b)}
+.claude{background:var(--claude);border:2px solid var(--claude-b)}
+.ext{background:var(--ext);border:2px solid var(--ext-b)}
+.warn{background:var(--warn);border:2px solid var(--warn-b)}
+.ng{background:var(--ng-bg);border:2px solid var(--ng)}
+.box-title{font-weight:700;margin:0 0 4px}
+ul{margin:4px 0;padding-left:1.3em}
+.summary{margin-top:14px;font-size:1rem}
+.summary b{color:var(--claude-b)}
+
+/* キャッシュの並び */
+.prefix{display:flex;flex-direction:column;gap:0;margin-top:12px}
+.seg{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;padding:10px 14px;border-radius:8px;margin-top:6px}
+.seg .k{font-family:Consolas,monospace;font-weight:700}
+.bp{display:flex;align-items:center;gap:8px;margin:6px 0 0 14px;font-size:.82rem;font-weight:700;color:var(--claude-b)}
+.bp::before{content:"";flex:0 0 40px;border-top:3px dashed var(--claude-b)}
+.order{font-size:.8rem;color:var(--sub);margin-top:6px}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.req{font-family:Consolas,monospace;font-size:.82rem;display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.req span{padding:2px 8px;border-radius:4px;border:1px solid var(--line);background:var(--card)}
+.req .hit{background:var(--ext);border-color:var(--ext-b)}
+.req .miss{background:var(--ng-bg);border-color:var(--ng)}
+
+/* 画像パッチ */
+.patch-wrap{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(11,18px);grid-auto-rows:18px;gap:2px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.grid i{display:block;background:var(--app);border:1px solid var(--app-b);border-radius:2px}
+.grid i.part{background:var(--warn);border-color:var(--warn-b)}
+
+/* 表 */
+.tbl-wrap{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:10px;overflow:hidden;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+thead th{background:var(--app);color:var(--app-b)}
+
+/* thinking ループ */
+.loop{display:grid;grid-template-columns:1fr 36px 1fr 36px 1fr;align-items:stretch;margin-top:12px}
+.loop .arrow{display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:var(--sub)}
+
+@media (max-width:760px){
+  .compare,.patch-wrap{grid-template-columns:1fr}
+  .seg{grid-template-columns:1fr;gap:2px}
+  .loop{grid-template-columns:1fr}
+  .loop .arrow{transform:rotate(90deg);padding:4px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Claude API の挙動</h1>
+<p class="lead">CCDV-F 分野2（アプリケーションと統合）・分野5（モデルの選択と最適化）にまたがるまとめ</p>
+
+<div class="card warn summary">
+  API の論点は<b>「何にトークンを払っているか」</b>と<b>「どの経路で呼んでいるか」</b>に集まる。<br>
+  画像はパッチ数、キャッシュは接頭辞の一致と最小長、Bedrock・Vertex は機能と寿命が直接の API と同じとは限らない。
+</div>
+
+<!-- ===================== 1 ===================== -->
+<h2>1. キャッシュ：前から順に一致したところまで</h2>
+<p class="lead">処理順は <code>tools</code> → <code>system</code> → <code>messages</code>。最後にキャッシュしたいブロックに <code>cache_control</code> を置く。</p>
+
+<div class="prefix">
+  <div class="seg card app"><span class="k">tools</span><span>ツール定義。変わらなければ最初の候補</span></div>
+  <div class="seg card warn"><span class="k">system</span><span>長い規程や指示。ここに <code>cache_control</code> を置くことが多い</span></div>
+  <div class="bp">cache_control（ここまでを保存）</div>
+  <div class="seg card app"><span class="k">messages</span><span>会話。毎回変わる部分は後ろに置く</span></div>
+  <div class="seg card ng"><span class="k">最小長</span><span>これを下回るとブレークポイントがあっても保存されない</span></div>
+</div>
+<p class="order">↑ 上から順に照合される。変わらないものほど上に置く。</p>
+
+<h3>接頭辞が1文字でも違えば無効</h3>
+<div class="compare">
+  <div class="card ext">
+    <p class="box-title">当たる</p>
+    <div class="req"><span class="hit">tools</span><span class="hit">system</span><span>messages（毎回違う）</span></div>
+    <span class="note">ブレークポイントまでが前回と完全に同じ</span>
+  </div>
+  <div class="card ng">
+    <p class="box-title">当たらない</p>
+    <div class="req"><span class="hit">tools</span><span class="miss">system（1文字変更）</span><span>messages</span></div>
+    <span class="note">途中が変わると、そこから後ろは全部無効</span>
+  </div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <p class="box-title">効いているかは usage で確かめる</p>
+  <ul>
+    <li><code>cache_creation_input_tokens</code>：キャッシュに書き込んだ量</li>
+    <li><code>cache_read_input_tokens</code>：キャッシュから読んだ量 → <b>2回目以降にここが増えていれば効いている</b></li>
+  </ul>
+</div>
+
+<!-- ===================== 2 ===================== -->
+<h2>2. 画像のトークン</h2>
+<p class="lead">28×28 ピクセルのパッチが1トークン。</p>
+
+<div class="patch-wrap">
+  <div class="grid" aria-label="横11×縦8のパッチ">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="part"></i>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="part"></i>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="part"></i>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="part"></i>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="part"></i>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="part"></i>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="part"></i>
+    <i class="part"></i><i class="part"></i><i class="part"></i><i class="part"></i><i class="part"></i><i class="part"></i><i class="part"></i><i class="part"></i><i class="part"></i><i class="part"></i><i class="part"></i>
+  </div>
+  <div>
+    <pre>トークン数 = ⌈幅 ÷ 28⌉ × ⌈高さ ÷ 28⌉
+              （⌈ ⌉ は切り上げ）
+
+例：300 × 200 ピクセル
+  幅   300 ÷ 28 = 10.7 → 11
+  高さ 200 ÷ 28 =  7.1 →  8
+  → 11 × 8 = 88 トークン</pre>
+    <span class="note">黄色のマスは端の半端な部分。切り上げなので、半端でも1トークンとして数える。</span>
+  </div>
+</div>
+
+<div class="card warn" style="margin-top:14px">
+  <ul style="margin:0">
+    <li>上限を超える画像は<b>縮小されてから</b>数える</li>
+    <li>本番相当の画像で実測し、必要なら<b>縮小の工程を入れる</b></li>
+  </ul>
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2>3. thinking</h2>
+
+<div class="compare">
+  <div class="card app">
+    <p class="box-title">考える量</p>
+    現行モデルは <b>adaptive thinking</b> で、考える量をモデルが決める
+  </div>
+  <div class="card app">
+    <p class="box-title">料金</p>
+    thinking のトークンは<b>出力トークンと同じ単価</b>
+  </div>
+</div>
+
+<h3>ツールループでは thinking ブロックを変えずに戻す</h3>
+<div class="loop">
+  <div class="card claude">
+    <p class="box-title">① 返答を受け取る</p>
+    <code>thinking</code> ＋ <code>tool_use</code>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card">
+    <p class="box-title">② ツールを実行</p>
+    <span class="note">自分のコードで</span>
+  </div>
+  <div class="arrow">→</div>
+  <div class="card ext">
+    <p class="box-title">③ 履歴に戻して送る</p>
+    受け取った <code>thinking</code> を<b>変えずに</b>そのまま ＋ <code>tool_result</code>
+  </div>
+</div>
+
+<!-- ===================== 4 ===================== -->
+<h2>4. 経路と送り方</h2>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th></th><th>直接の API（Anthropic）</th><th>Bedrock・Vertex</th></tr></thead>
+  <tbody>
+    <tr><th>モデルの指定</th><td>モデル ID</td><td><b>完全なモデル ID で固定</b>する</td></tr>
+    <tr><th>廃止日・保持設定</th><td>Anthropic 側で確認</td><td><b>それぞれの側</b>で確認する</td></tr>
+    <tr><th>Files API</th><td>使える</td><td>使えない（直接の API だけ）</td></tr>
+    <tr><th>機能と寿命</th><td colspan="1">基準</td><td>直接の API と<b>同じとは限らない</b></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="compare">
+  <div class="card app">
+    <p class="box-title">ユーザーが待つ処理</p>
+    <b>同期</b>（チャットならストリーミング）
+  </div>
+  <div class="card ext">
+    <p class="box-title">待たない大量処理</p>
+    <b>Batch</b>（評価、月末の一括要約など）
+  </div>
+</div>
+
+<p class="note" style="margin-top:30px">裏どり先：公式ドキュメントの Prompt caching、Vision、Extended thinking、Batch processing、Amazon Bedrock・Vertex AI のページ</p>
+</main>
+</body>
+</html>
