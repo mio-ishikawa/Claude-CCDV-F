@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCDV-F 分野別: ツールとMCP</title>
+<style>
+  :root {
+    --accent: #5624d0; --accent-soft: #eee8fb;
+    --ok: #1e6b3a; --ok-bg: #eaf7ef; --ok-tag: #8fd3a6;
+    --ng: #c0282d; --ng-bg: #fdecec; --ng-tag: #f5b5b5;
+    --border: #d1d2e0; --text: #2d2f31; --muted: #6a6f73; --code-bg: #f7f9fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--text); background: #fff; line-height: 1.75; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; font-size: 14px; }
+  .toolbar select, .toolbar label { font: inherit; }
+  .toolbar select { padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; }
+  .badge { background: #c0c4fc; color: #1d1e6b; font-weight: 700; font-size: 12px; padding: 2px 10px; border-radius: 4px; }
+
+  .progress { display: flex; align-items: center; gap: 16px; background: #f7f9fa; padding: 10px 12px; border-radius: 4px; }
+  .progress .count { min-width: 64px; }
+  .bar { flex: 1; height: 12px; background: #d1d2e0; border-radius: 2px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--accent); color: var(--accent); background: #fff; font-weight: 700; padding: 8px 14px; border-radius: 6px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  .banner { display: flex; gap: 12px; align-items: center; border: 1px solid; border-radius: 8px; padding: 14px 18px; margin-top: 16px; font-weight: 700; }
+  .banner.ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+  .banner.ng { border-color: var(--ng); background: #fff; color: var(--text); }
+  .banner .icon { font-size: 22px; color: var(--ng); }
+  .banner.ok .icon { color: var(--ok); }
+
+  .meta { color: var(--muted); font-size: 13px; margin-top: 20px; }
+  h2 { font-size: 16px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 12px; white-space: pre-wrap; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; overflow-x: auto; font-family: Consolas, "BIZ UDGothic", monospace; font-size: 13.5px; line-height: 1.55; margin: 0 0 12px; }
+  .ask { font-weight: 400; margin: 24px 0 16px; }
+
+  .choice { border: 1px solid var(--border); border-radius: 4px; margin-bottom: 14px; }
+  .choice label { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; cursor: pointer; font-weight: 700; }
+  .choice input { margin-top: 6px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+  .choice.answered label { cursor: default; }
+  .choice.correct { border-color: var(--ok); }
+  .choice.correct > label { background: var(--ok-bg); }
+  .choice.wrong { border-color: var(--ng); }
+  .choice.wrong > label { background: var(--ng-bg); }
+  .choice.answered:not(.correct):not(.wrong) label { color: var(--muted); font-weight: 400; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 2px; margin-bottom: 4px; }
+  .tag.ok { background: var(--ok-tag); color: #0d3d1f; }
+  .tag.ng { background: var(--ng-tag); color: #6b0f12; }
+  .expl { border-top: 1px solid var(--border); padding: 12px 20px 14px; font-size: 14.5px; }
+  .choice.correct .expl { border-color: var(--ok); }
+  .choice.wrong .expl { border-color: var(--ng); }
+  .expl h4, .card h4 { margin: 0 0 4px; font-size: 13px; }
+  .expl p, .card p { margin: 0 0 10px; white-space: pre-wrap; }
+
+  .card { border: 1px solid var(--border); padding: 16px 20px; margin-top: 24px; font-size: 14.5px; }
+  .card a { color: var(--accent); word-break: break-all; }
+  .nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; }
+  .hidden { display: none !important; }
+
+  .result h2 { font-size: 22px; }
+  .result table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 12px; }
+  .result th, .result td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  .result td.ok { color: var(--ok); font-weight: 700; }
+  .result td.ng { color: var(--ng); font-weight: 700; }
+  .result button.link { background: none; border: none; color: var(--accent); text-decoration: underline; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="toolbar">
+    <span class="badge">ツールとMCP（42問）</span>
+    <label>区分
+      <select id="filterCategory"><option value="">すべて</option></select>
+    </label>
+    <label>問題集
+      <select id="filterSource"><option value="">すべて</option></select>
+    </label>
+    <label><input type="checkbox" id="shuffle"> 順番をシャッフル</label>
+    <span style="flex:1"></span>
+    <label class="btn" style="font-weight:400">別のJSONを開く
+      <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    </label>
+  </div>
+
+  <section id="quiz">
+    <div class="progress">
+      <span class="count" id="count"></span>
+      <div class="bar"><div id="barFill"></div></div>
+      <button class="btn" id="finishBtn">テストを完了する</button>
+    </div>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <div class="meta" id="meta"></div>
+    <h2 id="label"></h2>
+    <div class="qtext" id="qtext"></div>
+    <p class="ask" id="ask"></p>
+    <div id="choices"></div>
+
+    <div id="overall" class="hidden">
+      <div class="card"><h4>全体的な説明</h4><div id="overallBody"></div></div>
+      <div class="card"><h4>ドメイン</h4><p id="domain"></p></div>
+    </div>
+
+    <div class="nav">
+      <button class="btn" id="prevBtn">← 前へ</button>
+      <button class="btn primary" id="answerBtn">回答する</button>
+      <button class="btn" id="nextBtn">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" class="result hidden"></section>
+</main>
+
+<script id="quiz-data" type="application/json">[
+  {
+    "questionLabel": "問題6",
+    "questionText": "あなたは、弁護士を手伝うアシスタントをMessages APIで作っています。弁護士は、事件ごとの作業時間や実費を記録した数千行のCSVを書き出してアップロードし、「依頼者ごとの合計時間と実費を出して、月ごとの推移をグラフにして」と頼みます。\n\n今は、CSVの中身をテキストとしてプロンプトに入れ、Claudeに合計を文章で答えさせていますが、合計の数字が実際と合わないことがあり、グラフも作れません。\n\n\n\n\nこの機能の提供手段として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "コード実行のツールを足し、アップロードしたCSVをコンテナで集計させ、グラフも作らせる。",
+        "correct": true,
+        "explanation": "正解。コード実行のツールは、Anthropicが用意するサンドボックスのコンテナでClaudeがコードを実行できるサーバー側ツールです。Files APIで上げたCSVをコンテナに渡せば、Claudeがコードで正確に集計し、グラフのファイルも作れます。"
+      },
+      {
+        "index": 1,
+        "text": "CSVをMCPサーバーで提供し、Claudeが行ごとに読み込んで合計を数えられるようにする。",
+        "correct": false,
+        "explanation": "MCPサーバーは、データや機能を複数のクライアントに提供するのに向く手段です。しかし行を読み込ませても、合計を計算するのはモデルのままで、数千行の足し算の誤りは直らず、グラフも作れません。"
+      },
+      {
+        "index": 2,
+        "text": "集計の手順をまとめたSkillを作り、毎回のリクエストで読み込ませる。",
+        "correct": false,
+        "explanation": "Skillは、手順や知識をまとめて必要なときに読み込ませる仕組みです。集計の手順を詳しく伝えても、数千行の計算をモデルが文章の中で行う限り、数字の誤りは残り、グラフも作れません。APIでSkillを使う場合も、ファイルを扱うにはコード実行のツールが必要になります。"
+      },
+      {
+        "index": 3,
+        "text": "CSVを依頼者ごとに分けて別々のリクエストで送り、それぞれの合計を文章で答えさせる。",
+        "correct": false,
+        "explanation": "1回に渡す行を減らすと、読み違いは減るかもしれません。しかし合計を出すのはモデルの文章の中の計算のままで、数字の誤りはなくならず、依頼者ごとの結果をまとめる段でも誤りが入りえます。グラフも作れません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "機能の提供手段は、その機能がどこで動き、誰が保守し、Claudeがどう呼ぶかで選びます。コード実行のツールは組み込みのサーバー側ツールで、ClaudeはAnthropicが用意するサンドボックスのコンテナの中でPythonやBashのコードを実行し、データの分析、計算、グラフの作成、アップロードしたファイルの処理ができます。ファイルはFiles APIで上げ、メッセージのcontainer_uploadのブロックで渡します。コンテナはインターネットに接続できず、あらかじめ入っているライブラリを使います。\n\n本問の要件は、数千行のCSVの正確な集計とグラフの作成です。コード実行のツールなら、計算をコードで正確に行い、グラフのファイルも作れます。\n\n計算や集計が中心の依頼では、モデルに文章で計算させるのではなく、コードで計算できる手段を選びます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題31",
+    "questionText": "あなたは、運航の情報を提供するMCPサーバーを作っています。get_flight_statusツールには、便名・運航の状況・遅れの分数を必須の項目とするoutputSchemaを定義しています。このツールは、社内のClaudeのアシスタントと、運航管理の画面（ダッシュボード）の両方から呼ばれています。\n\nアシスタントの回答に問題はありませんが、ダッシュボードの側では「構造化の結果が無い」という検証のエラーが記録され続けています。ツールの結果を確かめると、contentに「JL123便は30分遅れです」というテキストだけを返していました。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "outputSchemaを定義から外し、ダッシュボードの側はテキストの結果を正規表現で読む。",
+        "correct": false,
+        "explanation": "出力のスキーマを外せば検証のエラーは出なくなりますが、ダッシュボードは文の書き方に依存した読み取りに頼ることになります。言い回しが少し変わるだけで読めなくなり、型の情報を使った確実な連携というoutputSchemaの利点も失われます。"
+      },
+      {
+        "index": 1,
+        "text": "outputSchemaに合うstructuredContentも返す。",
+        "correct": true,
+        "explanation": "正解。MCPの仕様では、ツールがoutputSchemaを定義したら、サーバーはそのスキーマに合う構造化の結果をstructuredContentで返さなければなりません。あわせて、互換性のために同じJSONをテキストのcontentでも返すことが勧められており、両方の呼び出し元が正しく結果を使えます。"
+      },
+      {
+        "index": 2,
+        "text": "運航の情報をツールではなくリソースとして公開し、ダッシュボードからはリソースを読ませる。",
+        "correct": false,
+        "explanation": "リソースは、URIで識別するデータを、アプリが選んでコンテキストに加えるための仕組みです。ダッシュボード向けの別の経路を作ることはできますが、ツールが自分の宣言したoutputSchemaに合う結果を返していないという問題は残ります。"
+      },
+      {
+        "index": 3,
+        "text": "ツールの結果にisError: trueを付けて構造化の結果が無いことを知らせる。",
+        "correct": false,
+        "explanation": "isErrorは、APIの失敗や入力の誤りなど、ツールの実行のエラーを伝えるためのものです。本問のツールは運航の情報を正しく取得できており、エラーではありません。失敗として返すと、アシスタントまで便の情報を使えなくなります。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "MCPのツールの結果には、テキストなどの構造化されていないcontentと、JSONの値を入れるstructuredContentがあります。ツールの定義にoutputSchemaを書いた場合、サーバーはそのスキーマに合う構造化の結果を返さなければならず、クライアントはその結果をスキーマで検証することが勧められています。構造化の結果を返すツールは、互換性のために同じJSONをテキストでも返すべきとされています。\n\n本問のサーバーは、outputSchemaを宣言しているのに、テキストしか返していません。アシスタントはテキストからも答えられますが、スキーマで検証するダッシュボードは、宣言されたはずの構造化の結果を受け取れずにエラーになります。直すべきは呼び出し元ではなく、宣言どおりのstructuredContentを返していないサーバーの実装です。\n\nMCPサーバーの不具合を調べるときは、ツールの定義で宣言したことと、実際に返している結果が一致しているかを最初に突き合わせましょう。\n\n参考: https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題32",
+    "questionText": "物件と地域のデータを提供するリモートのMCPサーバーを、仕様の2026-07-28版に沿って作っています。新しいデータの提供元（たとえば地価の公示データ）をつなぐと、サーバーは再起動せずに、そのデータを照会するツールを追加します。\n\nところが、Claudeを使う社内のクライアントは、再起動するまで新しいツールを使えず、古いツールの一覧のまま動いています。クライアントは仕様に沿って実装されています。\n\n\n\n\nサーバー側の実装として、行うべきものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "通知のメッセージに、追加したツールの定義の一覧をすべて含めて送る。",
+        "correct": false,
+        "explanation": "notifications/tools/list_changedは、一覧が変わったことだけを知らせる通知で、ツールの定義は含めません。クライアントは通知を受けた後にtools/listを送り、最新の一覧をあらためて取得します。"
+      },
+      {
+        "index": 1,
+        "text": "ツールが増えたらMcp-Session-Idを発行し直し、クライアントに接続をやり直させる。",
+        "correct": false,
+        "explanation": "2026-07-28版の仕様では、プロトコルとしてのセッションの仕組みがなくなり、Mcp-Session-Idも廃止されました。セッションをやり直させるという方法は使えず、一覧の変更はリスト変更の通知で知らせます。"
+      },
+      {
+        "index": 2,
+        "text": "変更時に、購読中のクライアントへnotifications/tools/list_changedを送る。",
+        "correct": true,
+        "explanation": "正解。一覧の変更を通知するサーバーは、subscriptions/listenの購読をtoolsListChanged: trueで開いたクライアントに、この通知を送ります。通知を受けたクライアントはtools/listを送り直して、新しいツールの一覧を取得します。"
+      },
+      {
+        "index": 3,
+        "text": "toolsの機能の宣言にlistChanged: trueを含める。",
+        "correct": true,
+        "explanation": "正解。listChangedは、ツールの一覧が変わったときにサーバーが通知を送るかどうかを示す宣言です。trueを宣言しておくことで、クライアントは変更の通知を受け取る前提で購読を開き、一覧を最新に保てます。"
+      },
+      {
+        "index": 4,
+        "text": "接続ごとにtools/listの結果を変え、新しく接続したクライアントにだけ新しいツールを返す。",
+        "correct": false,
+        "explanation": "仕様では、tools/listの結果は接続ごとに変えてはならないとされています（認可の内容によって変えることは許されています）。新しいクライアントにだけ返しても、すでにつながっているクライアントの一覧は古いままです。"
+      }
+    ],
+    "correctIndexes": [
+      2,
+      3
+    ],
+    "overallExplanation": "MCPサーバーが提供するツールの一覧は、時間とともに変わってかまいません。一覧が変わることを知らせたいサーバーは、toolsの機能の宣言でlistChanged: trueを示し、一覧が変わったときにnotifications/tools/list_changedの通知を送ります。2026-07-28版の仕様では、この通知は、subscriptions/listenの購読をtoolsListChanged: trueで開いたクライアントに届けます。通知を受けたクライアントはtools/listを送り直して最新の一覧を得ます。\n\n本問のサーバーは、再起動せずにツールを追加していますが、そのことをクライアントに知らせていません。仕様に沿ったクライアントは、宣言と通知があれば一覧を取り直せるので、サーバー側で必要なのはこの2つです。\n\nMCPの問題を読むときは、仕様の版（とくに2026-07-28版でセッションの仕組みがなくなったこと）を前提に、機能の宣言と通知の流れを確かめます。\n\n参考: https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題33",
+    "questionText": "あなたは、試合前のレポートを作るエージェントをClaude Agent SDK（TypeScript）で作っています。get_player_stats・get_match_events・get_injury_reportの3つのカスタムツールを、SDKの中で動くMCPサーバーで提供しており、どれもデータベースを照会して返すだけで、データを書き換えません。\n\nトレースを見ると、Claudeは1つのレポートのために3つのツールを呼びますが、ツールは1つずつ順に実行され、それぞれ約4秒かかるため、待ち時間が長くなっています。得られる結果を変えずに待ち時間を短くしたいと考えています。\n\n\n\n\nこの要件に最も適した変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "照会だけを行う3つのツールに、readOnlyHint: trueの注釈を付ける。",
+        "correct": true,
+        "explanation": "正解。SDKのカスタムツールでは、readOnlyHintの注釈が、ほかの読み取り専用のツールと並列に呼べるかを決めます。既定はfalseなので、今は1つずつ実行されています。副作用の無い3つのツールにtrueを付ければ、Claudeはまとめて並列に呼べ、結果を変えずに待ち時間を短くできます。"
+      },
+      {
+        "index": 1,
+        "text": "3つのツールを1つにまとめ、すべての情報を1回の呼び出しで返すツールにする。",
+        "correct": false,
+        "explanation": "細かいツールを作業の単位にまとめるのは、呼び出しの回数を減らす設計の工夫です。しかし本問の3つは用途の違う照会で、1つにまとめると、レポートに要らない情報まで毎回返すことになります。並列に実行できない原因は注釈にあり、ツールの分け方を変える必要はありません。"
+      },
+      {
+        "index": 2,
+        "text": "3つのツールにdestructiveHint: falseだけを付け、破壊的な操作ではないことを示す。",
+        "correct": false,
+        "explanation": "destructiveHintは、ツールが破壊的な更新をするおそれがあるかを示す注釈で、承認の要否の判断などに使われます。並列に呼べるかを決めるのはreadOnlyHintで、destructiveHintだけを変えても、ツールは1つずつ実行されたままです。"
+      },
+      {
+        "index": 3,
+        "text": "エフォートレベルをlowにし、ツールの呼び出しを少なく短くさせる。",
+        "correct": false,
+        "explanation": "エフォートレベルを下げると、ツールの呼び出しが減ることがあります。しかしレポートに必要な照会まで省かれ、得られる結果が変わるおそれがあります。必要な3つの呼び出しが順に実行されるという原因には効きません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "ツールセットは、モデルが正しく呼べることに加えて、性能も考えて構成します。Claude Agent SDKのカスタムツールには、ツールの振る舞いを示す注釈（readOnlyHint・destructiveHint・idempotentHint・openWorldHint）を付けられ、そのうちreadOnlyHintが、ほかの読み取り専用のツールと並列に呼べるかを決めます。既定はfalseです。\n\n本問の3つのツールは、どれもデータベースを照会するだけで書き換えをしません。それなのに注釈が無いため、SDKは副作用のあるツールとして扱い、1つずつ実行しています。readOnlyHint: trueを付ければ、3つの照会は並列に実行でき、結果は同じまま待ち時間は最も長い1つの分に近づきます。注釈は強制ではなく宣言なので、実際に書き込みをするツールには付けないようにします。\n\nエージェントの待ち時間を調べるときは、ツールの処理そのものの遅さと、本来並列にできる呼び出しが順に実行されていないかを分けて確かめます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/custom-tools",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題44",
+    "questionText": "あなたは、住民の質問に答えるチャットをMessages APIで運用しています。制度の最新の情報を調べるために、組み込みのweb検索のツールを有効にしています。\n\n回答の中に、個人のブログやまとめのサイトをもとにした誤った案内が混ざることがあります。チームは、市と県と国の省庁の公式サイトだけを検索の対象にしたいと考えています。検索のAPIを呼んで結果のドメインを自分たちのコードで絞るカスタムツールを作る案と、今のweb検索のツールのまま対応する案が出ています。\n\n\n\n\nこの要件に最も適した方法はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "検索のAPIを呼び、結果をドメインで絞ってから返すカスタムツールを作り、web検索のツールと置き換える。",
+        "correct": false,
+        "explanation": "カスタムツールは、組み込みのツールに無い機能や、社内のシステムに届く処理が必要なときに作ります。ドメインで絞る機能はweb検索のツールにすでにあり、自作すると検索のAPIの契約と、結果の整形や引用の扱いの保守を自分たちで抱えることになります。"
+      },
+      {
+        "index": 1,
+        "text": "web検索のツールの定義にallowed_domainsを指定し、公式サイトのドメインだけを結果に含める。",
+        "correct": true,
+        "explanation": "正解。web検索のツールは、allowed_domainsに指定したドメインの結果だけを含める設定を持っています。公式サイトのドメインを並べれば、個人のブログやまとめのサイトは結果に入らず、組み込みのツールのまま、出典の引用付きの回答も今までどおり得られます。"
+      },
+      {
+        "index": 2,
+        "text": "web検索のツールを外してweb_fetchのツールに替え、公式サイトのURLの一覧をシステムプロンプトに入れる。",
+        "correct": false,
+        "explanation": "web_fetchのツールは、会話に出てきた特定のURLのページやPDFを取得するツールで、利用者が示したページを読ませたいときに使います。探すことはできないため、一覧に無いページや新しいお知らせは調べられず、最新の情報を調べるという目的を果たせません。"
+      },
+      {
+        "index": 3,
+        "text": "システムプロンプトに「公式サイト以外の情報は使わない」と書き、web検索のツールはそのまま使う。",
+        "correct": false,
+        "explanation": "システムプロンプトの指示は、Claudeがどの結果を重く見るかを方向づけます。しかし検索の結果には個人のブログも入り続け、どれを使うかはClaudeの判断に任されたままです。公式サイトだけを対象にするという要件を、設定のように確実には満たせません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "組み込みのツールに欠けている機能があるように見えるときは、カスタムツールを作る前に、その機能が組み込みのツールの設定で用意されていないかを確かめます。web検索のツールは、Anthropicが検索を実行して結果をClaudeに渡すサーバー側のツールで、回答には出典の引用が付きます。ツールの定義では、検索の回数の上限（max_uses）、結果に含めるドメイン（allowed_domains）か含めないドメイン（blocked_domains）、利用者の地域（user_location）を指定できます。allowed_domainsとblocked_domainsは同時には指定できません。\n\n本問で欠けていると考えられていたのは、検索の対象を公式サイトに限る機能です。これはallowed_domainsで足りるので、保守の手間が増えるカスタムツールを作る理由はありません。設定で埋まらない不足があるときに、初めてカスタムツールを考えます。\n\n提供手段を選ぶときは、その機能を誰が保守するのかも合わせて比べましょう。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題49",
+    "questionText": "ある製薬会社の品質管理部門は、製造ロットの試験の記録を調べるエージェントをMessages APIで作っています。get_lot_recordツールは、社内のシステムから1ロット分の試験の記録（約3,000トークンのJSON）を返します。このツールは社内のシステムに接続するため、自社のアプリで実行しています。\n\n「今月の40ロットのうち、規格を外れた項目があるロットを挙げて」という依頼のトレースを見ると、Claudeはget_lot_recordを40回呼び、すべての記録がコンテキストに入っていました。最終的な回答は2ロットだけで、応答には時間がかかり、入力トークンの費用も大きくなっています。\n\n\n\n\nこの処理に最も適したツールの構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "clear_tool_usesの戦略で、読み終えたロットの記録を会話から消していく。",
+        "correct": false,
+        "explanation": "ツールの結果の消去は、長いセッションで古い結果がコンテキストを占めるときに使う手段です。本問では、記録はいったんすべてコンテキストに入ってモデルに読まれた後で消されるため、読み込む費用と時間はかかったままです。"
+      },
+      {
+        "index": 1,
+        "text": "Claudeに並列のツール呼び出しで、40件の照会を1回の応答でまとめて呼ばせる。",
+        "correct": false,
+        "explanation": "並列のツール呼び出しにすると、モデルとのやり取りの回数は減り、待ち時間は短くなります。しかし40件の記録はすべてtool_resultとしてコンテキストに入るため、入力トークンの費用はほとんど変わりません。"
+      },
+      {
+        "index": 2,
+        "text": "allowed_callersにコード実行のツールを指定し、コードから呼ばせる。",
+        "correct": true,
+        "explanation": "正解。プログラムによるツール呼び出しにすると、Claudeはコード実行のコンテナの中でコードを書き、そのコードからget_lot_recordを40回呼びます。ツールは今までどおり自社のアプリで実行され、結果はコードが受け取って絞り込むので、コンテキストには規格を外れたロットだけが入ります。"
+      },
+      {
+        "index": 3,
+        "text": "get_lot_recordをMCPサーバーのツールとして公開し、Claudeから接続できるようにする。",
+        "correct": false,
+        "explanation": "MCPサーバーは、同じ機能を複数のアプリやクライアントで共有したいときに向く提供手段です。しかしMCPのツールにしても、Claudeが1件ずつ呼んで40件の記録を受け取る流れは変わらず、すべての記録がコンテキストに入ります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "ツールを誰がどこから呼ぶかも、ツールの設計の選択肢です。プログラムによるツール呼び出し（programmatic tool calling）では、ツールの定義のallowed_callersにcode_execution_20260120以降のコード実行のツールを指定すると、Claudeはコード実行のコンテナの中で書いたコードからそのツールを呼べます。ツールの実行そのものは今までどおり自社のアプリで行い、結果はモデルではなくコードに返るため、コードで絞り込んだ結果だけがコンテキストに入ります。\n\n本問は、40件の照会の結果をすべてモデルが読み、最終的に必要なのは2件だけという場面です。1件ごとにモデルとの往復が発生し、約3,000トークンの記録が40件分コンテキストに積み上がることが、時間と費用の主な原因です。コードからまとめて呼んで規格の外れを判定させれば、往復の回数とコンテキストに入る量を同時に減らせます。\n\n多数のツールの結果を集計するだけの処理を見たら、その中間の結果を本当にモデルが読む必要があるかを考えます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題61",
+    "questionText": "あなたは、設備の状態を調べるエージェントを自前のループとMessages APIで作っています。Claudeは1回の応答で、センサーの値・保全の履歴・部品の在庫の3つのツールを並列に呼ぶことがあります。ツールの結果は次のコードで返しています。\n\n\n\n\nresults = []\nfor block in response.content:\n    if block.type != \"tool_use\":\n        continue\n    try:\n        out = run_tool(block.name, block.input)\n        results.append({\"type\": \"tool_result\",\n                        \"tool_use_id\": block.id, \"content\": out})\n    except TimeoutError:\n        log.warning(\"timeout: %s\", block.name)\nmessages.append({\"role\": \"user\", \"content\": results})\n\n\n\n\nセンサーのAPIがタイムアウトした回だけ、次のリクエストが400のinvalid_request_errorになり、ループが止まります。エラーのメッセージは次のとおりです。\n\n\n\n\ntool_use ids were found without tool_result blocks immediately after\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "失敗したツールのtool_useブロックを、アシスタントのメッセージから取り除いてから送る。",
+        "correct": false,
+        "explanation": "ツールの呼び出しの後は、応答のcontentを変えずにアシスタントのメッセージとして加えるのが正しい手順です。ブロックを取り除くと、Claudeが呼んだ内容と履歴が食い違い、思考を使う場合はブロックの検証にも影響します。失敗をClaudeに伝えることもできません。"
+      },
+      {
+        "index": 1,
+        "text": "タイムアウトしたときは、ほかのtool_resultの後ろに、失敗を知らせるテキストを加えて送る。",
+        "correct": false,
+        "explanation": "ほかの結果の後ろにテキストで失敗を伝えても、タイムアウトしたツールのtool_useに対応するtool_resultは欠けたままなので、同じ400エラーになります。ツールの失敗は、そのtool_useに対応するtool_resultで伝えます。"
+      },
+      {
+        "index": 2,
+        "text": "センサーのAPIのタイムアウトを10秒から60秒に延ばし、失敗を起こりにくくする。",
+        "correct": false,
+        "explanation": "タイムアウトを延ばすと失敗の回数は減りますが、なくなるわけではありません。センサーのAPIが本当に応答しないときは今までどおり結果が返らず、同じ400エラーでループが止まります。失敗のときの扱いという原因が残ります。"
+      },
+      {
+        "index": 3,
+        "text": "タイムアウトしたツールにも、失敗の内容を書いたtool_resultを返す。",
+        "correct": true,
+        "explanation": "正解。応答の中のすべてのtool_useブロックには、ツールが失敗した場合も含めて、次のユーザーメッセージで1つずつtool_resultを返す必要があります。失敗したツールにはis_errorをtrueにした結果でタイムアウトの内容を返せば、エラーにならず、Claudeは呼び直すか、ほかの情報で答えるかを判断できます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "クライアント側ツールのエラー処理では、ツールが失敗しても会話の形を壊さず、失敗をモデルに伝えます。Anthropicのツール呼び出しの扱いのガイドは、応答のcontentをそのままアシスタントのメッセージとして加え、その中の各tool_useブロックに対して、ツールが失敗した場合も含めて1つずつtool_resultを返すよう定めています。失敗した結果にはis_errorをtrueにし、何が起きて次に何を試せばよいかを書きます。\n\n本問のコードは、TimeoutErrorのときにログを書くだけで、そのツールのtool_resultを返していません。3つの並列の呼び出しのうち1つの結果が欠けるため、APIは対応する結果の無いtool_useがあるとして400を返しています。失敗した呼び出しにもis_error付きの結果を返せばループは止まらず、Claudeは呼び直すか、残りの結果で答えるかを選べます。呼び直しが続かないよう、ループの側で回数の上限を決めておきます。\n\nツールの例外を捕まえたら、ログに書くだけで終わらせず、結果としてモデルに返しているかを確かめます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題2",
+    "questionText": "チームの開発者の1人が、教材の管理システムのMCPサーバーを次のコマンドで追加し、Claude Codeから使えるようにしました。\n\n\n\n\nclaude mcp add --transport http lms https://mcp.example.edu/mcp\n\n\n\n\n同じリポジトリで作業するほかのメンバーのClaude Codeでは、このサーバーが一覧に出てきません。\n\n\n\n\nチームの全員が同じ設定で使えるようにする方法として、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "--scope userを付けて追加し直し、その開発者のすべてのプロジェクトで使えるようにする。",
+        "correct": false,
+        "explanation": "userのスコープは、自分がすべてのプロジェクトで使う個人用のサーバーに向いた置き場で、設定は自分の~/.claude.jsonに入ります。ほかのメンバーの環境には届かないため、チームで共有するという目的に合いません。"
+      },
+      {
+        "index": 1,
+        "text": "追加した開発者の~/.claude.jsonを、ほかのメンバーの同じファイルに上書きして配る。",
+        "correct": false,
+        "explanation": "~/.claude.jsonには、localやuserのスコープのサーバーのほか、個人の設定や状態も入っています。上書きすると各メンバーの個人の設定まで失われ、チームで共有する設定として管理することもできません。"
+      },
+      {
+        "index": 2,
+        "text": "--scope projectで追加し直し、できた.mcp.jsonをそのままコミットする。",
+        "correct": true,
+        "explanation": "正解。projectのスコープで追加すると、設定はプロジェクトのルートの.mcp.jsonに書かれます。このファイルをリポジトリにコミットすれば、チームの全員が同じMCPサーバーを使え、各メンバーは最初に使うときにClaude Codeの承認の確認に答えるだけで済みます。"
+      },
+      {
+        "index": 3,
+        "text": "サーバーの設定を.claude/settings.local.jsonに書き、各メンバーに同じファイルを配って置かせる。",
+        "correct": false,
+        "explanation": ".claude/settings.local.jsonは、自分だけに効かせるコミットしない前提の設定ファイルで、MCPのlocalスコープの設定が入る~/.claude.jsonとも別の置き場です。ファイルを配って回す運用は更新のたびに手作業になり、全員の設定もずれやすくなります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claude CodeのMCPサーバーの設定には、local・project・userの3つのスコープがあります。claude mcp addの既定はlocalで、設定は追加した人の~/.claude.jsonの中の、そのプロジェクトの項目に入り、本人にしか見えません。projectのスコープは、プロジェクトのルートの.mcp.jsonに設定を書き、これをバージョン管理に入れることでチームの全員が同じツールを使えるようにする置き場です。セキュリティのため、各メンバーは.mcp.jsonのサーバーを使う前に承認を求められます。\n\n本問では、スコープを付けずに追加したため既定のlocalになり、ほかのメンバーの一覧に出てきませんでした。チームの全員が同じ設定で使うという要件には、projectのスコープで追加し、できた.mcp.jsonをコミットする方法が合います。接続に要るトークンなどの秘密は、ファイルに直接書かず環境変数の展開で渡します。\n\n「自分にだけ見える」「自分のすべてのプロジェクトで使える」「チームで共有する」の3つの要件は、それぞれlocal・user・projectのスコープに対応します。\n\n参考: https://code.claude.com/docs/en/mcp",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題4",
+    "questionText": "2つの広告配信サービスを扱う運用エージェントで、それぞれのサービスのAPIから同じような名前でツールを作ったため、次のように名前の似たツールが並んでいます。search_campaignsとget_reportはサービスA、末尾に_2や_v2が付いたものはサービスBのツールです。\n\n\n\n\nsearch_campaigns\nsearch_campaigns_2\nget_report\nget_report_v2\n\n\n\n\nトレースを見ると、サービスBの配信について聞かれてもサービスAのツールを呼ぶことが多く、どちらのサービスの結果かを取り違えた回答もありました。\n\n\n\n\nこの動作を最も確実に修正できる改訂はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "サービスBのツールをtoolsの配列の先頭に並べ、Aより先に目に入るようにする。",
+        "correct": false,
+        "explanation": "ツールを並べる順番は、どのツールが何をするかを伝える手がかりになりません。順番を変えても名前の区別は付かないままで、今度はサービスAについての質問でBのツールを呼ぶ取り違えが起きるだけです。"
+      },
+      {
+        "index": 1,
+        "text": "各ツールにstrict: trueを付け、引数がスキーマに合うようにする。",
+        "correct": false,
+        "explanation": "strict: trueは、ツールの入力がスキーマに合うことを保証する設定で、引数の型の誤りや必須の項目の抜けを防ぎます。本問の誤りは引数ではなく、どのサービスのツールを選ぶかの取り違えなので、効果がありません。"
+      },
+      {
+        "index": 2,
+        "text": "エフォートレベルをxhighにし、ツールを選ぶ前に候補を比べさせる。",
+        "correct": false,
+        "explanation": "エフォートレベルを上げると、難しい判断で考える量が増えます。ただし名前から区別できる手がかりが無い限り、候補を比べる時間を増やしても、どれがサービスBのツールかは推測するしかなく、取り違えは確実には直りません。"
+      },
+      {
+        "index": 3,
+        "text": "ツール名にサービスの接頭辞を付けて、名前から区別できるようにする。",
+        "correct": true,
+        "explanation": "正解。Anthropicのツール設計の記事は、関連するツールを共通の接頭辞でまとめる名前空間を付けると、多くのツールの境界がはっきりし、エージェントが適切なツールを選びやすくなるとしています。サービスごとの接頭辞で、どのサービスのツールかが名前から分かります。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "ツールセットを構成するときは、モデルがツールの名前と説明から、いつどのツールを使うかを判断できるようにします。Anthropicのツール設計の記事は、機能が重なるツールや目的のあいまいなツールはエージェントを混乱させるとし、関連するツールをasana_search・jira_searchのように共通の接頭辞でまとめる名前空間を付けると、多くのツールの境界がはっきりして、適切なツールを選びやすくなると説明しています。接頭辞と接尾辞のどちらで区別するかは評価の結果に影響しうるため、自分の評価で選ぶよう勧めています。\n\n本問では、2つのサービスのツールが同じ名前と_2・_v2の違いしかなく、名前からはどちらのサービスかが読み取れません。サービスBの質問でAのツールを呼ぶ症状は、選ぶ手がかりが名前に無いことから来ているため、サービスごとの接頭辞を付けるのが原因に効く改訂です。\n\nツールの取り違えを見たら、まずツールの名前だけを並べて、人が見ても区別できるかを確かめます。\n\n参考: https://www.anthropic.com/research/writing-tools-for-agents",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題17",
+    "questionText": "あなたは、社内の在庫システムをMCPサーバーとして公開しています。サーバーはインターネットからHTTPSで届くStreamable HTTPのサーバーで、OAuthのトークンで認証します。\n\nバックエンドのアプリからMessages APIを呼んでいますが、今はMCPのツールを1つずつ自前のツールの定義に書き写し、呼び出しも自前のコードで中継しています。サーバーの側でツールが増えるたびに書き写しが遅れ、定義のずれも起きています。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "web fetchのツールを加え、MCPサーバーのURLをモデルに読ませてツールを呼ばせる。",
+        "correct": false,
+        "explanation": "web fetchのツールは、指定したURLのウェブページや文書の内容を取得するサーバー側ツールです。MCPのプロトコルでツールを一覧して呼ぶ機能は持たず、OAuthのトークンを使った認証付きの呼び出しにも使えません。"
+      },
+      {
+        "index": 1,
+        "text": "サーバーをstdioのトランスポートに変え、バックエンドと同じ機械で動かして接続する。",
+        "correct": false,
+        "explanation": "stdioは、クライアントが同じ機械の上でサーバーのプロセスを起動してつなぐトランスポートです。MCPコネクタは公開されたHTTPのサーバーにだけ接続でき、ローカルのstdioのサーバーにはつなげないため、自前の中継のコードが残ります。"
+      },
+      {
+        "index": 2,
+        "text": "mcp_serversにサーバーを書き、toolsにmcp_toolsetを加える。",
+        "correct": true,
+        "explanation": "正解。MCPコネクタを使うと、MCPのクライアントを自分で実装せずに、Messages APIから直接リモートのMCPサーバーのツールを使えます。サーバーの定義をmcp_serversに書き、どのツールを使うかをmcp_toolsetで決めれば、ツールの一覧はサーバーから取得されるため、書き写しのずれが起きません。"
+      },
+      {
+        "index": 3,
+        "text": "プロジェクトの.mcp.jsonにサーバーを登録し、バックエンドのアプリから読み込ませる。",
+        "correct": false,
+        "explanation": ".mcp.jsonは、Claude CodeがプロジェクトのMCPサーバーを読み込むための設定ファイルです。Messages APIを呼ぶ自社のアプリはこのファイルを読まないため、登録してもリクエストにツールは入りません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "MCPコネクタは、Messages APIから直接リモートのMCPサーバーに接続する機能で、別にMCPのクライアントを用意する必要がありません。リクエストのmcp_serversにサーバーのURLと認証のトークンを書き、toolsにmcp_toolsetを加えて、すべてのツールを使うか、許可や拒否の一覧で絞るかを決めます。公式ドキュメントは、対応するのはMCPのうちツールの呼び出しだけで、サーバーはHTTP（Streamable HTTPまたはSSE）で公開されている必要があり、ローカルのstdioのサーバーには直接つなげないとしています。ベータの機能で、ベータのヘッダーが要ります。\n\n本問のサーバーは、インターネットから届くStreamable HTTPのサーバーで、OAuthのトークンで認証します。この条件はMCPコネクタの前提にそのまま合い、ツールの一覧をサーバーから取得するため、書き写しの遅れや定義のずれという問題が構造的になくなります。\n\n「Claude Codeから使う」のか「自社のアプリからMessages APIで使う」のかを先に見分けると、.mcp.jsonとMCPコネクタのどちらを選ぶかで迷いません。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題29",
+    "questionText": "あなたは、Messages APIで、ツアーの案内文のファイル（Markdown）を直すエージェントを作っています。ファイルは自社のサーバーにあり、1つが数千行あります。今は、ファイルの全文を返すread_fileと、パスと新しい全文を受け取ってファイルを上書きするwrite_fileの2つを、自分でスキーマを書いたカスタムツールとして渡しています。\n\n料金の1行を直すだけの依頼でも、エージェントはwrite_fileで全文を書き直して出力トークンが大きくなり、直す必要のない節が抜け落ちた例もありました。ファイルの必要な箇所だけを直させたいと考えています。\n\n\n\n\nこの機能の提供手段として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "write_fileの説明に、直す必要のない節も含めて全文を返すよう書く。",
+        "correct": false,
+        "explanation": "説明は、モデルがいつどうツールを呼ぶかを決める手がかりです。全文を返すよう書けば節の抜け落ちは減るかもしれませんが、1行を直すたびに数千行を出力することは変わらず、出力トークンは大きいままです。"
+      },
+      {
+        "index": 1,
+        "text": "テキストエディタツールを渡し、str_replaceなどを自社のコードで実行する。",
+        "correct": true,
+        "explanation": "正解。テキストエディタツールは、Anthropicがスキーマを定めたクライアントツールで、Claudeはview・str_replace・create・insertのコマンドでファイルを見たり、指定した文字列だけを置き換えたりします。アプリがこれらのコマンドを受けて自社のサーバーのファイルに実行するので、必要な箇所だけを直せます。"
+      },
+      {
+        "index": 2,
+        "text": "コード実行のツールを加え、コンテナの中のコードでファイルを書き換えさせる。",
+        "correct": false,
+        "explanation": "コード実行のツールは、Anthropicが用意するコンテナの中でコードを動かすサーバーツールです。コンテナはネットワークに接続できないため、自社のサーバーにあるファイルを直接書き換えられず、案内文を直すという目的に届きません。"
+      },
+      {
+        "index": 3,
+        "text": "2つのツールをMCPサーバーにまとめ、MCPコネクタでリクエストから接続する。",
+        "correct": false,
+        "explanation": "MCPサーバーは、同じ機能を複数のアプリやクライアントで使わせたいときに向いた提供手段です。ツールの置き場所を変えても全文を上書きする作りは同じで、出力トークンと節の抜け落ちは減らず、サーバーを公開して運用する手間が増えます。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Claudeにファイルを見たり直したりさせる機能は、自分でスキーマを書くカスタムツールでも作れますが、Anthropicが定義したツールを使う方法もあります。テキストエディタツール（typeはtext_editor_20250728、名前はstr_replace_based_edit_tool）は、Anthropicがスキーマを定めたツールで、リクエストのtoolsに加えるだけで渡せます。Claudeは、viewでファイルや行の範囲を見て、str_replaceで指定した文字列を置き換え、createやinsertで作成や挿入を行います。実行するのはアプリの側で、受け取ったコマンドを自分の環境のファイルに適用し、結果をtool_resultで返します。\n\n本問の自作のツールは全文の読み書きしかできないため、1行の修正でも全文を出力させ、節の抜け落ちも起きていました。必要な箇所だけを置き換えるコマンドを持つテキストエディタツールなら、出力は直す部分だけになります。ファイルは自社のサーバーにあるので、実行をアプリで行うクライアントツールであることも条件に合います。\n\nファイルの編集のように、Anthropicが定義したツールがある機能は、自分でスキーマを作る前にそれを使えないかを確かめます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/text-editor-tool",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題37",
+    "questionText": "あなたは、現場から集めた進捗のデータをもとに、週次の工程表をExcelのファイルで、発注者向けの説明資料をPowerPointのファイルで自動で作りたいと考えています。処理は自社のバックエンドからMessages APIで呼び出し、作ったファイルをダウンロードして配ります。\n\n\n\n\nこの要件に最も適した機能の提供手段はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "ひな形のファイルをFiles APIで上げ、documentブロックで渡して書き換えさせる。",
+        "correct": false,
+        "explanation": "Files APIは、ファイルを一度上げて複数のリクエストから参照するための仕組みです。documentブロックで渡せるのはPDFやテキストなどで、渡した資料を読ませることはできても、新しいExcelやPowerPointのファイルを作って返す機能にはなりません。"
+      },
+      {
+        "index": 1,
+        "text": "xlsxとpptxのSkillを、コード実行のツールと合わせて使う。",
+        "correct": true,
+        "explanation": "正解。AnthropicはPowerPoint・Excel・Word・PDFの文書を扱うSkillを用意しており、Messages APIではcontainer.skillsにskill_idを指定し、Skillが動くコード実行のツールを加えて使います。Skillはコンテナの中でファイルを作るため、できたファイルを受け取って配れます。"
+      },
+      {
+        "index": 2,
+        "text": "ファイルの中身をモデルにテキストで出力させ、アプリでそれを保存して拡張子を付ける。",
+        "correct": false,
+        "explanation": "テキストでの出力は、CSVやMarkdownのような文字だけの形式なら使えます。ExcelやPowerPointのファイルは複数のファイルをまとめた形式で、モデルの文字の出力に拡張子を付けても開ける正しいファイルにはなりません。"
+      },
+      {
+        "index": 3,
+        "text": "コード実行のツールを加え、工程表と説明資料をCSVとMarkdownのファイルで作らせる。",
+        "correct": false,
+        "explanation": "コード実行のツールは、コンテナの中でコードを動かし、データの集計や文字のファイルの作成ができる手段です。ただしCSVとMarkdownでは、工程表をExcelで、説明資料をPowerPointで配るという要件を満たせません。Officeの形式で作るには、それを扱うSkillを合わせて使います。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Agent Skillsは、指示やスクリプトなどをまとめ、Claudeが必要なときに読み込んで使う機能です。Anthropicは、PowerPoint（pptx）・Excel（xlsx）・Word（docx）・PDF（pdf）の文書を扱う既製のSkillを用意しています。公式ドキュメントは、Messages APIでSkillを使うには、container.skillsに各Skillのtypeとskill_idを並べ、Skillが動くコンテナを用意するコード実行のツールを加えるとしています。Skillはネットワークに接続できない隔離されたコンテナの中で動きます。\n\n本問の要件は、自社のバックエンドからAPIで呼び出して、ExcelとPowerPointのファイルを作って受け取ることです。どちらも既製のSkillがある形式で、コード実行のコンテナの中でファイルを作れるため、自前でファイルの生成の仕組みを作らずに済みます。\n\n作りたいものが文章なのか特定の形式のファイルなのかを見分け、ファイルなら、それを作れる実行環境とSkillの組み合わせを考えます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題62",
+    "questionText": "あなたは、配送の遅れを調べるエージェントを作っています。エージェントには次の3つのツールを渡しています。list_shipmentsとget_delay_reasonは、遅れを調べるこの作業のためだけに作ったツールです。\n\nlist_shipments（日付を受け取り、その日の便の配送番号の一覧を返す）\n\nget_shipment（配送番号を1件受け取り、配送の状態を約2,000トークンのJSONで返す）\n\nget_delay_reason（配送番号を1件受け取り、遅れの理由を返す）\n\n「今日の便で遅れている荷物を一覧にして」と頼むと、エージェントは約200件の番号についてget_shipmentを1件ずつ呼び、遅れている荷物にはget_delay_reasonも呼ぶため、時間がかかり、すべての結果がコンテキストに積み上がります。最終的に必要なのは、遅れている十数件の番号と遅れの理由だけです。個別の荷物の問い合わせには、今後もget_shipmentを使います。\n\n\n\n\nこの作業に合わせたツールセットの変更として、適切なものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "list_shipmentsとget_delay_reasonを、渡すツールから外す。",
+        "correct": true,
+        "explanation": "正解。同じ作業をできるツールが重なって残っていると、エージェントは新しいツールを使わずに細かいツールを順に呼ぶ進め方を選ぶことがあります。この作業のためだけにあった細かいツールを外せば、ツールの数が減って迷いがなくなり、個別の問い合わせに使うget_shipmentは残せます。"
+      },
+      {
+        "index": 1,
+        "text": "get_shipmentを並列に呼ぶよう指示し、200件を少ない往復で取得させる。",
+        "correct": false,
+        "explanation": "並列のツール呼び出しは、互いに独立した呼び出しを1回の応答でまとめて行い、往復の回数を減らす手段です。往復は減っても、200件分の約2,000トークンの結果はすべてコンテキストに入るため、トークンの使用量は改善しません。"
+      },
+      {
+        "index": 2,
+        "text": "遅れている荷物の番号と理由だけを返すfind_delayed_shipmentsを作る。",
+        "correct": true,
+        "explanation": "正解。1つのツールの中で一覧・状態の確認・遅れの理由の取得をまとめて行えば、エージェントは1回の呼び出しで必要な結果だけを受け取れます。200件分の往復と結果がコンテキストに入らなくなり、時間とトークンの両方が減ります。"
+      },
+      {
+        "index": 3,
+        "text": "1Mトークンのコンテキストウィンドウのモデルを使い、200件の結果がすべて入るようにする。",
+        "correct": false,
+        "explanation": "大きいコンテキストウィンドウは、どうしても大量の内容を一度に見る必要がある作業で役立ちます。本問では結果が入りきらないことではなく、不要な結果まで積み上がって往復も多いことが問題なので、入る量を広げても速さとトークンは改善しません。"
+      },
+      {
+        "index": 4,
+        "text": "ツール検索のツールを加え、3つのツールの定義を必要なときだけ読み込むようにする。",
+        "correct": false,
+        "explanation": "ツール検索は、ツールの数が多く定義だけでコンテキストを圧迫するときに、必要な定義だけを読み込む手段です。本問のツールは3つで、積み上がっているのは定義ではなく200件分の呼び出しの結果なので、効果がありません。"
+      }
+    ],
+    "correctIndexes": [
+      0,
+      2
+    ],
+    "overallExplanation": "エージェントに渡すツールは、APIの機能を1つずつそのまま包むより、エージェントが行う作業の単位でまとめると効率がよくなります。Anthropicのツールの書き方の記事は、エージェントのコンテキストは限られているのに対してコンピューターのメモリは安く豊富だと述べ、複数の操作やAPIの呼び出しを内部でまとめて行うツールにする例を挙げています。たとえば、利用者の一覧・予定の一覧・予定の作成の3つのツールの代わりに、予定を入れる1つのツールにする、という形です。また、ツールが多すぎたり機能が重なったりすると、エージェントが効率のよい進め方から外れやすいとしています。\n\n本問で必要なのは十数件の番号と理由だけなのに、細かいツールを200件分呼んで結果をすべて受け取っています。遅れている荷物を探す作業をまとめたツールを作り、その作業のためだけにあった細かいツールを外せば、往復とトークンが減り、ツールの数も減ります。個別の問い合わせに使うget_shipmentは残します。\n\nツールを設計するときは、エージェントが実際に頼まれる作業を並べ、1つの作業に何回の呼び出しと何件の結果が要るかを数えてみます。\n\n参考: https://www.anthropic.com/research/writing-tools-for-agents",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題68",
+    "questionText": "ある医療機関のシステム部門は、電子カルテのMCPサーバーを院内で作っています。院内のMCPクライアントは、ツールのannotationsを読み、環境を変えないツールと追記だけを行うツールは確認なしで実行し、記録を消したり書き換えたりするおそれのあるツールだけ、実行の前に利用者の確認を求める作りです。\n\nサーバーの各ツールのannotationsは次のとおりです。\n\nsearch_records（記録の検索）はreadOnlyHint: true\n\nadd_nursing_note（看護記録の追記）はreadOnlyHint: false\n\ndelete_record（記録の削除）はreadOnlyHint: falseとdestructiveHint: true\n\n使ってみると、add_nursing_noteを呼ぶたびに確認を求められ、看護師の入力の手間が増えていました。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "add_nursing_noteにidempotentHint: trueを付ける。",
+        "correct": false,
+        "explanation": "idempotentHintは、同じ引数で何度呼んでも環境に追加の影響が出ないことを示す注釈です。追記のツールは呼ぶたびに記録が増えるため当てはまらず、破壊的かどうかの扱いも変わらないので、確認は求められ続けます。"
+      },
+      {
+        "index": 1,
+        "text": "add_nursing_noteをreadOnlyHint: trueにする。",
+        "correct": false,
+        "explanation": "readOnlyHintをtrueにすると、クライアントは環境を変えないツールとして扱い、確認を求めなくなります。ただし看護記録を追記するツールは環境を変えており、実際と違う性質を示すことになって、ほかのクライアントや監査で誤った扱いを招きます。"
+      },
+      {
+        "index": 2,
+        "text": "add_nursing_noteにopenWorldHint: falseを付ける。",
+        "correct": false,
+        "explanation": "openWorldHintは、ツールがウェブ検索のように外の開かれた対象とやり取りするかを示す注釈です。院内の記録だけを扱うことは示せますが、破壊的な更新をするかどうかとは別の性質なので、確認の要否は変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "add_nursing_noteにdestructiveHint: falseを付ける。",
+        "correct": true,
+        "explanation": "正解。destructiveHintはreadOnlyHintがfalseのときに意味を持ち、既定はtrue（破壊的な更新をしうる）です。add_nursing_noteは指定していないため、削除のツールと同じに扱われていました。falseを付ければ追記だけを行うツールだと示せ、クライアントは確認なしで実行します。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "MCPのツールのannotationsは、ツールの振る舞いをクライアントに伝える任意の欄です。仕様のスキーマは、readOnlyHint（環境を変えない。既定はfalse）、destructiveHint（破壊的な更新をしうる。falseなら追記だけを行う。既定はtrue）、idempotentHint（同じ引数で何度呼んでも追加の影響が無い。既定はfalse）、openWorldHint（外の開かれた対象とやり取りする。既定はtrue）を定めており、destructiveHintとidempotentHintはreadOnlyHintがfalseのときだけ意味を持ちます。\n\n本問のadd_nursing_noteは、readOnlyHintをfalseにしただけで、destructiveHintを省いていました。省いた注釈は既定の値で読まれるため、クライアントからは記録を消しうるツールに見え、毎回確認を求めていました。追記だけを行うという実際の性質をdestructiveHintのfalseで示すのが、直接の修正です。なお仕様は、信頼できるサーバーから来たものでない限り注釈を信頼しないようクライアントに求めており、本問は院内で作るサーバーなので判断の根拠にできます。\n\n注釈が思いどおりに効かないときは、書いた値だけでなく、省いた注釈が既定の値でどう読まれるかを確かめます。\n\n参考: https://modelcontextprotocol.io/specification/2026-07-28/schema",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題3",
+    "questionText": "回線の障害を調べるエージェントのツールget_line_status(line_id)は、回線ごとに、全ポートの統計、機器の設定、過去の変更の履歴を含むJSONを毎回返し、その大きさは約6,000トークンです。\n\n多くの調査では、エージェントに必要なのは回線の状態と直近のアラームだけで、数十回線を調べると、使わない情報でコンテキストが埋まります。一方で、原因が分からない難しい障害では、機器の設定や変更の履歴まで読む必要があります。\n\n\n\n\nこのツールの改善として、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "1回の結果を3,000トークンで切り詰め、超えた部分を返さない。",
+        "correct": false,
+        "explanation": "結果の大きさに上限を設けるのは、ツールが想定外に大きな結果を返すときの守りとして必要です。しかし決まった長さで機械的に切ると、必要な状態やアラームが後半にあれば失われ、詳しい情報が要る場面でも読めなくなります。"
+      },
+      {
+        "index": 1,
+        "text": "結果は今の形で返し、コンテキストが埋まったらコンパクションで要約させる。",
+        "correct": false,
+        "explanation": "コンパクションは、長いセッションで古い部分を要約に置き換えて続けられるようにする手段です。しかし毎回の結果の大半が使わない情報であることは変わらず、要約までの間は大量の情報がコンテキストを占めます。要約で設定の細かい値が失われるおそれもあります。"
+      },
+      {
+        "index": 2,
+        "text": "response_formatの引数を付け、普段は簡潔な結果を返す。",
+        "correct": true,
+        "explanation": "正解。Anthropicのツールの書き方の解説は、ツールが簡潔な結果と詳しい結果のどちらを返すかをエージェントが選べるresponse_formatの引数を例に挙げています。普段は状態と直近のアラームだけを返し、難しい障害のときだけ詳しい結果を求めれば、コンテキストを節約しつつ必要な情報も得られます。"
+      },
+      {
+        "index": 3,
+        "text": "ツールの結果を、常に回線の状態と直近のアラームだけに絞る。",
+        "correct": false,
+        "explanation": "結果を小さく絞るのは、エージェントに必要な情報が決まっているときの基本です。しかし本問では、難しい障害の調査で機器の設定や変更の履歴が必要になります。常に絞ると、その場面でエージェントが原因に迫れなくなります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "ツールのレスポンスの整形では、エージェントが次の判断に必要な最小限の情報を受け取れるようにします。Anthropicのエージェント向けのツールの書き方の解説は、ツールの結果がコンテキストを大きく占める点に注意を促し、簡潔な結果と詳しい結果のどちらを返すかをエージェントが選べるresponse_formatのような列挙型の引数を例に挙げています。解説の例では、簡潔な結果は詳しい結果の約3分の1のトークンで済んでいます。\n\n本問のツールは、どの調査でも約6,000トークンの詳しい結果を返しますが、多くの調査に必要なのは状態と直近のアラームだけです。一方、難しい障害では設定と履歴も要ります。必要な詳しさが場面によって変わるので、常に絞るのでも常に全部返すのでもなく、エージェントが詳しさを選べるようにするのが要件に合います。\n\n「普段は少しでよく、ときどき全部が要る」という条件が、選べる引数を付ける決め手です。本番では、ツールの結果のうちエージェントが実際に使っている項目を確かめましょう。\n\n参考: https://www.anthropic.com/research/writing-tools-for-agents",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題17",
+    "questionText": "ある信用金庫の開発チームは、融資の審査を補助するエージェントを作っています。ツールrun_credit_reportは、社内の審査システムに信用調査の処理を依頼し、結果が出るまで待ってから返します。処理には3〜8分かかります。\n\nアプリの基盤の制約で、ツールの実行は60秒でタイムアウトになり、エージェントにはエラーが返ります。するとエージェントはrun_credit_reportを呼び直し、そのたびに審査システムに新しい処理が依頼されて、同じ申込みの処理が何本も並びます。タイムアウトの時間は変えられません。\n\n\n\n\nこの不具合を最も直接的に修正する設計の変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "受付のIDをすぐ返し、結果はIDを受け取る別のツールで確かめる。",
+        "correct": true,
+        "explanation": "正解。時間のかかる処理は、受け付けたことと処理の完了を分けて扱います。依頼のツールは受付のIDをすぐ返し、状態と結果はIDを受け取る別のツールで確かめるようにすれば、60秒の制約の中で呼び出しが終わり、呼び直しで同じ処理が増えることもなくなります。"
+      },
+      {
+        "index": 1,
+        "text": "ツールの結果を返さず、審査の担当者が後で結果を会話に貼り付ける。",
+        "correct": false,
+        "explanation": "人が結果を受け渡す運用は、自動化の前の暫定の手段としてはありえます。しかしエージェントはその間の作業を進められず、担当者の手が空くまで審査が止まります。ツールの設計で解決できる問題を、人の作業に置き換えているだけです。"
+      },
+      {
+        "index": 2,
+        "text": "タイムアウトになったら、エージェントには「処理中です」とだけ返して待たせる。",
+        "correct": false,
+        "explanation": "処理中であることを伝えるのは、エージェントに状況を知らせる工夫としては必要です。しかし処理の結果を後から受け取る手段が無いので、エージェントは結果を得るために再びrun_credit_reportを呼ぶしかなく、新しい処理の依頼が重なる問題は残ります。"
+      },
+      {
+        "index": 3,
+        "text": "同じ申込みの処理が走っていれば、新しく依頼せずにタイムアウトのエラーを返す。",
+        "correct": false,
+        "explanation": "同じ申込みの重複を防ぐ仕組みは、副作用のある依頼を呼び直しから守るために役立ちます。しかし処理には3〜8分かかり、ツールは60秒で必ずタイムアウトになるので、エージェントは何度呼んでも審査の結果を受け取れず、作業を先に進められません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "ツールの実装では、エージェントのループの中で呼び出しが決まった時間で終わるようにします。処理に数分かかる操作を同期で待つと、ツールの実行のタイムアウトに当たり、エージェントは失敗したと受け取って呼び直します。副作用のある依頼なら、呼び直すたびに同じ処理が増えます。\n\n時間のかかる処理では、受け付けたことと完了を分けるのが一般的な設計です。HTTPの202 Acceptedは、リクエストを受け付けたが処理はまだ終わっていないことを示し、別のプロセスが処理する場合に使われ、例として、処理の状態を後から確かめるためのタスクのIDとURLを返しています。ツールでも、依頼のツールは受付のIDをすぐ返し、状態と結果はIDを受け取る別のツールで確かめるようにすれば、60秒の制約の中で呼び出しが終わり、重複した依頼もなくなります。\n\nタイムアウトの時間は変えられないという条件が、待つ時間を延ばすのではなく呼び出しの形を変える決め手です。\n\n参考: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/202",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題28",
+    "questionText": "開発チームが、新商品の登録のたびに、商品の説明文と、売り場に載せるイメージ画像を作る仕組みを検討しています。説明文はClaudeに書かせており、品質に問題はありません。\n\nチームは同じリクエストで「この商品のイメージ画像も作って」と頼んでみましたが、Claudeは画像を作れないと答えました。チームは、画像の内容（構図・背景・写す商品の向き）はClaudeが説明文と合わせて考え、画像そのものは作れる手段で作りたいと考えています。社内では、外部の画像生成サービスとの契約があります。\n\n\n\n\nこの機能の提供手段として、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "参考にする商品の写真をFiles APIに上げ、似た構図の画像を作らせる。",
+        "correct": false,
+        "explanation": "Files APIは、ファイルを一度アップロードして、複数のリクエストからfile_idで参照するための仕組みです。参考の写真をClaudeに読ませることはできますが、Claudeが画像を生成できないことは変わらず、似た画像を作ることはできません。"
+      },
+      {
+        "index": 1,
+        "text": "画像のテンプレートをMCPのリソースとして公開し、Claudeに読ませる。",
+        "correct": false,
+        "explanation": "MCPのリソースは、ファイルやデータをURIで識別してクライアントに渡す仕組みです。テンプレートを読ませれば構図の手がかりにはなりますが、画像を作る処理そのものはどこにもありません。作る手段を持つのはツールです。"
+      },
+      {
+        "index": 2,
+        "text": "外部の画像生成サービスを呼ぶカスタムツールを定義する。",
+        "correct": true,
+        "explanation": "正解。Claudeは画像を理解するモデルで、画像を生成・編集することはできません。画像の作成を外部のサービスを呼ぶカスタムツールにすれば、Claudeは説明文と合わせて構図や背景を考えて指示文をツールの引数として渡し、画像そのものはツールを実行するアプリが外部のサービスで作ります。"
+      },
+      {
+        "index": 3,
+        "text": "ビジョンの機能を有効にして、応答で画像のブロックを受け取る。",
+        "correct": false,
+        "explanation": "ビジョンは、リクエストに入れた画像をClaudeが読み取り、内容を説明したり分析したりする機能です。入力として画像を受け取る機能であり、Claudeが画像を出力するようになるわけではありません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "機能の提供手段を選ぶときは、まずその機能をClaude自身が持っているかを確かめます。公式のビジョンのドキュメントは、Claudeは画像を理解するモデルで、画像の解釈や分析はできるが、画像の生成・作成・編集はできないと明記しています。\n\nClaudeが持たない機能は、外部の手段を呼ぶツールとして提供します。本問では、画像の内容（構図・背景・商品の向き）は説明文と合わせてClaudeに考えさせたいので、外部の画像生成サービスを呼ぶカスタムツールを定義し、指示文を引数として受け取るのが合います。ツールはアプリのコードで実行されるので、契約しているサービスの認証もアプリの側で扱えます。\n\n本番では、求める機能が入力の側か出力の側かを区別してから、提供手段を選びましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/vision",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題51",
+    "questionText": "あなたは、社内の経費精算システムのデータから月次の監査の報告を作る作業を、複数のチームの開発者が各自のClaude Codeで再利用できるようにしようとしています。用意するものは次の2つです。\n\n精算システムのAPIから明細を検索して取得する機能（利用者ごとの認証が必要）\n\n監査の手順書、報告書の様式、明細を集計するスクリプト\n\n手順書は長く、監査の作業をするときにしか使いません。開発者が呼び出さなくても、監査の作業だと分かったときにClaudeが自分で手順書を読み込み、集計のスクリプトを手元で実行するようにしたいと考えています。\n\n\n\n\n最も適した提供の仕方はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "精算システムの検索と取得をMCPサーバーのツールで公開し、監査の手順書・様式・集計のスクリプトはSkillにまとめる。",
+        "correct": true,
+        "explanation": "正解。公式ドキュメントは、MCPは外部のサービスにつなぐ仕組みで接続と認証をサーバーが受け持ち、Skillはそのツールをうまく使う知識や手順を与える仕組みだとしています。Skillは最初は名前と説明だけが読み込まれ、作業が説明に合うとClaudeが本文を読み込みます。同梱のスクリプトは手元で実行され、結果だけがコンテキストに入ります。"
+      },
+      {
+        "index": 1,
+        "text": "監査の手順書・様式・集計のスクリプトに、精算システムのAPIの呼び方と認証のトークンを加えて1つのSkillにまとめる。",
+        "correct": false,
+        "explanation": "手順書と様式とスクリプトをSkillにまとめる点は要件に合います。しかし認証のトークンをSkillのファイルに入れて配ると、複数のチームの開発者に同じ秘密が広がり、利用者ごとの認証という条件にも合いません。外部のシステムへの接続と認証は、MCPサーバーに受け持たせるのが公式の役割の分け方です。"
+      },
+      {
+        "index": 2,
+        "text": "精算システムのMCPサーバーに、監査の手順書と様式をMCPのプロンプトとして加え、集計の処理もツールとして公開する。",
+        "correct": false,
+        "explanation": "MCPのプロンプトは、利用者が選んで呼び出す定型の依頼として公開するもので、Claude Codeでは利用者が実行するコマンドになります。Claudeが作業の内容から自分で読み込む仕組みではないので、開発者が呼び出さなくても使われるという要件に合いません。集計もサーバーで動くツールになり、手元でスクリプトを実行する形になりません。"
+      },
+      {
+        "index": 3,
+        "text": "精算システムの検索と取得をMCPサーバーのツールで公開し、監査の手順書・様式・集計のスクリプトは各リポジトリのCLAUDE.mdに書いて共有する。",
+        "correct": false,
+        "explanation": "CLAUDE.mdは毎回のセッションの始めに全文が読み込まれる、常に必要な規約のための置き場です。長く監査のときにしか使わない手順書を置くと、関係の無い作業でもコンテキストを使い続け、スクリプトを同梱して手元で実行させることもできません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeを拡張する仕組みは、何を与えたいかで選びます。公式ドキュメントは、MCPを外部のサービスやデータにつなぐ仕組み、Skillを知識・手順・参考資料を与える仕組みと説明し、MCPが接続を、Skillがその使い方を受け持つ組み合わせ方を示しています。Skillは段階的に読み込まれ、使うまでは名前と説明だけがコンテキストに入ります。\n\n本問では、利用者ごとの認証が要る精算システムへの接続と、監査の作業のときだけClaudeが自分で読み込む手順書・様式・スクリプトという、性質の違う2つが求められています。接続はMCPサーバーのツールに、手順と様式とスクリプトはSkillに分けると、それぞれの仕組みの得意な形に収まります。\n\n仕組みを選ぶときは、外部のシステムに届くための手段なのか、Claudeが作業のやり方を知るための中身なのかを分けて考えると判断しやすくなります。\n\n参考: https://code.claude.com/docs/en/features-overview",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題52",
+    "questionText": "あなたは、プレイヤーの相談に乗るコンパニオンアプリで、メモリツールを使うことにしました。前回の会話で聞いた好みのキャラクターや苦手なステージを、次の会話でも覚えていてほしいからです。\n\n要件は次のとおりです。\n\n覚えた内容は自社のデータベースに保存する\n\nプレイヤーごとに分け、ほかのプレイヤーからは見えない\n\nプレイヤーから依頼があれば、その人の記録を削除できる\n\n\n\n\nメモリツールの扱いとして、この要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "プレイヤーのIDをファイル名に入れて書き分けるよう、Claudeに指示する。",
+        "correct": false,
+        "explanation": "ファイル名の付け方を指示すれば、多くの場合は書き分けられます。しかし分けるかどうかがモデルの振る舞いに任され、保存先は全員で共有のままなので、ほかのプレイヤーのファイルを読めてしまいます。見えないことを仕組みで保証できません。"
+      },
+      {
+        "index": 1,
+        "text": "ハンドラーで/memoriesを全プレイヤーに共通の1つの保存先に対応付ける。",
+        "correct": false,
+        "explanation": "共通の保存先にすると、ハンドラーの作りは単純になり、全員に共通の知識を残すような場面では使えます。しかしviewで一覧を見れば、ほかのプレイヤーのファイルまで見えてしまい、プレイヤーごとに分けて見えないようにするという要件に反します。"
+      },
+      {
+        "index": 2,
+        "text": "記録の保存と削除は、メモリツールの提供元のAnthropic側に任せる。",
+        "correct": false,
+        "explanation": "メモリツールは会話をまたいで情報を残す手段ですが、クライアント側のツールで、Anthropicが内容を保存するわけではありません。Claudeはファイルの操作を依頼するだけで、実行と保存はアプリが行います。保存と削除を任せられるという前提が誤っています。"
+      },
+      {
+        "index": 3,
+        "text": "ハンドラーで/memoriesをログイン中のプレイヤーの領域だけに対応付ける。",
+        "correct": true,
+        "explanation": "正解。メモリツールでは、Claudeが依頼するファイルの操作をアプリのハンドラーが実行し、/memoriesのパスを実際の保存先に対応付けます。ログイン中のプレイヤーのデータベースの領域だけに対応付け、../などで領域の外に出るパスを拒否すれば、ほかのプレイヤーの記録は見えず、削除の依頼にもアプリの側で応えられます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "メモリツールを使うと、Claudeは会話をまたいで情報をファイルとして書き、次の会話で読み返せます。公式ドキュメントによると、メモリツールはクライアント側で動き、Claudeはファイルの操作を依頼するだけです。アプリのハンドラーが、/memoriesのパスを利用者ごとのディレクトリやデータベースのキーなどの実際の保存先に対応付け、操作を実行して結果を返します。\n\n保存先も分け方もアプリが決めるので、ログイン中のプレイヤーの領域だけに対応付ければ、記録はプレイヤーごとに自社のデータベースに残り、依頼があればその領域を削除できます。あわせて、/memories/../のように領域の外に出るパスを拒否するよう、すべての操作のパスを検証することも求められています。\n\nほかのプレイヤーから見えないという要件は、モデルへの指示ではなく、ハンドラーの対応付けで仕組みとして保証します。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題54",
+    "questionText": "ある製薬会社の開発チームは、治験の検体の状態を管理するMCPサーバーをStreamable HTTPで社内に公開しています。ツールupdate_sample_statusは、sample_idとstatusを受け取り、inputSchemaではstatusを4つの値のenumに限っています。サーバーのコードは、クライアントがスキーマで引数を確かめる前提で、受け取った値をそのままデータベースに書き込んでいます。\n\n先日、別のチームが作った社内のスクリプトがこのサーバーに接続し、enumに無いdeletedという値と、担当外の試験のsample_idでupdate_sample_statusを呼び、そのまま記録が書き換わりました。\n\n\n\n\nこの不具合を最も確実に防ぐ実装はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "ツールの説明に、受け付けるstatusの値と担当の試験の範囲を書く。",
+        "correct": false,
+        "explanation": "ツールの説明は、モデルが正しい引数でツールを呼べるように使い方を伝えるものです。しかし説明はモデルへの案内であって、強制力はありません。モデルを介さずに直接呼ぶスクリプトには何の効果も無く、範囲外の呼び出しは実行されます。"
+      },
+      {
+        "index": 1,
+        "text": "接続してよいクライアントはClaude Codeだけだと、社内の利用者に案内する。",
+        "correct": false,
+        "explanation": "利用のルールを案内することは運用として必要ですが、守られなかったときに止める仕組みがありません。本問のように別のチームがルールを知らずに接続すれば、同じことが起きます。決定論的にサーバーの側で止める必要があります。"
+      },
+      {
+        "index": 2,
+        "text": "引数の値と権限の規則を、サーバーのツールの処理の中で検証し、外れた呼び出しは実行しない。",
+        "correct": true,
+        "explanation": "正解。MCPの仕様は、サーバーはすべてのツールの入力を検証し、適切なアクセス制御を実装しなければならないとしています。サーバーの側でstatusの値と、呼び出し元がその試験の検体を扱えるかを確かめ、外れた呼び出しはエラーとして返せば、どのクライアントから呼ばれても記録は守られます。"
+      },
+      {
+        "index": 3,
+        "text": "inputSchemaのenumとpatternを細かく書き、クライアントに守らせる。",
+        "correct": false,
+        "explanation": "スキーマを細かく書くことは、モデルやクライアントに正しい引数の形を伝えるのに役立ちます。しかしスキーマをどう扱うかはクライアント次第で、本問のスクリプトのように確かめずに送るクライアントは止められません。サーバーが検証しない限り、範囲外の値はそのまま書き込まれます。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "MCPのサーバーは、どのクライアントから、どんな引数で呼ばれるかを選べません。inputSchemaは、クライアントとモデルに期待する引数の形を伝えるものですが、クライアントがそれを確かめる保証はありません。MCPの仕様のセキュリティの考慮事項は、サーバーはすべてのツールの入力を検証し、適切なアクセス制御を実装しなければならない（MUST）と定めています。\n\n本問のサーバーは、クライアントの検証を当てにして、受け取った値をそのまま書き込んでいました。そのため、モデルを介さずに直接呼ぶスクリプトから、enumに無い値や担当外の検体の更新が通ってしまいました。サーバーのツールの処理の中で値の範囲と呼び出し元の権限を確かめ、外れた呼び出しは実行せずにエラーとして返せば、クライアントの作りに関係なく記録を守れます。入力の検証の誤りは、モデルが直せるようにisErrorを付けたツールの結果で返すのが仕様の扱いです。\n\n本番では、サーバーの安全が「クライアントが正しく振る舞うこと」に頼っていないかを確かめましょう。\n\n参考: https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題66",
+    "questionText": "あなたのチームは、倉庫管理システムのMCPサーバーをClaude Codeで使うため、リポジトリのルートに次の.mcp.jsonを置いてコミットしています。\n\n\n\n\n{\n  \"mcpServers\": {\n    \"wms\": {\n      \"type\": \"http\",\n      \"url\": \"https://stg.wms.example/mcp\",\n      \"headers\": {\n        \"Authorization\": \"Bearer wms_live_8f2c...\"\n      }\n    }\n  }\n}\n\n\n\n\nチームは、サーバーの定義はこれまでどおりリポジトリで全員と共有したまま、トークンをリポジトリに置かず、各開発者が自分のトークンを使うようにしたいと考えています。また、接続先は既定ではステージングにし、必要な人だけ別の接続先に変えられるようにしたいと考えています。書いてあったトークンは無効にしました。\n\n\n\n\nこの要件を満たす設定の変更はどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "AuthorizationをBearer ${WMS_TOKEN}にし、各自が変数を設定する。",
+        "correct": true,
+        "explanation": "正解。Claude Codeは、.mcp.jsonのcommand・args・env・url・headersの値の中の${VAR}を環境変数の値に展開します。ファイルには変数の名前だけが残るので、定義はコミットしたまま、トークンは各開発者が自分の環境変数で渡せます。"
+      },
+      {
+        "index": 1,
+        "text": "トークンをbase64で符号化してから、.mcp.jsonのheadersに書く。",
+        "correct": false,
+        "explanation": "base64は、データを文字列として運ぶための符号化で、暗号化ではありません。誰でもすぐに元の値に戻せるので、リポジトリに秘密を置いていることに変わりはなく、各開発者が自分のトークンを使うこともできません。"
+      },
+      {
+        "index": 2,
+        "text": "トークンを.claude/settings.jsonのenvに移し、そのファイルをコミットする。",
+        "correct": false,
+        "explanation": "settings.jsonのenvは、Claude Codeのセッションに共通の環境変数を配るときに使えます。しかしプロジェクトの.claude/settings.jsonもリポジトリにコミットするファイルなので、トークンの置き場所が変わるだけで、リポジトリに秘密が残ります。各開発者が自分のトークンを使うこともできません。"
+      },
+      {
+        "index": 3,
+        "text": ".mcp.jsonを.gitignoreに入れ、各開発者が自分のトークンでファイルを作る。",
+        "correct": false,
+        "explanation": "ファイルをバージョン管理から外せばトークンはリポジトリに残りませんが、サーバーの定義も共有されなくなります。各開発者がばらばらに定義を書くことになり、サーバーの定義をリポジトリで全員と共有するという要件に反します。"
+      },
+      {
+        "index": 4,
+        "text": "urlを${WMS_URL:-https://stg.wms.example}/mcpにする。",
+        "correct": true,
+        "explanation": "正解。${VAR:-default}の形は、環境変数VARがあればその値に、無ければ既定の値に展開されます。WMS_URLを設定していない人はステージングにつながり、必要な人だけが環境変数で別の接続先を指定できます。"
+      }
+    ],
+    "correctIndexes": [
+      0,
+      4
+    ],
+    "overallExplanation": "プロジェクトのスコープのMCPサーバーは、リポジトリのルートの.mcp.jsonに定義し、バージョン管理に入れてチームで共有します。共有するファイルなので、トークンのような秘密を直接書くと、リポジトリを読めるすべての人に渡ります。\n\nClaude Codeは、.mcp.jsonのcommand・args・env・url・headersの値の中で、環境変数の展開に対応しています。${VAR}は環境変数の値に、${VAR:-default}は変数があればその値に、無ければ既定の値に展開されます。認証のヘッダーをBearer ${WMS_TOKEN}にすれば、ファイルにはトークンが残らず、各開発者が自分のトークンを環境変数で渡せます。接続先を既定値付きの形にすれば、何も設定しない人はステージングにつながります。\n\n共有する設定ファイルでは、人や環境によって変わる値を環境変数に出すのが基本です。\n\n参考: https://code.claude.com/docs/en/mcp",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題5",
+    "questionText": "あなたは、自社のバックエンドの中で動くサポートのエージェントを、Agent SDK（Python）で作っています。エージェントには次の2つの機能が必要です。\n\n返金の判断の手順と、請求の状態を調べる照会。どちらも、サポート部門がClaude Codeで使っている社内のプラグインsupport-kit（スキルとMCPサーバーを含む）にあり、基盤チームが保守している\n\nサポートのリポジトリにある手順書のファイルを探して読む\n\n同僚の開発者は、どちらの機能も、別のプロセスで動くMCPサーバーとして一から作る案を出しています。\n\n\n\n\n機能の提供手段として適切なものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "support-kitのスキルの本文を、エージェントのシステムプロンプトに貼り付ける。",
+        "correct": false,
+        "explanation": "貼り付ければ手順は伝わりますが、毎回のリクエストに全文が入るうえ、基盤チームがプラグインを更新しても写した側は古いまま残ります。請求の照会のMCPサーバーも使えるようにはならず、手順と照会の保守が2か所に分かれます。"
+      },
+      {
+        "index": 1,
+        "text": "support-kitを、pluginsのオプションにローカルのパスで指定して読み込む。",
+        "correct": true,
+        "explanation": "正解。Agent SDKは、スキル・サブエージェント・フック・MCPサーバーをまとめたプラグインを、pluginsのオプションにtypeをlocal、pathをプラグインのディレクトリにして読み込めます。基盤チームが保守するsupport-kitをそのまま使えば、返金の手順のスキルも請求の照会のMCPサーバーも、Claude Codeと同じものをエージェントで使えます。"
+      },
+      {
+        "index": 2,
+        "text": "手順書の検索には、組み込みのGlob・Grep・Readのツールを使わせる。",
+        "correct": true,
+        "explanation": "正解。Agent SDKは、Claude Codeと同じファイルの検索と読み込みの組み込みのツールを持っており、tools（使えるようにするツールの一覧）とallowed_tools（確認なしで使わせるツール）に入れるだけで使えます。自作のツールやサーバーを保守せずに、リポジトリの手順書を探して読めます。"
+      },
+      {
+        "index": 3,
+        "text": "返金の手順と請求の照会を、別のプロセスのstdioのMCPサーバーとして作り直す。",
+        "correct": false,
+        "explanation": "別のプロセスのMCPサーバーは、複数のクライアントで共有する機能を新しく提供するときに向いています。しかし本問の機能はすでに基盤チームがプラグインとして保守しており、作り直すと同じ機能を2つ保守することになり、更新の食い違いも起きます。"
+      },
+      {
+        "index": 4,
+        "text": "手順書を探して読む関数を自作し、カスタムのツールとしてエージェントに渡す。",
+        "correct": false,
+        "explanation": "カスタムのツールは、組み込みのツールに無い独自の処理を加えるときに使います。ファイルを探して読む処理はAgent SDKの組み込みのツールですでに用意されており、自作すると同じ機能を作って保守することになります。"
+      }
+    ],
+    "correctIndexes": [
+      1,
+      2
+    ],
+    "overallExplanation": "機能の提供手段は、その機能がどこで動き、誰が保守し、Claudeがどう見つけて呼ぶかで選びます。Agent SDKはClaude Codeと同じ組み込みのツールを持ち、Claude Code用に作ったプラグインも、pluginsのオプションにローカルのパスを渡して読み込めます。読み込んだプラグインのスキルは、プラグイン名を接頭辞にした名前で使え、MCPサーバーやフックも同じように使えます。マーケットプレイスから入れたプラグインは、先に手元に取得してから、そのディレクトリを指定します。\n\n本問の1つ目の機能は、基盤チームがsupport-kitとして保守しているので、作り直さずにプラグインとして読み込むのが、保守を1か所に保てる方法です。2つ目の機能は、ファイルを探して読むという組み込みのツールですでにできる処理なので、自作せずにGlob・Grep・Readを使わせます。\n\n提供手段を選ぶ問題では、まず組み込みのツールでできるかを確かめ、次に同じ機能をすでに誰かが保守していないかを見ます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/plugins",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題20",
+    "questionText": "あなたは、物件の間取り図を読んで投資家向けの説明を書くエージェントを、Messages APIで作っています。ツールget_floor_planは、間取り図の画像を取得し、次の形のJSONの文字列をtool_resultのcontentに入れて返します。\n\n\n\n\n{\"listing_id\": \"R-2041\", \"format\": \"png\",\n \"image_base64\": \"iVBORw0KGgoAAAANSUhEUgAA...\"}\n\n\n\n\n書かれた説明は、部屋の数や窓の向きが間取り図と合わないことが多く、「画像の内容を直接確かめられないため、一般的な間取りとして説明します」と書くこともありました。また、このツールの結果だけで1回あたり約10万トークンを使っていました。\n\n\n\n\nこの不具合を最も直接的に修正するツールの変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "画像を小さく縮めてからbase64にし、JSONの文字列の量を減らす。",
+        "correct": false,
+        "explanation": "画像を縮めれば文字列は短くなりますが、base64の文字列はテキストとして渡る限り画像としては扱われません。間取り図を見られない問題は残り、縮めた分だけ細部も失われます。"
+      },
+      {
+        "index": 1,
+        "text": "画像を読み取る別の処理で間取りを文章に起こし、その文章だけを返す。",
+        "correct": false,
+        "explanation": "文章に起こす処理を挟めば、結果は短くなります。しかし部屋の配置や向きのような図の情報を文章で正確に表すのは難しく、起こした文の誤りがそのまま説明に入ります。Claudeは画像を直接読めるので、別の処理を挟む理由がありません。"
+      },
+      {
+        "index": 2,
+        "text": "image_base64を取り除き、画像を取得できるURLだけを文字列で返す。",
+        "correct": false,
+        "explanation": "URLを文字列で返しても、Claudeはそれを画像として読み込めず、文字の情報として受け取るだけです。トークンの量は減りますが、間取り図の内容を見られない問題は変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "tool_resultのcontentに、間取り図をimageのブロックとして入れて返す。",
+        "correct": true,
+        "explanation": "正解。tool_resultのcontentには、文字列のほかに、text・image・documentなどのブロックの一覧を入れられます。間取り図をimageのブロック（sourceにbase64のデータとmedia_type）として返せば、Claudeは画像として内容を読み取れます。JSONの文字列に埋めたbase64は文字として数えられていたので、トークンの量も画像の大きさに応じた分に減ります。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "ツールの結果は、モデルが次の判断に使える形で返す必要があります。Messages APIのtool_resultのcontentは、文字列か、text・image・document・search_resultのブロックの一覧で、画像を返したいときはimageのブロックとして入れられます。公式のドキュメントにも、テキストと画像のブロックを並べて返す例が示されています。\n\n本問のツールは、間取り図のデータをbase64の文字列としてJSONのテキストに埋めていました。Claudeから見るとこれは長い文字の列で、画像としては読み込まれません。そのため間取りを推測で説明し、文字の列を大量のトークンとして読み込んでいました。画像をimageのブロックで返せば、Claudeは図そのものを読めるようになり、トークンの量も画像の大きさに応じた分になります。物件のIDのような項目は、同じtool_resultの中にtextのブロックで並べて返せます。\n\nツールが画像や文書を扱うときは、結果を文字列に詰め込んでいないかを、返しているブロックの種類まで確かめます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題23",
+    "questionText": "開発者が、社内の運賃の担当者向けに、Claude Codeから使うMCPサーバーを作っています。ツールget_fare_rulesは航空券の運賃規則の全文（約120,000字）を返します。規則の条項は互いに参照し合うため、Claudeには1回の結果で全文を読ませたいと考えています。\n\nClaude Codeでは、この結果は会話に入らずにファイルとして保存され、Claudeはファイルを何回にも分けて読み、途中の条項を読み落とすことがありました。担当者の全員にMAX_MCP_OUTPUT_TOKENSを大きな値にしてもらいましたが、結果は変わりませんでした。\n\n\n\n\nこの不具合を最も直接的に修正する、サーバーの側の変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "運賃規則を40,000字ずつに分けて返し、続きは次のページを指定して取らせる。",
+        "correct": false,
+        "explanation": "結果を小さく分けてページ送りにすると、1回の結果は会話に入るようになり、大きな結果を整える方法として一般には有効です。しかし本問では、互いに参照し合う条項を1回の結果で全文読ませたいという要件があり、分けると同じ読み落としが起きます。"
+      },
+      {
+        "index": 1,
+        "text": "このツールの_metaで結果の文字数の上限を宣言し、上限を引き上げる。",
+        "correct": true,
+        "explanation": "正解。Claude Codeは、上限を宣言していないツールの文字の結果が50,000字を超えると、トークン数にかかわらずファイルに保存して会話ではその場所だけを示します。tools/listのツールの項目に_metaのanthropic/maxResultSizeCharsを宣言すると、そのツールの上限が宣言した値（最大500,000字）まで上がり、全文が1回の結果として会話に入ります。"
+      },
+      {
+        "index": 2,
+        "text": "利用者の全員の環境で、MAX_MCP_OUTPUT_TOKENSをさらに大きな値に上げてもらう。",
+        "correct": false,
+        "explanation": "MAX_MCP_OUTPUT_TOKENSはMCPのツールの出力のトークンの上限（既定は25,000）を変える環境変数ですが、文字の結果をファイルに保存する50,000字の基準は変わりません。本問ですでに試して結果が変わらなかったのはこのためで、値をさらに上げても同じです。"
+      },
+      {
+        "index": 3,
+        "text": "運賃規則をMCPのリソースとして公開し、担当者が会話に手で加えるようにする。",
+        "correct": false,
+        "explanation": "リソースは、利用者やアプリが選んで会話に加える参照用の資料に向いています。本問ではClaudeが質問に応じて必要な規則を自分で取りに行く使い方で、担当者が毎回手で加える運用は、ツールの代わりになりません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Claude Codeは、MCPのツールの大きな出力で会話が埋まらないよう、いくつかの上限を設けています。出力が10,000トークンを超えると警告を表示し、既定で25,000トークン（MAX_MCP_OUTPUT_TOKENSで変更できます）を超えた結果や、上限を宣言していないツールで50,000字を超えた文字の結果は、ファイルに保存して会話ではその場所を示します。\n\nサーバーの作り手は、本当に大きいが必要な出力を返すツールについて、tools/listのその項目の_metaにanthropic/maxResultSizeCharsを宣言でき、Claude Codeはそのツールの基準を宣言した値（上限は500,000字）まで上げます。本問では、利用者の環境変数を変えても結果が変わらず、全文を1回で読ませたいという要件があります。50,000字の基準を変えられるのはこの宣言だけなので、サーバーの側で設定するのが直接の修正です。\n\nMCPのツールの結果が大きすぎるときは、結果を小さく整えるか、そのツールの上限を上げるかを、要件に合わせて選びましょう。\n\n参考: https://code.claude.com/docs/en/mcp",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題43",
+    "questionText": "ある保険会社では、保険金の請求を審査する手順をSkill（claim-review。SKILL.mdと確認用のスクリプト）にまとめ、Skills API（/v1/skills）に上げて、Messages APIで作った審査のアプリで使っています。\n\n審査の責任者は、難しい案件をclaude.ai（Teamのプランで、コード実行は有効）で相談しており、そこでも同じ手順で答えてほしいと考えています。組織のワークスペースに上げたSkillなのでclaude.aiでも使えると考えていましたが、claude.aiの会話ではこの手順が使われませんでした。\n\n\n\n\nclaude.aiで同じ手順を使わせる方法として、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Skills APIで同じSkillの新しい版を上げ直し、claude.aiにも反映させる。",
+        "correct": false,
+        "explanation": "Skills APIに上げたSkillは、そのワークスペースのAPIの利用で共有されますが、claude.aiでは使えません。版を上げ直しても新しくなるのはAPIの側のSkillだけで、claude.aiには届きません。"
+      },
+      {
+        "index": 1,
+        "text": "Skillの手順を返すMCPサーバーを作り、claude.aiにコネクタとして接続する。",
+        "correct": false,
+        "explanation": "MCPサーバーは、外部のシステムの機能をツールとして多くのクライアントに公開するのに向いています。手順とスクリプトを使わせるためだけに新しいサーバーを作って保守するのは過剰で、Skillとして必要なときに読み込む仕組みも失われます。"
+      },
+      {
+        "index": 2,
+        "text": "SKILL.mdの本文を、claude.aiのプロジェクトの指示に貼り付ける。",
+        "correct": false,
+        "explanation": "プロジェクトの指示に貼ると、そのプロジェクトの会話では毎回すべての手順がコンテキストに入ります。確認用のスクリプトは一緒に使えず、必要なときにだけ読み込むSkillの利点も失われます。"
+      },
+      {
+        "index": 3,
+        "text": "Skillをzipにまとめ、claude.aiの設定からカスタムのSkillとして追加する。",
+        "correct": true,
+        "explanation": "正解。カスタムのSkillはサーフェスの間で同期されず、APIに上げたSkillはclaude.aiでは使えません。claude.aiでは、Skillをzipのファイルにまとめて設定から追加します。コード実行が有効なプランなら、確認用のスクリプトも含めて、説明に合う相談のときにこの手順が読み込まれます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Skillは、手順・知識・スクリプトを1つのディレクトリにまとめ、説明に合う作業のときにClaudeが読み込む仕組みで、Claude API・Claude Code・claude.aiなどで使えます。ただし公式のドキュメントは、カスタムのSkillはサーフェスの間で同期されないと明記しています。claude.aiに上げたSkillはAPIにも別に上げる必要があり、APIに上げたSkillはclaude.aiでは使えず、Claude CodeのSkillはどちらとも別のファイルです。\n\nclaude.aiでは、カスタムのSkillをzipのファイルとして追加します。Pro・Max・Team・Enterpriseなどのプランで、コード実行が有効なときに使えます。本問では、手順はすでにSkillとして作られており、使いたいサーフェスがAPIからclaude.aiに広がっただけです。提供手段を変える必要はなく、同期されないという性質に合わせて、claude.aiにも同じSkillを追加すれば足ります。\n\nSkillを複数のサーフェスで使うときは、サーフェスごとに追加の方法と共有の範囲が違うことを確かめます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題44",
+    "questionText": "あなたは、オプションの注文を受け付けるエージェントをClaude Sonnet 5.5で作っています。ツールplace_option_orderの入力は、注文の脚（売買・種類・権利行使価格・限月・比率）を並べた配列legsなどで、比率ratioは省略できます。説明には各項目の意味を詳しく書いています。\n\nトレースを見ると、2本の脚を組み合わせるスプレッドの注文を2回の別々の呼び出しで出したり、比率が1対2の注文でratioを省いたりする誤りが続いていました。どの呼び出しの入力も、スキーマには合っています。\n\n\n\n\nこの動作を最も確実に修正できる改訂はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "システムプロンプトに、注文はできるだけまとめて出すよう一般的な指示を足す。",
+        "correct": false,
+        "explanation": "一般的な指示は、ツール自体に付いている案内より効き目が弱くなりがちです。どの注文をまとめ、どんなときにratioを書くかという具体的な形も伝わらず、比率の省略は直りません。"
+      },
+      {
+        "index": 1,
+        "text": "input_examplesに、スプレッドと比率付きの注文の正しい入力の例を数件付ける。",
+        "correct": true,
+        "explanation": "正解。input_examplesは、スキーマに合う具体的な入力の例をツールの定義に付ける項目で、入れ子の構造や省略できる項目を持つ複雑なツールで特に役立ちます。2本の脚を1回の呼び出しにまとめた例や、比率を書いた例を見せれば、いつ省略できる項目を入れるか、どう構造をまとめるかが伝わります。"
+      },
+      {
+        "index": 2,
+        "text": "tool_choiceでこのツールを強制し、注文の依頼のたびに必ず呼ばせる。",
+        "correct": false,
+        "explanation": "Claude Sonnet 5.5は、tool_choiceのanyやtoolによる強制を400エラーで拒否します。強制できるモデルでも、強制はツールを呼ぶかどうかを決めるだけで、渡す入力の形は変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "ツールの定義にstrict: trueを付け、入力がスキーマに必ず合うようにする。",
+        "correct": false,
+        "explanation": "strict: trueは、入力の型の誤りや必須の項目の抜けを防ぎ、入力がスキーマに必ず合うようにします。本問の入力はすでにスキーマに合っており、誤りは脚をまとめる・比率を書くという使い方の側にあるため、効果がありません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "ツールを正しく呼ばせるために最も大切なのは詳しい説明ですが、入れ子のオブジェクト、省略できる項目、形の決まった値を持つ複雑なツールでは、input_examplesで入力の例を示すと効果があります。例はツールのスキーマと一緒にプロンプトに入り、省略できる項目をいつ入れるか、どんな形を使うか、複雑な入力をどう組み立てるかをClaudeに示します。例はそれぞれスキーマに合っている必要があり、1件あたり約100〜200トークンの入力が増えます。\n\n本問の誤りは、どれもスキーマには合っていて、脚をまとめる・比率を書くという使い方が伝わっていないことから来ています。スキーマに合うが意図と違う入力が続くことが、例を示す改訂を選ぶ決め手です。\n\nツールの誤りを直すときは、入力がスキーマに合わないのか、合っているのに使い方が違うのかを先に分けます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題46",
+    "questionText": "あなたは、法人の担当者が使うClaudeのクライアントに接続するMCPサーバーを作っています。担当者が顧客のIDと月を選び、その顧客のその月の取引明細を参考の資料として会話に加えられるようにしたいと考えています。\n\n今の実装は、resources/listで顧客と月の組み合わせごとに1件ずつ、約600,000件のリソースを返しています。一覧の取得に時間がかかり、クライアントの画面でも目的の明細を探せません。\n\n\n\n\nこの要件に最も適した実装はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "引数を持つURIテンプレートをresources/templates/listで公開する。",
+        "correct": true,
+        "explanation": "正解。リソースのテンプレートは、URIテンプレートで引数を持つリソースを公開する仕組みです。statements://{customer_id}/{month}のようなテンプレートを1つ公開すれば、クライアントは引数を埋めたURIをresources/readで読めます。一覧に全件を並べる必要がなく、担当者は顧客と月を指定して明細を会話に加えられます。"
+      },
+      {
+        "index": 1,
+        "text": "明細が増えるたびにlist_changedの通知を送り、クライアントに一覧を取り直させる。",
+        "correct": false,
+        "explanation": "list_changedの通知は、使えるリソースの一覧が変わったことをクライアントに知らせる仕組みです。一覧を新しく保つことはできますが、約600,000件という一覧の大きさと探しにくさは変わりません。"
+      },
+      {
+        "index": 2,
+        "text": "明細を取得するツールget_statementを作り、モデルが必要と判断したときに呼ばせる。",
+        "correct": false,
+        "explanation": "ツールは、モデルが会話の流れから判断して呼ぶ機能を公開するのに向いています。本問では、担当者が顧客と月を選んで資料として加えたいという要件で、モデルの判断で呼ばれるツールは、利用者が選ぶ操作の代わりになりません。"
+      },
+      {
+        "index": 3,
+        "text": "resources/listの全件の一覧を、ページ送りのカーソルで少しずつ返す。",
+        "correct": false,
+        "explanation": "ページ送りは、一覧の1回の応答を小さくする仕組みです。しかし約600,000件を登録したままでは、担当者が目的の明細を探しにくいことは変わらず、新しい顧客や月が増えるたびに一覧も増え続けます。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "MCPのリソースは、ファイルやデータベースのスキーマなど、言語モデルに文脈として渡すデータをサーバーが公開する仕組みで、URIで1つずつ識別されます。リソースはアプリが主導して使うもので、利用者が画面で選んで会話に加えるといった使い方に向いています。引数によって中身が決まるデータは、RFC 6570のURIテンプレートを使うリソースのテンプレートとしてresources/templates/listで公開でき、引数は補完の仕組みで入力を助けることもできます。\n\n本問では、顧客のIDと月の組み合わせごとに中身が決まる明細を、1件ずつのリソースとして約600,000件並べていました。利用者が選んで加えるという使い方はリソースに合っていますが、IDで決まるデータは個別に並べるのではなく、テンプレートで公開するのが適しています。\n\nMCPで何かを公開する問題では、誰が使うと決めるか（モデルか利用者か）と、データが引数で決まるかを確かめます。\n\n参考: https://modelcontextprotocol.io/specification/2026-07-28/server/resources",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題65",
+    "questionText": "社内ツールを担当する開発者が、運用を手伝うエージェントをMessages APIで作っています。請求・顧客管理・問い合わせ・ログ・デプロイ・文書の6つのサービスのツールをすべて渡しており、ツールの定義は180個、合わせて約70,000トークンになります。\n\nログを調べると、1回の依頼で実際に使うツールは2〜4個ですが、名前の似た別のサービスのツールを呼ぶ誤りが目立ち、定義だけで毎回のコンテキストの大部分を使っていました。\n\n\n\n\nこのツールセットの構成を最も効果的に改善する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "ツールの定義の後ろにキャッシュのブレークポイントを置き、毎回の定義の料金を下げる。",
+        "correct": false,
+        "explanation": "プロンプトキャッシュは、毎回同じ定義を送る費用と処理の時間を減らします。しかし定義はキャッシュしてもコンテキストに入ったままで、ツールの数が多いことによる取り違えも変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "ツールの説明を短く書き直して1つあたりのトークンを減らし、定義の全体を小さくする。",
+        "correct": false,
+        "explanation": "説明はツールを正しく選ぶために最も大切な情報で、公式は詳しく書くよう勧めています。短くすると、名前の似たツールを見分ける手がかりがさらに減り、取り違えが増えるおそれがあります。"
+      },
+      {
+        "index": 2,
+        "text": "ツール検索のツールを加え、ほとんどのツールの読み込みを遅らせる。",
+        "correct": true,
+        "explanation": "正解。ツール検索を使うと、最初にコンテキストに入るのは検索のツールと読み込みを遅らせないツールだけになり、Claudeは必要なときに検索して3〜5個のツールの定義だけを読み込みます。定義が占める量が大きく減り、選ぶ候補が絞られるので取り違えも減ります。よく使う数個のツールは遅らせずに残しておきます。"
+      },
+      {
+        "index": 3,
+        "text": "コンテキストウィンドウの大きいモデルに替え、ツールの定義が増えても余裕を持たせる。",
+        "correct": false,
+        "explanation": "大きいコンテキストウィンドウは、扱う資料そのものが大きいときに役立ちます。しかしツールが30〜50個を超えると、正しいツールを選ぶ精度が落ちることが知られており、入る量を増やしても取り違えは減りません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "ツールの定義をすべて最初から読み込むと、ツールが増えるにつれて2つの問題が起きます。定義だけでコンテキストを大きく使うことと、30〜50個を超えると正しいツールを選ぶ精度が落ちることです。ツール検索のツールは、ツールにdefer_loadingを付けて読み込みを遅らせ、Claudeが必要なときにツールの名前や説明を検索して、使う分だけを読み込む仕組みです。公式は、ツールが10個以上ある場合や、定義が10,000トークンを超える場合に使うよう勧めています。\n\n本問では、180個・約70,000トークンの定義を毎回渡し、1回の依頼で使うのは2〜4個です。この差の大きさと、似たツールの取り違えという症状は、どちらもツール検索が解く問題と一致します。よく使う3〜5個のツールは遅らせずに残すと、検索せずにすぐ呼べます。\n\nツールが多いエージェントでは、1回の依頼で実際に使うツールの数と、定義の総量を比べてみます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題12",
+    "questionText": "あなたは、会員の質問に答えるチャットをMessages APIで作っています。「来週の水曜に予約しているレッスンは何時からか」「今月の残りの利用回数は」といった質問に答えるには、社内のデータセンターにある会員のデータベースを引く必要があります。データベースはインターネットに公開しておらず、会員ごとに見せてよい範囲を、アプリの認証の情報で制御しています。\n\n\n\n\nこの機能の提供手段として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "会員のデータを引く関数をカスタムツールとして定義し、tool_useを受けてアプリで実行する。",
+        "correct": true,
+        "explanation": "正解。カスタムツールなどのクライアントツールは、アプリの側で実行されます。Claudeは停止理由がtool_useの応答でツールの呼び出しを返し、アプリが自社のネットワークの中でデータベースを引いて、結果をtool_resultで返します。データベースを外に公開する必要がなく、会員ごとに見せてよい範囲もアプリの認証の情報で従来どおり制御できます。"
+      },
+      {
+        "index": 1,
+        "text": "web取得ツールを加え、会員のデータベースの管理画面のURLをClaudeに読み込ませて答えさせる。",
+        "correct": false,
+        "explanation": "web取得ツールはAnthropicの基盤で実行され、インターネットから届くページを取得します。インターネットに公開していない社内のデータベースには届かず、仮に管理画面を公開すれば、会員の情報を外にさらすことになります。"
+      },
+      {
+        "index": 2,
+        "text": "コード実行ツールを加え、Anthropicのサンドボックスの中でデータベースに接続するコードを書かせる。",
+        "correct": false,
+        "explanation": "コード実行ツールは、Anthropicが用意したサンドボックスでデータの分析などのコードを実行するサーバーツールです。社内のデータセンターにある非公開のデータベースには接続できず、接続のための認証情報をサンドボックスに渡すことにもなります。"
+      },
+      {
+        "index": 3,
+        "text": "会員のデータベースの内容を毎朝書き出したファイルをSkillにまとめ、必要なときに読み込ませる。",
+        "correct": false,
+        "explanation": "Skillは手順や知識をまとめて必要なときに読み込ませる仕組みで、変化するデータの照会には向きません。毎朝の書き出しでは当日の予約の変更が反映されず、すべての会員のデータを1つにまとめれば、会員ごとに見せる範囲の制御もできなくなります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "ツールは、コードがどこで実行されるかで大きく2種類に分かれます。クライアントツール（自分で定義するカスタムツールなど）はアプリの側で実行され、Claudeが返したtool_useの呼び出しをアプリのコードが実行して、結果をtool_resultで返します。サーバーツール（web検索・web取得・コード実行など）はAnthropicの基盤で実行され、アプリに実行のコードは要りません。\n\n本問の決め手は、データベースがインターネットに公開されていない社内のシステムで、会員ごとに見せてよい範囲をアプリの認証で制御している点です。サーバーツールはAnthropicの基盤で動くため、この非公開のデータベースに届かず、届かせようとすればデータや認証情報を外に出すことになります。カスタムツールなら、データベースを引く処理は自社のネットワークの中のアプリにとどまり、既存の認証と権限の制御もそのまま使えます。\n\n本番では、機能が必要とするデータや権限がどこにあるかを確かめ、それに届く場所で実行される提供手段を選びましょう。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題15",
+    "questionText": "あなたは、予約の担当者が使うClaudeのアプリ向けにMCPサーバーを作っています。サーバーで提供したい機能は次の3つです。\n\n各ホテルの客室タイプの一覧と設備の説明（月に1回更新される参照用の資料）\n\nキャンセル料の規定（担当者が回答の前に画面で選んで会話に加えたい資料）\n\n空室の確認と予約の作成\n\n今の試作では、3つすべてをツールとして公開しています。担当者からは、規定をモデルが読むかどうかが会話によって違い、参照したい資料を自分で選べないという声が出ています。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "3つすべてをツールのまま残し、資料を返すツールの結果をプロンプトキャッシュで再利用する。",
+        "correct": false,
+        "explanation": "プロンプトキャッシュは、同じ前半部分の処理を再利用して費用と待ち時間を下げる機能です。しかし資料をツールで公開している限り、読むかどうかはモデルが判断し、担当者が資料を選んで会話に加えることはできません。"
+      },
+      {
+        "index": 1,
+        "text": "2つの資料は再利用のプロンプトとして公開し、空室の確認と予約の作成はツールとして公開する。",
+        "correct": false,
+        "explanation": "MCPのプロンプトは、指示や例を含む再利用のテンプレートで、やり取りの形を整えるためのものです。客室タイプや規定のような参照用のデータそのものを提供する仕組みはリソースで、URIで個別に読み込めます。"
+      },
+      {
+        "index": 2,
+        "text": "2つの資料はリソース、空室の確認と予約の作成はツールとして公開する。",
+        "correct": true,
+        "explanation": "正解。MCPのリソースは、ファイルやスキーマなどモデルの文脈になるデータを、URIで識別して共有するための仕組みで、アプリケーションが主導して使うよう設計されています。アプリは一覧から担当者が選べる画面を用意でき、規定を会話に加えるかを担当者が決められます。一方、空室の確認や予約の作成のような操作は、モデルが判断して呼び出すツールが適しています。"
+      },
+      {
+        "index": 3,
+        "text": "3つすべてをリソースとして公開し、予約の作成もリソースの読み込みの要求で行えるようにする。",
+        "correct": false,
+        "explanation": "リソースは読み込みの要求（resources/read）でデータを返すためのもので、予約の作成のような副作用のある操作を表すものではありません。操作はツールとして公開し、呼び出しの前に人が拒否できる流れを用意するのが仕様の想定です。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "MCPサーバーが公開できる基本の要素は、ツール・リソース・プロンプトの3つです。ツールはモデルが判断して呼び出す実行可能な関数で、外部のシステムでの操作に使います。リソースはファイルの中身やデータベースの記録など文脈となるデータで、URIで識別され、アプリケーションが主導して使います。仕様は、アプリが一覧やツリーで利用者に選ばせたり、検索させたりできるとしています。プロンプトは、やり取りを形づくる再利用のテンプレートです。\n\n本問の決め手は、資料を読むかどうかを担当者が選びたいという要件と、予約の作成という副作用のある操作が混ざっている点です。読み取りのための資料をリソースにすれば、アプリが資料を一覧で示し、担当者が選んで会話に加えられます。操作はツールのままにし、仕様が勧めるとおり、呼び出しの前に人が確認できる流れを用意します。\n\n本番では、公開したい機能を、読むだけのデータか操作か、使うかどうかを決めるのはアプリや利用者かモデルか、で分けてから要素を選びましょう。\n\n参考: https://modelcontextprotocol.io/specification/2026-07-28/server/resources",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題22",
+    "questionText": "あなたは、圃場の管理者が栽培の判断を相談できるエージェントを作っています。エージェントには次の2つのツールがあります。\n\n\n\n\n[\n  {\"name\": \"get_field_sensor\",\n   \"description\": \"Returns temperature and soil moisture data.\"},\n  {\"name\": \"get_weather_outlook\",\n   \"description\": \"Returns temperature and rainfall data.\"}\n]\n\n\n\n\nget_field_sensorは圃場に置いたセンサーが記録した過去の値を返し、get_weather_outlookは気象会社の今後7日間の予報を返します。トレースを見ると、「先週の夜の最低気温は何度だったか」という質問にget_weather_outlookを呼び、「明日は霜が降りそうか」という質問にget_field_sensorを呼ぶ取り違えが続いています。入力のパラメータに誤りはありません。\n\n\n\n\nこの動作を最も確実に修正できる改訂はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "ツールの選択を誤った応答を検出したら、同じリクエストを送り直して別のツールを選ばせる。",
+        "correct": false,
+        "explanation": "送り直しは、一時的な障害への対策です。ツールの説明が同じままでは、モデルは同じ情報から同じ判断をしやすく、選択の誤りという原因は取り除けません。往復と費用も増えます。"
+      },
+      {
+        "index": 1,
+        "text": "2つのツールの結果に、実測か予報かと対象の期間を示す欄を付ける。",
+        "correct": false,
+        "explanation": "結果にデータの種類や期間を示すのは、モデルが受け取った値を正しく解釈する助けになります。しかしどちらのツールを呼ぶかは結果を見る前に説明から決まるため、選ぶ段階の取り違えは減りません。誤ったツールを呼んだ後で気づいても、呼び直しの往復が増えます。"
+      },
+      {
+        "index": 2,
+        "text": "各ツールの説明に、何を返すか、どんな質問で使い、どんな質問では使わないかを書く。",
+        "correct": true,
+        "explanation": "正解。公式ドキュメントは、ツールの説明をできるだけ詳しく書くことがツールの性能に最も効くとし、ツールが何をするか、いつ使うべきか（いつ使うべきでないか）、返さない情報などの注意点を書くよう求めています。過去の実測と今後の予報という違いと、それぞれを使う質問・使わない質問を説明に書けば、モデルは質問の時制で2つを選び分けられます。"
+      },
+      {
+        "index": 3,
+        "text": "各ツールにinput_examplesを加え、スキーマに合う正しい形式の入力の例を3件ずつ示す。",
+        "correct": false,
+        "explanation": "input_examplesは、入れ子のオブジェクトや形式に厳しいパラメータなど、入力の組み立てが難しいツールで正しい呼び出し方を示す機能です。本問の問題は入力の形ではなくツールの選び方で、入力の例を足しても選択は改善しません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "モデルは、どのツールをいつ呼ぶかを、ツールの名前・説明・スキーマから判断します。公式ドキュメントは、詳しい説明を書くことがツールの性能に最も効く要素だとし、何をするか、いつ使うべきか（いつ使うべきでないか）、各パラメータの意味、返さない情報などの注意点を、少なくとも3〜4文で書くよう勧めています。\n\n本問の2つのツールの説明は、どちらも気温を含むデータを返すとしか書いておらず、過去の実測か今後の予報かという、選び分けに必要な違いがありません。そのためモデルは質問の時制とツールを結び付けられず、取り違えていました。入力のパラメータに誤りはないので、問題は呼び出し方ではなく選び方で、直すべきなのはツールの説明です。何を返すか、どんな質問に使うか、どんな質問ではもう一方を使うかを書けば、判断の材料がツールそのものに付きます。\n\n本番では、ツールの選び間違いを見たら、似たツールの説明どうしを並べ、違いと使い分けが書かれているかを確かめましょう。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題36",
+    "questionText": "ある環境保護の非営利団体は、助成金の申請を担当する職員向けに、Messages APIでアシスタントを作っています。職員は、各国の財団が新しく公募を始めた助成プログラムや締め切りの変更など、最新の情報を調べたいと考えています。\n\n開発チームは、外部の検索サービスのAPIを呼ぶツールを自作し、結果のページを取得して本文を整える処理まで実装する計画を立てましたが、運用を担当できる人は1人しかいません。調べるのは公開されているウェブの情報だけで、団体の内部のデータは扱いません。\n\n\n\n\nこの要件に最も適した機能の提供手段はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "助成金の情報の調べ方をまとめたSkillを作り、検索の手順をClaudeに読み込ませて調べさせる。",
+        "correct": false,
+        "explanation": "Skillは、手順や専門の知識をまとめ、必要なときにClaudeに読み込ませる仕組みです。調べ方の手順を教えても、ウェブを検索する能力そのものは加わらず、最新の情報には届きません。"
+      },
+      {
+        "index": 1,
+        "text": "検索サービスを呼ぶMCPサーバーを自作して社内に配置し、アシスタントからそのサーバーに接続する。",
+        "correct": false,
+        "explanation": "MCPサーバーは、同じ機能を複数のアプリやチームで共有したいときに役立つ提供手段です。本問は1つのアシスタントで公開のウェブを調べるだけで、サーバーを自作して運用する手間に見合う利点がありません。"
+      },
+      {
+        "index": 2,
+        "text": "計画どおり外部の検索サービスを呼ぶカスタムツールを作り、アプリのコードで検索と本文の整形を実行する。",
+        "correct": false,
+        "explanation": "カスタムツールは、自社の独自のシステムを呼ぶなど、組み込みのツールでは届かない機能を提供するときに適しています。公開されたウェブを調べるだけの用途で自作すると、検索サービスとの契約、取得と整形の処理、障害への対応をすべて自分たちで保守することになります。"
+      },
+      {
+        "index": 3,
+        "text": "組み込みのweb検索ツールをtoolsに加え、出典付きの回答を受け取る。",
+        "correct": true,
+        "explanation": "正解。web検索ツールはAnthropicの基盤で実行されるサーバーツールで、アプリの側に検索を実行するコードは要りません。Claudeが必要に応じて検索し、結果をもとに出典を示した回答を返します。最新の公開情報を調べるだけの用途なら、自作の部品を持たずに済み、保守を1人で担う負担もかかりません。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "機能の提供手段は、機能をどこに置くか、誰が保守するか、Claudeがどう見つけて呼び出すかで選びます。組み込みのツールのうちサーバーツールは、Anthropicの基盤で実行され、アプリには実行のコードが要りません。web検索ツールは、学習データより新しい情報が必要な質問でClaudeが検索を行い、出典付きの回答を返します。\n\n調べるのが公開のウェブの最新情報だけであることと、保守を担える人が1人しかいないことの2つが、正解を分ける条件です。この条件では、組み込みのweb検索ツールをtoolsに加えるだけで要件を満たせ、検索サービスとの契約や結果の整形の処理を自分たちで抱える必要がありません。カスタムツールやMCPサーバーは自社のシステムや非公開のデータに届く必要があるとき、Skillは手順や知識を与えたいときに選びます。なお、web検索はコンソールで組織の管理者が無効にしていると使えず、検索の回数に応じた料金が加わります。\n\n本番では、作ろうとしている機能が組み込みのツールですでに提供されていないかを先に調べましょう。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題37",
+    "questionText": "あなたは、2つのMCPサーバーを作っています。\n\nサーバーAは、ダイヤを作る担当者1人が自分のノートPCのClaude Codeから使うもので、PCに保存した時刻表のファイルを読む\n\nサーバーBは、全国の駅員約2,000人が社内のClaudeのアプリから使うもので、運行管理システムの情報をクラウド上で提供する\n\n\n\n\nそれぞれのサーバーのトランスポートの選択として正しいものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "サーバーAはstdioにし、Claude Codeがサーバーをサブプロセスとして起動して標準入出力でやり取りする。",
+        "correct": true,
+        "explanation": "正解。stdioでは、クライアントがMCPサーバーをサブプロセスとして起動し、標準入力と標準出力で改行区切りのJSON-RPCのメッセージをやり取りします。同じマシンの中のプロセスどうしで通信するのでネットワークの負荷がなく、1人が自分のPCで使うローカルのサーバーに合います。"
+      },
+      {
+        "index": 1,
+        "text": "サーバーAもStreamable HTTPにし、ノートPCで公開したポートに社内のほかの端末からも接続できるようにする。",
+        "correct": false,
+        "explanation": "HTTPで公開すると、1人で使うだけのサーバーをネットワークに露出させ、認証や接続元の制限を新たに考える必要が生じます。PCの中のファイルを1人が読むだけなら、その手間を払う理由がありません。"
+      },
+      {
+        "index": 2,
+        "text": "サーバーBもstdioにし、各駅員の端末でクラウドのサーバーをサブプロセスとして起動させる。",
+        "correct": false,
+        "explanation": "stdioのサーバーは、クライアントが自分のマシンでサブプロセスとして起動するものです。クラウドで動く1つのサーバーを各駅員の端末から起動することはできず、2,000人に提供する構成になりません。"
+      },
+      {
+        "index": 3,
+        "text": "両方ともWebSocketの独自のトランスポートにし、接続を張ったままセッションの状態をサーバーで保つ。",
+        "correct": false,
+        "explanation": "独自のトランスポートは仕様上は作れますが、標準のstdioとStreamable HTTPで足りる場面で選ぶ理由はありません。さらに今のMCPはステートレスなプロトコルで、各リクエストが処理に必要な情報をすべて持つため、接続ごとのセッションの状態に頼る設計とも合いません。"
+      },
+      {
+        "index": 4,
+        "text": "サーバーBはStreamable HTTPにし、リモートのサーバーとして多数のクライアントからの要求をHTTPで受ける。",
+        "correct": true,
+        "explanation": "正解。Streamable HTTPは、各メッセージを1つのMCPのエンドポイントへのHTTPのPOSTで送るトランスポートで、リモートのサーバーとの通信を可能にし、標準的なHTTPの認証も使えます。公式の説明でも、リモートのサーバーは通常多数のクライアントに提供されるとされており、2,000人が使うクラウドのサーバーに合います。"
+      }
+    ],
+    "correctIndexes": [
+      0,
+      4
+    ],
+    "overallExplanation": "MCPの標準のトランスポートは、stdioとStreamable HTTPの2つです。stdioでは、クライアントがサーバーをサブプロセスとして起動し、標準入出力でメッセージをやり取りします。同じマシンの中のプロセスどうしの通信なので、ネットワークの負荷がなく、ローカルのサーバーに向いています。Streamable HTTPでは、各メッセージを1つのエンドポイントへのHTTPのPOSTで送り、リモートのサーバーとの通信と、ベアラートークンなどの標準的なHTTPの認証を使えます。公式のアーキテクチャの説明は、stdioのローカルのサーバーは通常1つのクライアントに、Streamable HTTPのリモートのサーバーは通常多数のクライアントに提供されると整理しています。\n\n本問の決め手は、利用者の数とサーバーが動く場所です。サーバーAは1人が自分のPCで使い、扱うのもPCの中のファイルなので、stdioが自然です。サーバーBはクラウドで動き、2,000人が別々の端末から使うので、Streamable HTTPのリモートのサーバーにします。リモートのサーバーでは、OAuthによる認証もあわせて設計します。\n\n本番では、誰が、どこから、何人で使うサーバーかを確かめてからトランスポートを選びましょう。\n\n参考: https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題39",
+    "questionText": "あなたは、発電所の運転データを提供するリモートのMCPサーバーをStreamable HTTPで公開し、社内のClaudeのアプリから使っています。認証はOAuthで、MCPのクライアントは社内の認可サーバーから取得したアクセストークンを、各リクエストのAuthorizationヘッダーで送ります。\n\nセキュリティのレビューで、MCPサーバーの実装に次の問題が見つかりました。\n\n受け取ったトークンが、このMCPサーバー向けに発行されたものかを確かめていない\n\n受け取ったトークンを、そのまま運転データの基幹システムのAPIの呼び出しに転送している\n\n\n\n\nこの認証の設計を直す方法として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "社内の認可サーバーが発行したトークンであれば、対象者にかかわらずすべて受け付けて基幹システムに渡す。",
+        "correct": false,
+        "explanation": "同じ認可サーバーの発行であっても、別のサービス向けのトークンを受け付けると、ほかのサービスのために発行されたトークンでこのサーバーを使われるおそれがあります。仕様は、対象者の検証と、自分向けのトークン以外を受け付けないことを求めています。"
+      },
+      {
+        "index": 1,
+        "text": "トークンの対象者がこのサーバーかを検証し、基幹システムにはサーバー自身の別の認証情報で接続する。",
+        "correct": true,
+        "explanation": "正解。MCPの認可の仕様は、MCPサーバーはOAuthのリソースサーバーとして、アクセストークンが自分を対象者として発行されたものかを検証しなければならないとし、自分のリソース向けのトークンだけを受け付け、ほかのトークンを受け付けたり中継したりしてはならないと定めています。基幹システムには、MCPサーバーが自分の立場で取得した別の認証情報で接続すれば、トークンの中継を避けられます。"
+      },
+      {
+        "index": 2,
+        "text": "トークンをヘッダーではなくURLのクエリー文字列で受け取り、基幹システムへの転送の経路を短くする。",
+        "correct": false,
+        "explanation": "仕様は、アクセストークンをURIのクエリー文字列に入れてはならず、Authorizationヘッダーで送ると定めています。クエリー文字列はログなどに残りやすく漏えいの危険が増えるうえ、中継の問題も直りません。"
+      },
+      {
+        "index": 3,
+        "text": "OAuthをやめて全利用者で共通のAPIキーを1つ発行し、MCPサーバーと基幹システムの両方で同じキーを使う。",
+        "correct": false,
+        "explanation": "共通のAPIキーにすると、誰の権限で操作したかが区別できなくなり、キーが1つ漏れればすべての利用者の権限で使われます。OAuthで利用者ごとに認可する仕組みを捨てることになり、リモートのサーバーの認証として後退です。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "リモートのMCPサーバーの認証では、MCPのクライアントがOAuthのクライアント、MCPサーバーがOAuthのリソースサーバーとして振る舞います。MCPの認可の仕様は、クライアントがすべてのHTTPのリクエストでAuthorizationヘッダーにアクセストークンを付けること、トークンをクエリー文字列に入れないことを定め、MCPサーバーには、トークンが自分を対象者として発行されたものかの検証を義務付けています。さらに、自分のリソース向けのトークンだけを受け付け、ほかのトークンを受け付けたり中継したりしてはならないとしています。\n\n本問の2つの問題は、対象者を確かめないことと、受け取ったトークンを基幹システムにそのまま転送することです。転送を許すと、基幹システムは誰に向けたトークンかを確かめられず、権限の境界と監査の記録が崩れます。トークンの対象者を検証し、基幹システムにはMCPサーバーが自分で取得した認証情報で接続するのが、仕様に沿った設計です。\n\n本番では、MCPサーバーが受け取ったトークンを、どこまで、どの目的で使っているかをたどりましょう。\n\n参考: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題57",
+    "questionText": "ある法律事務所は、文書の管理システムを検索するツールをエージェントに渡しています。管理システムのdoc_typeは、contract・brief・memo・opinionの4つの値しか受け付けません。ツールの定義の該当部分は次のとおりです。\n\n\n\n\n\"doc_type\": {\n  \"type\": \"string\",\n  \"description\": \"Type of document, e.g. contract, brief, memo, opinion.\"\n}\n\n\n\n\nログを見ると、doc_typeに契約書という日本語や、Contract、agreementが渡され、管理システムが0件を返す呼び出しが毎日数十件あります。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "管理システムの側でdoc_typeを小文字に変換してから照合し、表記の揺れを吸収する。",
+        "correct": false,
+        "explanation": "小文字に変換すればContractは救えますが、契約書やagreementのように別の語で渡された値は照合できません。揺れの一部を後から吸収するだけで、決まった値を渡させる仕組みにはなりません。"
+      },
+      {
+        "index": 1,
+        "text": "doc_typeのスキーマにenumで4つの値を指定し、それ以外の値を受け付けない形にする。",
+        "correct": true,
+        "explanation": "正解。パラメータの取りうる値が決まっているときは、JSONスキーマのenumで列挙すると、受け付ける値の集合がスキーマそのものに表れ、モデルはその中から選ぶことになります。公式ドキュメントの例でも、単位のように値が決まったパラメータはenumで定義しています。strict: trueと組み合わせれば、列挙した値以外が渡ることはなくなります。"
+      },
+      {
+        "index": 2,
+        "text": "説明の例の部分を「contract, brief, memo, opinion only」に書き換え、ほかの値を使わないよう強調する。",
+        "correct": false,
+        "explanation": "説明の書き方を改善すると呼び出しの質は上がりえますが、説明は文章による案内で、値の範囲を制約するものではありません。すでに例を示しても起きている揺れなので、強調しても確実には止まりません。"
+      },
+      {
+        "index": 3,
+        "text": "0件の結果が返ったら、doc_typeの条件を外して全種類から検索し直すようにツールを変える。",
+        "correct": false,
+        "explanation": "種類の条件を外して検索し直すと、0件は減っても、意図しない種類の文書が混ざった結果が返ります。誤った値が渡るという原因を隠し、検索の精度を下げます。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "ツールのパラメータの取りうる値が決まっているなら、自由な文字列で受けるのではなく、スキーマで値を限ります。ツールの入力はinput_schemaのJSONスキーマで定義し、enumで値を列挙すると、受け付ける値の集合がスキーマに表れます。公式ドキュメントのツール定義の例でも、温度の単位のように決まった値しか取らないパラメータはenumで定義されています。さらにstrict: trueを付ければ、ツールの入力がスキーマに合うことが保証され、列挙外の値は渡らなくなります。\n\n本問の決め手は、管理システムが4つの値しか受け付けないのに、スキーマが自由な文字列で、値の候補が説明の例としてしか示されていない点です。モデルは日本語に訳したり、大文字にしたり、近い意味の語を使ったりして、管理システムが知らない値を渡していました。後から変換する、説明を強調する、条件を外して検索し直すといった方法は、いずれもスキーマが値を限っていないという原因を残します。\n\n本番では、パラメータに許される値の一覧があるなら、それを説明の文ではなくenumに書きましょう。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題21",
+    "questionText": "あなたは、元帳と試算表を取得するツールを持つMCPサーバーを作り、顧客の経理担当者に提供しています。担当者の多くは、月次の締めのたびに「指定した月の試算表を取得し、前月と比べて20%以上動いた勘定を挙げ、理由の候補を添える」という長い依頼を毎回自分で打ち込んでいます。\n\nこの依頼を、担当者がクライアントの画面から明示的に選び、対象の月だけを指定して使えるようにしたいと考えています。\n\n\n\n\nこの要件に最も適したMCPの機能の使い方はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "依頼の文面を、リソースとして公開し、必要なときに読み込めるようにする。",
+        "correct": false,
+        "explanation": "リソースは、ファイルやデータベースの内容のような文脈となるデータをクライアントに提供するための機能です。依頼の文面を読み込めても、担当者が選んで月を指定し、依頼として使うためのテンプレートの仕組みにはなりません。"
+      },
+      {
+        "index": 1,
+        "text": "依頼の手順を1つのツールにまとめ、モデルが必要と判断したときに呼ばせる。",
+        "correct": false,
+        "explanation": "ツールは、モデルが自分の判断で呼び出す操作です。担当者が画面から明示的に選んで使うという要件とは、使うかどうかを決める主体が違います。"
+      },
+      {
+        "index": 2,
+        "text": "依頼の手順を、月を引数に取るMCPのプロンプトとして公開する。",
+        "correct": true,
+        "explanation": "正解。MCPのプロンプトは、サーバーがクライアントに公開する再利用できるテンプレートで、利用者が明示的に選んで使うことを想定しています。クライアントはprompts/getで引数を渡して内容を取得するため、月を引数にすれば、担当者はスラッシュコマンドのような形で選び、月を指定するだけで同じ依頼を使えます。"
+      },
+      {
+        "index": 3,
+        "text": "依頼の文面を各ツールの説明に書き足し、毎回モデルに読ませる。",
+        "correct": false,
+        "explanation": "ツールの説明は、モデルがそのツールをいつどう呼ぶかを判断するための情報です。依頼の文面を書き足しても、担当者が選べるテンプレートにはならず、関係のない会話でもモデルが読み続けることになります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "MCPのサーバーが公開できる機能には、ツール・リソース・プロンプトがあり、それぞれ使うかどうかを決める主体が違います。ツールはモデルが判断して呼び、リソースはアプリが文脈として使い、プロンプトは利用者が明示的に選んで使います。\n\nMCPの仕様は、プロンプトをサーバーがクライアントに公開するテンプレートとし、利用者が明示的に選んで使えるよう設計されていると述べています。典型的には利用者が始めるコマンド、たとえばスラッシュコマンドとして表示されます。クライアントはprompts/listで一覧を取得し、prompts/getで引数を渡して内容を取得します。引数で一部を変えられるため、決まった依頼の書き方を共有するのに向いています。\n\n決め手は、担当者がクライアントの画面から明示的に選びたいことと、対象の月だけを指定したいことです。利用者が選ぶテンプレートで、引数を取れる仕組みはプロンプトです。\n\n本番では、ある機能を誰が使い始めるか（モデル・アプリ・利用者）を考えて、ツール・リソース・プロンプトのどれで公開するかを決めましょう。\n\n参考: https://modelcontextprotocol.io/specification/2026-07-28/server/prompts",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題36",
+    "questionText": "ある証券会社では、市場データのチームが相場のデータを提供する社内のAPIを保守しています。このAPIは項目の追加や認証の方式の変更が年に何度もあります。\n\n顧客向けのアシスタントを作るチームと、社内の分析エージェントを作るチームは、それぞれこのAPIを呼ぶカスタムツールを自分たちで書いています。APIが変わるたびに両チームのツールが壊れ、市場データのチームに問い合わせが集まっています。\n\n\n\n\nこの状況に最も適した機能の提供手段はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "顧客向けのチームがMCPサーバーを作り、分析のチームにも接続させる。",
+        "correct": false,
+        "explanation": "サーバーを1つにまとめれば、直す場所は1か所に減ります。しかし保守するのはAPIを持たない顧客向けのチームで、APIの変更を最初に知る市場データのチームとは別です。変更のたびに顧客向けのチームが追随し、問い合わせが集まる構造は残ります。"
+      },
+      {
+        "index": 1,
+        "text": "市場データのチームがMCPサーバーを提供・保守し、利用側は接続して使う。",
+        "correct": true,
+        "explanation": "正解。APIを保守している市場データのチームがMCPサーバーを提供・保守すれば、APIの変更はそのチームの中でサーバーに反映できます。接続と認証はサーバーが担うため、利用する側のチームは接続するだけで、APIの変更のたびに直す必要がなくなります。"
+      },
+      {
+        "index": 2,
+        "text": "顧客向けと分析の両チームが、それぞれ自分たちのMCPサーバーを作って保守する。",
+        "correct": false,
+        "explanation": "MCPサーバーにすると、同じチームの複数のクライアントから同じツールを使えます。しかし両チームがそれぞれサーバーを持つと、APIを知らないチームが変更に追随する構造は今と変わらず、変更のたびに2つのサーバーを直すことになります。"
+      },
+      {
+        "index": 3,
+        "text": "利用する両チームでAPIを呼ぶ共有のライブラリを作り、交代で保守する。",
+        "correct": false,
+        "explanation": "共有のライブラリにすると、両チームの実装の違いはなくなります。しかし保守するのはAPIを使う側のチームで、APIの変更を知る市場データのチームとは別です。変更のたびに利用側が追随する構造は変わりません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "機能をどこに置くかは、その機能を誰が保守するかで決まることがあります。保守するのが利用する側とは別のチームなら、そのチームが提供する形にすれば、変更の影響をそのチームの中で吸収できます。\n\nClaude Codeの説明は、MCPを外部のサービスにつなぐ手段とし、外部のシステムのための専用のツールを、接続と認証をサーバーが担う形で提供するとしています。MCPサーバーを、APIを保守している市場データのチームが持てば、項目や認証の変更はサーバーの側で直せます。利用する側はサーバーに接続するだけで、ツールの定義もサーバーから受け取れます。\n\n決め手は、APIを保守しているのが市場データのチームで、変更が頻繁にあり、利用する側のチームが変更のたびにツールを直していることです。保守する人と機能の置き場所をそろえる構成が、壊れる原因に直接効きます。\n\n本番では、連携先の変化を誰が最初に知るかを考え、そのチームが提供と保守を担う形にできないかを検討しましょう。\n\n参考: https://code.claude.com/docs/en/features-overview",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題40",
+    "questionText": "開発者が、契約を照会する社内のMCPサーバーをPythonで作り、stdioのトランスポートでClaude Codeに接続しています。動作を追うために、ツールの処理に次のようなログの出力を加えました。\n\n\n\n\n@mcp.tool()\ndef lookup_policy(policy_id: str) -> dict:\n    print(f\"lookup start: {policy_id}\")\n    return repo.find(policy_id)\n\n\n\n\nこの変更の後、ツールを呼ぶとクライアントがメッセージを解釈できないというエラーを出し、サーバーとの接続が切れるようになりました。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "ログの行をJSONの形に整えてから、標準出力に書く。",
+        "correct": false,
+        "explanation": "JSONの形にしても、MCPのメッセージ（JSON-RPCの要求・通知・応答）でない限り、クライアントは正しく解釈できません。標準出力にMCPのメッセージ以外を書かないという規則に反したままです。"
+      },
+      {
+        "index": 1,
+        "text": "接続が切れたら、クライアントからサーバーを自動で再起動させる。",
+        "correct": false,
+        "explanation": "再起動は、サーバーが予期せず終了したときの回復策です。ツールを呼ぶたびにログが標準出力に書かれるため、再起動しても次の呼び出しでまた同じ失敗が起きます。"
+      },
+      {
+        "index": 2,
+        "text": "クライアントの接続のタイムアウトを延ばし、切断までに余裕を持たせる。",
+        "correct": false,
+        "explanation": "タイムアウトを延ばす方法は、サーバーの処理が遅くて応答が間に合わない場合に効きます。本問では応答が遅いのではなく、メッセージの通り道に別の文字列が混ざって解釈できなくなっているので、待つ時間を延ばしても解決しません。"
+      },
+      {
+        "index": 3,
+        "text": "ログをprintの既定の出力ではなくsys.stderrに書く。",
+        "correct": true,
+        "explanation": "正解。stdioのトランスポートでは、サーバーは標準出力にJSON-RPCのメッセージだけを1行ずつ書き、ログは標準エラー出力に書けると定められています。printの出力先をsys.stderrに変えて標準出力をMCPのメッセージだけにすれば、メッセージの通り道が壊れず、ログも残せます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "MCPのトランスポートにはstdioとHTTPがあり、stdioではクライアントがサーバーを子プロセスとして起動し、標準入力と標準出力でメッセージをやり取りします。\n\nMCPの仕様は、サーバーは標準入力からJSON-RPCのメッセージを読み、標準出力にJSON-RPCのメッセージを書くこと、メッセージは改行で区切ること、そしてサーバーは標準出力に有効なMCPのメッセージ以外を書いてはならないことを定めています。ログには標準エラー出力を使ってよく、クライアントはそれを受け取るか転送するか無視できます。Pythonのprintは既定で標準出力に書くため、ログの1行がメッセージの通り道に混ざり、クライアントの解釈を壊します。\n\n決め手は、ログを加えた直後から解釈のエラーと切断が起きていることと、ログをprintで書いていることです。ログの出力先を標準エラー出力に移すのが、最も直接的な修正です。\n\n本番でstdioのサーバーを作るときは、ログの設定が標準エラー出力に向いているかを最初に確かめましょう。\n\n参考: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題59",
+    "questionText": "あなたは、店舗の売上を分析するエージェントに、注文の記録を探すツールsearch_ordersを持たせています。引数は店舗のIDと期間だけで、条件に合う注文をすべて返します。\n\n1か月分を探すと結果は約4万件になり、ツールの結果がハーネスの上限で途中から切り捨てられます。エージェントは切り捨てに気づかないまま一部のデータで分析を終えたり、同じ検索を何度も繰り返したりしています。\n\n\n\n\nこのツールの実装を最も確実に改善できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "件数に上限を設け、超えたときは絞り込みの方法を結果で伝える。",
+        "correct": true,
+        "explanation": "正解。既定の件数の上限を付ければ、結果がハーネスの上限を超えなくなります。上限を超えたときに全体の件数や、期間・メニューで絞り込む方法、続きを取るページ送りの方法を結果に添えれば、エージェントは一部しか見ていないことに気づき、必要な範囲を効率よく取りにいけます。"
+      },
+      {
+        "index": 1,
+        "text": "ツールの結果を圧縮した形式で返し、全件を1回で渡せるようにする。",
+        "correct": false,
+        "explanation": "圧縮した形式にすると1件あたりの量は減りますが、4万件をすべて渡す設計は変わりません。期間が長くなればまた上限を超え、上限に収まってもエージェントのコンテキストの多くを1回の結果が占めます。"
+      },
+      {
+        "index": 2,
+        "text": "結果が多すぎるときは、日付の新しい1,000件に切り詰めて返す。",
+        "correct": false,
+        "explanation": "結果の切り詰めは、ツールの応答がコンテキストを圧迫しないよう量を抑える手段の1つです。しかし切り詰めたことと絞り込みの方法を伝えなければ、エージェントは一部のデータしか見ていないことに気づかず、今と同じように分析を終えてしまいます。"
+      },
+      {
+        "index": 3,
+        "text": "エージェントのモデルを、コンテキストウィンドウが大きいものに切り替える。",
+        "correct": false,
+        "explanation": "大きなコンテキストウィンドウは、長い入力をまとめて扱う必要がある場合の選択肢です。本問で結果を切り捨てているのはハーネスの上限で、モデルの枠を広げても切り捨ては残ります。仮に収まっても、大量の生の注文を毎回読ませることになります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "大量の結果を返しうるツールでは、エージェントのコンテキストを圧迫せず、必要な情報にたどり着けるよう、返す量と次の手がかりを設計します。\n\nAnthropicのツール設計の記事は、多くのコンテキストを使いうるツールには、ページ送り・範囲の指定・絞り込み・切り詰めを、適切な既定値とともに組み合わせるよう勧めています。Claude Codeでは既定でツールの応答を2万5,000トークンに制限しているとし、結果を切り詰めるときは、広い検索を1回するより小さく狙いを絞った検索を何度もするような、効率のよいやり方をエージェントに促すよう述べています。エラーの応答も、具体的で実行できる改善を伝える形に整えるとよいとしています。\n\n決め手は、結果が上限で切り捨てられているのにエージェントがそれに気づかず、同じ検索を繰り返していることです。量を制限するだけでなく、絞り込みの道筋を結果で示すことが、両方の症状に効きます。\n\n本番では、ツールが返しうる最大の量を見積もり、上限を超える前にどう絞らせるかを結果の中で伝えましょう。\n\n参考: https://www.anthropic.com/research/writing-tools-for-agents",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題61",
+    "questionText": "ゲームの運営サポートのエージェントは、プレイヤーの所持品を調べるツールget_player_inventoryを使います。このツールはデータベースの行をそのまま返しており、1件の結果は次のような形で、1人あたり数百件になります。\n\n\n\n\n{\"inv_id\": \"b7e2c0d4-91aa-4f3e-8c21-5d0e9a7f1b36\",\n \"item_ref\": \"c41f8e2a-0b7d-4a19-9e6c-2f8d3b5a7e10\",\n \"qty\": 1, \"rarity_code\": 4, \"mesh_lod\": 2, \"tex_hash\": \"9a7f1b3c\"}\n\n\n\n\nトレースを見ると、エージェントはアイテムの名前を知るために別のツールを何十回も呼び、ときには違うアイテムを取り違えてプレイヤーに案内しています。1回の調査で使うトークンも大きくなっています。\n\n\n\n\nこのツールの実装の改善として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "1回の結果に含める件数を増やし、ツールを呼ぶ回数を減らす。",
+        "correct": false,
+        "explanation": "件数を増やすと呼び出しの回数は減りますが、IDと内部の値ばかりの結果がさらに大きくなります。名前を知るための別の呼び出しも、取り違えも残ります。"
+      },
+      {
+        "index": 1,
+        "text": "IDと名前の対応表を会話の最初に読み込ませ、照らし合わせさせる。",
+        "correct": false,
+        "explanation": "対応表を渡すと、名前を調べる呼び出しは減るかもしれません。しかしアイテムの数だけ表が大きくなり、毎回の入力トークンが増えます。長いIDを表と照らし合わせる負担はモデルに残り、取り違えも防げません。"
+      },
+      {
+        "index": 2,
+        "text": "結果をアイテムの表示名・数・レア度に絞り、内部のIDの代わりに名前で返す。",
+        "correct": true,
+        "explanation": "正解。エージェントが次の判断に使うのは、アイテムが何で、いくつあり、どの程度のものかです。ツールの側で必要な項目に絞り、人が読める名前で返せば、名前を調べる呼び出しが不要になり、取り違えも減り、トークンも小さくなります。"
+      },
+      {
+        "index": 3,
+        "text": "ツールの説明に、各IDの意味と、名前を調べる別のツールの呼び方を詳しく書く。",
+        "correct": false,
+        "explanation": "ツールの説明を詳しくすると、モデルが正しく呼び出しやすくなります。しかし結果がIDと内部の値ばかりであることは変わらず、名前を調べる呼び出しの多さもトークンの大きさも残ります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "ツールの結果は、エージェントが次の判断に使う最小限の情報に整えて返します。これをレスポンスの整形と呼び、ツールの設計の大事な要素です。\n\nAnthropicのツール設計の記事は、ツールの実装はエージェントに意味の大きい情報だけを返すべきだとし、エージェントは英数字の並んだUUIDのような技術的な識別子より、自然な言葉の名前のほうを確実に扱えると述べています。内部の技術的な識別子を避け、文脈に合った情報を優先することで、ハルシネーションが減り、取り出しの精度も上がるとしています。後の呼び出しにIDが必要な場合は、名前と一緒に返す形も考えられます。\n\n決め手は、結果がUUIDや描画用の内部の値ばかりで、名前を知るための呼び出しの多さと取り違えが起きていることです。\n\n本番では、ツールの結果を実際にモデルの立場で読み、次の判断に要らない項目を削り、IDを名前に置き換えられないかを見直しましょう。\n\n参考: https://www.anthropic.com/research/writing-tools-for-agents",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題67",
+    "questionText": "あなたは、生産管理システムの在庫の照会と作業指示の登録を、3つのところから使えるようにしたいと考えています。開発者のClaude Code、Agent SDKで作った社内チャットのエージェント、そして現場の管理者が使うClaude Desktopです。\n\n今は各チームがそれぞれのクライアントの中に同じ処理のカスタムツールを実装しており、実装が少しずつ違ってきています。あるチームの実装では、作業指示を登録できる人かどうかの確認が抜けていました。\n\n\n\n\nこの要件に合う構成と運用として適切なものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "在庫の照会の手順をSkillにまとめ、各クライアントに配って使わせる。",
+        "correct": false,
+        "explanation": "Skillは、手順や知識をまとめて必要なときに読み込ませる仕組みで、外部のシステムに接続する手段ではありません。また、カスタムのSkillはサーフェスの間で同期されず、使うところごとに用意する必要があります。"
+      },
+      {
+        "index": 1,
+        "text": "生産管理システムへの接続をMCPサーバーにまとめ、3つのクライアントから接続する。",
+        "correct": true,
+        "explanation": "正解。MCPはAIのアプリを外部のシステムにつなぐ標準で、1つのサーバーを作れば、対応する多くのクライアントから同じように使えます。Claude Code・Agent SDK・Claude DesktopはいずれもMCPのサーバーに接続できるため、処理の実装を1か所にまとめられます。"
+      },
+      {
+        "index": 2,
+        "text": "MCPサーバーにまとめ、作業指示の権限の確認は各クライアントで行う。",
+        "correct": false,
+        "explanation": "処理をMCPサーバーにまとめると、在庫の照会や登録の実装は1か所になります。しかし権限の確認を各クライアントに残すと、1つのクライアントで確認が抜けただけでサーバーを通して登録できてしまい、今と同じ抜けが起こりえます。確認は、すべての呼び出しが通るサーバーの側に置く必要があります。"
+      },
+      {
+        "index": 3,
+        "text": "権限の確認をMCPサーバーの側で行い、全クライアントに同じ確認を効かせる。",
+        "correct": true,
+        "explanation": "正解。権限の確認をクライアントごとに実装すると、1つでも抜ければそこから登録できてしまいます。確認をMCPサーバーの側に置けば、どのクライアントからの呼び出しも同じ確認を通るため、抜けが起きません。"
+      },
+      {
+        "index": 4,
+        "text": "各クライアントに同じ処理のカスタムツールを実装し、コードを共有のリポジトリで管理する。",
+        "correct": false,
+        "explanation": "コードを共有すると、実装の違いは減らせるかもしれません。しかし3つのクライアントそれぞれに組み込んで保守する形は変わらず、更新のたびに3か所に反映が要ります。権限の確認がクライアントごとに抜ける今の問題も、構造としては残ります。"
+      }
+    ],
+    "correctIndexes": [
+      1,
+      3
+    ],
+    "overallExplanation": "機能の提供手段は、その機能をどこに置くか、誰が保守するか、Claudeがどう見つけて呼ぶかで選びます。複数のアプリやクライアントから同じ外部のシステムを使うなら、MCPサーバーにまとめるのが基本です。\n\nMCPの公式の説明は、MCPをAIのアプリを外部のシステムにつなぐためのオープンな標準とし、多くのクライアントとサーバーが対応しているため、一度作ればどこでも統合できるとしています。Claude Codeの説明も、MCPは外部のサービスにつなぐ手段で、接続と認証をサーバーが担うとしています。処理をサーバーにまとめれば、権限の確認もサーバーの側の1か所で行え、クライアントごとの抜けがなくなります。\n\n決め手は、同じ機能を3つの異なるクライアントから使いたいことと、クライアントごとの実装で権限の確認が抜けたことです。処理と確認の両方を、クライアントの外の1か所にまとめる構成が両方に効きます。\n\n本番では、同じ連携を2つ目のクライアントでも作りたくなった時点で、MCPサーバーに切り出すかを検討しましょう。\n\n参考: https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題68",
+    "questionText": "あなたは、派遣スタッフの勤務の記録を受け取り、社内の勤怠管理システムに入力するエージェントをMessages APIで作ろうとしています。勤怠管理システムは古いWindowsのデスクトップアプリで、APIもWeb版もなく、データベースに直接書き込むことも保守の契約で禁じられています。今は担当者がアプリの画面を見ながら手で入力しています。\n\n\n\n\nこのエージェントに入力の機能を持たせる手段として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "入力の手順をSkillにまとめ、エージェントに読み込ませて入力させる。",
+        "correct": false,
+        "explanation": "Skillは、手順や知識、スクリプトをまとめて必要なときに読み込ませる仕組みです。入力の手順を伝えることはできても、デスクトップアプリの画面を操作する手段は別に必要で、Skillだけではエージェントは入力を実行できません。"
+      },
+      {
+        "index": 1,
+        "text": "ブラウザ操作のツールを使い、勤怠管理システムの画面に入力させる。",
+        "correct": false,
+        "explanation": "ブラウザ操作のツール（browser use）は、Webのページを開いて読み、入力するための機能です。本問の勤怠管理システムはWeb版のないデスクトップアプリで、ブラウザの中に操作する画面がありません。デスクトップ全体を扱う作業には、computer useのツールを使います。"
+      },
+      {
+        "index": 2,
+        "text": "勤怠管理システムを操作するMCPサーバーを作り、エージェントから接続する。",
+        "correct": false,
+        "explanation": "MCPサーバーは、外部のシステムの機能をツールとして複数のクライアントに提供したいときに使います。ただしサーバーの中で勤怠管理システムを操作する手段が必要で、APIがなくデータベースへの書き込みも禁じられているこのアプリでは、サーバーが呼び出す先がありません。"
+      },
+      {
+        "index": 3,
+        "text": "computer useのツールを使い、仮想マシン上のアプリの画面を操作させる。",
+        "correct": true,
+        "explanation": "正解。computer useのツールは、スクリーンショットとマウス・キーボードの操作でデスクトップの環境を扱う機能です。APIのないデスクトップアプリでも、人と同じように画面を見て入力できます。公式ドキュメントは、権限を絞った専用の仮想マシンやコンテナで動かし、影響の大きい操作は人に確かめるよう勧めています。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "機能の提供手段は、その機能がどこにあり、Claudeがそれにどう触れられるかで選びます。外部のシステムにAPIがあれば、ツールやMCPサーバーで呼び出すのが基本です。APIがなく、画面を見て操作するしかないシステムでは、computer useのツールが手段になります。\n\n公式ドキュメントによれば、computer useのツールは、スクリーンショットとマウス・キーボードの操作でデスクトップの環境を自律的に扱う機能で、各操作はアプリの側が管理する環境で実行されます。Webのページの中で完結する作業には、デスクトップの環境が要らないbrowser useのツールのほうが合うとされています。また、権限を絞った専用の仮想マシンやコンテナで動かすこと、機微な情報を渡さないこと、影響の大きい操作は人に確かめることが勧められています。\n\n決め手は、勤怠管理システムがAPIもWeb版もないデスクトップアプリで、データベースへの書き込みも禁じられていることです。人と同じように画面を操作するしか入力の経路がありません。\n\n本番では、つなぎたいシステムにAPIがあるかを最初に確かめ、ない場合に画面の操作を選びましょう。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool",
+    "domain": "ツールとMCP",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  }
+]</script>
+<script>
+"use strict";
+
+// ---------- データ ----------
+const allQuestions = JSON.parse(document.getElementById("quiz-data").textContent);
+let questions = [];   // 絞り込み・並べ替えをした後の出題リスト
+let current = 0;      // いま表示している問題の位置
+let answers = new Map(); // 問題のキー -> 選んだindexの配列（回答済みのものだけ）
+
+const $ = (id) => document.getElementById(id);
+
+// 問題を一意に区別するキー（問題番号は問題集ごとに重なるため、ファイル名と組み合わせる）
+const keyOf = (q) => (q.sourceFile || "") + "#" + q.questionLabel;
+
+// 「CCDV-F_問題集No.1（日本語問題集）.json」→「No.1」
+const shortSource = (f) => (f && (f.match(/No\.\d+/) || [f])[0]) || "";
+
+// ---------- 表示用の小さな部品 ----------
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else node.setAttribute(k, v);
+  }
+  for (const c of [].concat(children)) node.append(c);
+  return node;
+}
+
+// 段落の中のURLだけをリンクにする（innerHTMLを使わないので、データ中の記号がHTMLとして解釈されることはない）
+function textWithLinks(text) {
+  const frag = document.createDocumentFragment();
+  const re = /https?:\/\/[^\s）)」]+/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    frag.append(text.slice(last, m.index));
+    frag.append(el("a", { href: m[0], target: "_blank", rel: "noopener", text: m[0] }));
+    last = m.index + m[0].length;
+  }
+  frag.append(text.slice(last));
+  return frag;
+}
+
+// 英数字や記号が大半を占める塊をコードとみなす（コード中の日本語コメントは許す）
+function looksLikeCode(block) {
+  const chars = block.replace(/\s/g, "");
+  if (chars.length === 0) return false;
+  const ascii = chars.replace(/[^\x21-\x7e]/g, "").length;
+  return ascii / chars.length > 0.6 && /[=(){}\[\]:<>$#-]/.test(block);
+}
+
+// 空行（3つ以上の改行）で区切られた塊ごとに、コードは<pre>、それ以外は段落として描く
+function renderRichText(text, container) {
+  container.replaceChildren();
+  for (const block of text.split(/\n{3,}/)) {
+    if (!block.trim()) continue;
+    if (looksLikeCode(block)) {
+      container.append(el("pre", { text: block.replace(/^\n+|\s+$/g, "") }));
+    } else {
+      for (const para of block.split(/\n{2}/)) {
+        if (para.trim()) container.append(el("p", {}, textWithLinks(para.trim())));
+      }
+    }
+  }
+}
+
+// ---------- 出題リストの作成 ----------
+function setupFilters() {
+  const fill = (select, values, labelOf) => {
+    select.length = 1; // 「すべて」だけ残す
+    for (const v of values) select.append(el("option", { value: v, text: labelOf(v) }));
+  };
+  const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort();
+  fill($("filterCategory"), uniq(allQuestions.map((q) => q.pythonCategory)), (v) => v);
+  fill($("filterSource"), uniq(allQuestions.map((q) => q.sourceFile)), shortSource);
+  $("filterCategory").parentElement.classList.toggle("hidden", $("filterCategory").length === 1);
+  $("filterSource").parentElement.classList.toggle("hidden", $("filterSource").length === 1);
+}
+
+function buildQuestionList() {
+  const cat = $("filterCategory").value;
+  const src = $("filterSource").value;
+  questions = allQuestions.filter((q) => (!cat || q.pythonCategory === cat) && (!src || q.sourceFile === src));
+  if ($("shuffle").checked) {
+    // Fisher-Yatesのシャッフル
+    for (let i = questions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [questions[i], questions[j]] = [questions[j], questions[i]];
+    }
+  }
+  current = 0;
+  $("result").classList.add("hidden");
+  $("quiz").classList.remove("hidden");
+  render();
+}
+
+// ---------- 1問の表示 ----------
+function render() {
+  const q = questions[current];
+  const total = questions.length;
+  $("count").textContent = total ? `${current + 1}/${total}` : "0/0";
+  $("barFill").style.width = total ? `${countAnswered() / total * 100}%` : "0";
+  if (!q) { $("label").textContent = "該当する問題がありません"; return; }
+
+  const isMulti = q.correctIndexes.length > 1;
+  const picked = answers.get(keyOf(q)); // 未回答ならundefined
+  const answered = picked !== undefined;
+
+  $("meta").textContent = [shortSource(q.sourceFile), q.pythonCategory].filter(Boolean).join(" ／ ");
+  $("label").textContent = q.questionLabel + ":";
+
+  // 問題文の最後の塊（「〜はどれですか。」）は本文と分けて表示する
+  const blocks = q.questionText.split(/\n{3,}/);
+  const ask = blocks.length > 1 ? blocks.pop() : "";
+  renderRichText(blocks.join("\n\n\n"), $("qtext"));
+  $("ask").textContent = ask.trim();
+
+  // 選択肢
+  const box = $("choices");
+  box.replaceChildren();
+  for (const c of q.choices) {
+    const isCorrect = q.correctIndexes.includes(c.index);
+    const isPicked = answered && picked.includes(c.index);
+    const wrap = el("div", { class: "choice" });
+    const input = el("input", { type: isMulti ? "checkbox" : "radio", name: "choice", value: String(c.index) });
+    if (isPicked) input.checked = true;
+    if (answered) input.disabled = true;
+
+    const textCol = el("div");
+    if (answered && isCorrect) textCol.append(el("span", { class: "tag ok", text: "正解" }), el("br"));
+    if (answered && isPicked && !isCorrect) textCol.append(el("span", { class: "tag ng", text: "回答は不正解です" }), el("br"));
+    textCol.append(c.text);
+    wrap.append(el("label", {}, [input, textCol]));
+
+    if (answered) {
+      wrap.classList.add("answered");
+      if (isCorrect) wrap.classList.add("correct");
+      else if (isPicked) wrap.classList.add("wrong");
+      const expl = el("div", { class: "expl" }, [el("h4", { text: "説明" })]);
+      const body = el("div");
+      renderRichText(c.explanation || "", body);
+      expl.append(body);
+      wrap.append(expl);
+    }
+    box.append(wrap);
+  }
+
+  // 正解・不正解のバナー
+  const banner = $("banner");
+  if (answered) {
+    const ok = isCorrectAnswer(q, picked);
+    banner.className = "banner " + (ok ? "ok" : "ng");
+    banner.replaceChildren(
+      el("span", { class: "icon", text: ok ? "✔" : "!" }),
+      el("span", { text: ok ? "正解です。" : "不正解です。詳細については、説明とリソースを確認してください。" })
+    );
+  } else {
+    banner.className = "banner hidden";
+  }
+
+  // 全体的な説明
+  $("overall").classList.toggle("hidden", !answered);
+  if (answered) {
+    renderRichText(q.overallExplanation || "", $("overallBody"));
+    $("domain").textContent = q.domain || "";
+  }
+
+  $("answerBtn").classList.toggle("hidden", answered);
+  $("prevBtn").disabled = current === 0;
+  $("nextBtn").disabled = current >= total - 1;
+  window.scrollTo(0, 0);
+}
+
+function countAnswered() {
+  return questions.filter((q) => answers.has(keyOf(q))).length;
+}
+
+// 選んだものと正解の集合が完全に一致したときだけ正解（2つ選ぶ問題で1つだけ合っていても不正解）
+function isCorrectAnswer(q, picked) {
+  const a = [...picked].sort().join(",");
+  const b = [...q.correctIndexes].sort().join(",");
+  return a === b;
+}
+
+// ---------- 操作 ----------
+$("answerBtn").addEventListener("click", () => {
+  const q = questions[current];
+  const picked = [...document.querySelectorAll('input[name="choice"]:checked')].map((i) => Number(i.value));
+  const need = q.correctIndexes.length;
+  if (picked.length === 0) { alert("選択肢を選んでください。"); return; }
+  if (need > 1 && picked.length !== need) { alert(`${need}つ選択してください。`); return; }
+  answers.set(keyOf(q), picked);
+  render();
+});
+$("prevBtn").addEventListener("click", () => { if (current > 0) { current--; render(); } });
+$("nextBtn").addEventListener("click", () => { if (current < questions.length - 1) { current++; render(); } });
+$("finishBtn").addEventListener("click", showResult);
+for (const id of ["filterCategory", "filterSource", "shuffle"]) $(id).addEventListener("change", buildQuestionList);
+
+// 別のJSON（元の問題集など）を読み込む。ファイル選択で渡されたものはブラウザが読ませてくれる
+$("fileInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data) || !data[0] || !data[0].choices) throw new Error("問題の配列ではありません");
+    allQuestions.length = 0;
+    // 元の問題集にはsourceFileがないので、ファイル名を入れておく（回答の記録のキーに使う）
+    data.forEach((q) => allQuestions.push({ ...q, sourceFile: q.sourceFile || file.name }));
+    answers = new Map();
+    document.title = file.name;
+    setupFilters();
+    buildQuestionList();
+  } catch (err) {
+    alert("読み込めませんでした: " + err.message);
+  }
+  e.target.value = "";
+});
+
+// ---------- 結果 ----------
+function showResult() {
+  const rows = questions.map((q, i) => {
+    const picked = answers.get(keyOf(q));
+    const state = picked === undefined ? "未回答" : isCorrectAnswer(q, picked) ? "正解" : "不正解";
+    return { q, i, state };
+  });
+  const ok = rows.filter((r) => r.state === "正解").length;
+  const done = rows.filter((r) => r.state !== "未回答").length;
+
+  const table = el("table", {}, [el("tr", {}, ["問題集", "問題", "ドメイン", "結果"].map((t) => el("th", { text: t })))]);
+  for (const r of rows) {
+    const jump = el("button", { class: "link", text: r.q.questionLabel });
+    jump.addEventListener("click", () => {
+      current = r.i;
+      $("result").classList.add("hidden");
+      $("quiz").classList.remove("hidden");
+      render();
+    });
+    table.append(el("tr", {}, [
+      el("td", { text: shortSource(r.q.sourceFile) }),
+      el("td", {}, jump),
+      el("td", { text: r.q.domain || "" }),
+      el("td", { class: r.state === "正解" ? "ok" : r.state === "不正解" ? "ng" : "", text: r.state }),
+    ]));
+  }
+
+  const back = el("button", { class: "btn", text: "問題に戻る" });
+  back.addEventListener("click", () => { $("result").classList.add("hidden"); $("quiz").classList.remove("hidden"); });
+  $("result").replaceChildren(
+    el("h2", { text: `結果: ${ok} / ${questions.length} 問正解` }),
+    el("p", { text: `回答した問題: ${done} 問（正答率 ${done ? Math.round((ok / done) * 100) : 0}%）` }),
+    back,
+    table
+  );
+  $("quiz").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+
+setupFilters();
+buildQuestionList();
+</script>
+</body>
+</html>

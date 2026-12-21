@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCDV-F 分野別: モデルの選択と最適化</title>
+<style>
+  :root {
+    --accent: #5624d0; --accent-soft: #eee8fb;
+    --ok: #1e6b3a; --ok-bg: #eaf7ef; --ok-tag: #8fd3a6;
+    --ng: #c0282d; --ng-bg: #fdecec; --ng-tag: #f5b5b5;
+    --border: #d1d2e0; --text: #2d2f31; --muted: #6a6f73; --code-bg: #f7f9fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--text); background: #fff; line-height: 1.75; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; font-size: 14px; }
+  .toolbar select, .toolbar label { font: inherit; }
+  .toolbar select { padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; }
+  .badge { background: #c0c4fc; color: #1d1e6b; font-weight: 700; font-size: 12px; padding: 2px 10px; border-radius: 4px; }
+
+  .progress { display: flex; align-items: center; gap: 16px; background: #f7f9fa; padding: 10px 12px; border-radius: 4px; }
+  .progress .count { min-width: 64px; }
+  .bar { flex: 1; height: 12px; background: #d1d2e0; border-radius: 2px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--accent); color: var(--accent); background: #fff; font-weight: 700; padding: 8px 14px; border-radius: 6px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  .banner { display: flex; gap: 12px; align-items: center; border: 1px solid; border-radius: 8px; padding: 14px 18px; margin-top: 16px; font-weight: 700; }
+  .banner.ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+  .banner.ng { border-color: var(--ng); background: #fff; color: var(--text); }
+  .banner .icon { font-size: 22px; color: var(--ng); }
+  .banner.ok .icon { color: var(--ok); }
+
+  .meta { color: var(--muted); font-size: 13px; margin-top: 20px; }
+  h2 { font-size: 16px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 12px; white-space: pre-wrap; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; overflow-x: auto; font-family: Consolas, "BIZ UDGothic", monospace; font-size: 13.5px; line-height: 1.55; margin: 0 0 12px; }
+  .ask { font-weight: 400; margin: 24px 0 16px; }
+
+  .choice { border: 1px solid var(--border); border-radius: 4px; margin-bottom: 14px; }
+  .choice label { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; cursor: pointer; font-weight: 700; }
+  .choice input { margin-top: 6px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+  .choice.answered label { cursor: default; }
+  .choice.correct { border-color: var(--ok); }
+  .choice.correct > label { background: var(--ok-bg); }
+  .choice.wrong { border-color: var(--ng); }
+  .choice.wrong > label { background: var(--ng-bg); }
+  .choice.answered:not(.correct):not(.wrong) label { color: var(--muted); font-weight: 400; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 2px; margin-bottom: 4px; }
+  .tag.ok { background: var(--ok-tag); color: #0d3d1f; }
+  .tag.ng { background: var(--ng-tag); color: #6b0f12; }
+  .expl { border-top: 1px solid var(--border); padding: 12px 20px 14px; font-size: 14.5px; }
+  .choice.correct .expl { border-color: var(--ok); }
+  .choice.wrong .expl { border-color: var(--ng); }
+  .expl h4, .card h4 { margin: 0 0 4px; font-size: 13px; }
+  .expl p, .card p { margin: 0 0 10px; white-space: pre-wrap; }
+
+  .card { border: 1px solid var(--border); padding: 16px 20px; margin-top: 24px; font-size: 14.5px; }
+  .card a { color: var(--accent); word-break: break-all; }
+  .nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; }
+  .hidden { display: none !important; }
+
+  .result h2 { font-size: 22px; }
+  .result table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 12px; }
+  .result th, .result td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  .result td.ok { color: var(--ok); font-weight: 700; }
+  .result td.ng { color: var(--ng); font-weight: 700; }
+  .result button.link { background: none; border: none; color: var(--accent); text-decoration: underline; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="toolbar">
+    <span class="badge">モデルの選択と最適化（48問）</span>
+    <label>区分
+      <select id="filterCategory"><option value="">すべて</option></select>
+    </label>
+    <label>問題集
+      <select id="filterSource"><option value="">すべて</option></select>
+    </label>
+    <label><input type="checkbox" id="shuffle"> 順番をシャッフル</label>
+    <span style="flex:1"></span>
+    <label class="btn" style="font-weight:400">別のJSONを開く
+      <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    </label>
+  </div>
+
+  <section id="quiz">
+    <div class="progress">
+      <span class="count" id="count"></span>
+      <div class="bar"><div id="barFill"></div></div>
+      <button class="btn" id="finishBtn">テストを完了する</button>
+    </div>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <div class="meta" id="meta"></div>
+    <h2 id="label"></h2>
+    <div class="qtext" id="qtext"></div>
+    <p class="ask" id="ask"></p>
+    <div id="choices"></div>
+
+    <div id="overall" class="hidden">
+      <div class="card"><h4>全体的な説明</h4><div id="overallBody"></div></div>
+      <div class="card"><h4>ドメイン</h4><p id="domain"></p></div>
+    </div>
+
+    <div class="nav">
+      <button class="btn" id="prevBtn">← 前へ</button>
+      <button class="btn primary" id="answerBtn">回答する</button>
+      <button class="btn" id="nextBtn">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" class="result hidden"></section>
+</main>
+
+<script id="quiz-data" type="application/json">[
+  {
+    "questionLabel": "問題9",
+    "questionText": "あなたは、宿泊予約のチャットをMessages APIで運用しており、モデルIDにはclaude-sonnet-5-5を指定しています。品質保証の担当者から「本番のモデルが予告なく新しい版に置き換わると、回答の検証をやり直せなくなる。日付の付いたIDに変えて版を固定してほしい」という依頼がありました。\n\n\n\n\nこの依頼に対するリリース計画として、最も適切な対応はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "毎日の評価で応答の変化を見張り、変化が出たら同じIDの前のスナップショットに戻す。",
+        "correct": false,
+        "explanation": "評価で応答の変化を見張ること自体は役に立ちますが、同じIDの中に前のスナップショットはありません。4.6世代以降のIDは1つのスナップショットに対応し、更新された版は別のIDで出るため、IDの中で版を戻すという操作は存在しません。"
+      },
+      {
+        "index": 1,
+        "text": "モデルの一覧からclaude-sonnet-5-5の日付付きのIDを探し、本番の設定をそのIDに書き換える。",
+        "correct": false,
+        "explanation": "日付付きのIDで固定するのは、Claude 4.6世代より前のモデルのやり方です。たとえばclaude-sonnet-4-5は最新の日付付きのスナップショットを指す別名でした。4.6世代以降のIDには日付がなく、日付のないIDそのものが固定のスナップショットです。"
+      },
+      {
+        "index": 2,
+        "text": "claude-sonnet-5-5のまま使い、移行は新しいIDを評価してから行う。",
+        "correct": true,
+        "explanation": "正解。Claude 4.6世代以降は日付のないIDが正式なモデルIDで、1つの固定されたスナップショットを指します。Anthropicは既存のIDの重みや設定を更新せず、新しい版は新しいIDで公開します。今のIDのままで版は固定されており、移行は自分でIDを書き換えたときにだけ起きます。"
+      },
+      {
+        "index": 3,
+        "text": "リクエストのanthropic-versionヘッダーを今の版に固定し、モデルの版も一緒に固定する。",
+        "correct": false,
+        "explanation": "anthropic-versionヘッダーは、リクエストとレスポンスの形などAPIの仕様の版を選ぶものです。どのモデルのスナップショットで応答するかは、モデルIDで決まります。ヘッダーを固定しても、モデルの版を固定することにはなりません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "モデルバージョンの固定は、Claude 4.6世代を境に考え方が変わりました。それより前のモデルでは、IDに日付が入り（たとえばclaude-sonnet-4-5-20250929）、日付のない短い名前は最新の日付付きのスナップショットを指す別名でした。本番では日付付きのIDで固定するのが正しいやり方です。\n\n4.6世代以降は、claude-sonnet-5-5のような日付のないIDそのものが正式なモデルIDで、1つのスナップショットに対応します。Anthropicは既存のIDの重みや設定を変えず、更新された版は新しいIDで公開します。本問の担当者の心配する「予告なく置き換わる」ことはIDの側では起きないため、IDを変えずに使い続け、移行は新しいIDを評価してから自分の手で切り替えるのが適切です。なお、配信の基盤（安全性の分類器など）の更新で、同じIDでも小さな動作の違いが出ることはあります。\n\nモデルIDの扱いを問われたら、そのモデルが4.6世代より前か後かを最初に確かめます。\n\n参考: https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題16",
+    "questionText": "あなたは、プレイヤーからの長い問い合わせに対応するサポートエージェントを、Claude Opus 5.5とMessages APIで運用しています。アダプティブ思考を使い、長いシステムプロンプトとツール定義にはプロンプトキャッシュを効かせています。1つの問い合わせの会話は数十往復に及ぶことがあります。\n\n会話が長くなったときの動作について、次の予測が正しいかを確かめています。\n\n\n\n\n動作の予測として正しいものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "思考のトークンはmax_tokensとは別に数えられるので、思考が長くなっても回答の文章に使える量は変わらない。",
+        "correct": false,
+        "explanation": "思考のトークンはmax_tokensの一部として数えられ、出力のトークンとして課金されます。思考が長くなれば、同じmax_tokensの中で回答の文章に使える量は減ります。"
+      },
+      {
+        "index": 1,
+        "text": "プロンプトキャッシュから読み込まれた部分も、コンテキストウィンドウの量には数えられる。",
+        "correct": true,
+        "explanation": "正解。プロンプトキャッシュが変えるのは、その部分のトークンに払う料金で、ウィンドウを使うかどうかではありません。usageのinput_tokens・cache_read_input_tokens・cache_creation_input_tokensの3つはすべてウィンドウに数えられます。"
+      },
+      {
+        "index": 2,
+        "text": "入力（システムプロンプト・ツール定義・会話の履歴）と思考を含む出力が同じウィンドウに入るので、入力が増えるほど出力の余地は減る。",
+        "correct": true,
+        "explanation": "正解。コンテキストウィンドウには、システムプロンプト、messagesのすべての内容、ツール定義に加えて、そのターンにモデルが生成する出力（思考を含む）も数えられます。会話が長くなって入力が増えるほど、同じウィンドウの中で出力に使える量は小さくなります。"
+      },
+      {
+        "index": 3,
+        "text": "前のターンの思考のブロックは、次のリクエストでAPIが自動で取り除くので、コンテキストウィンドウを使わない。",
+        "correct": false,
+        "explanation": "前のターンの思考のブロックを自動で取り除くのは、Claude Haiku 4.5までのHaikuや、Opus 4.5より前のOpusなど一部のモデルです。Claude Opus 4.5以降のOpusでは、前の思考のブロックは既定で残り、ほかの入力と同じようにコンテキストウィンドウを使います。"
+      },
+      {
+        "index": 4,
+        "text": "入力のトークン数とmax_tokensの合計がウィンドウの大きさを超えると、Opus 5.5ではリクエストが400エラーで拒否される。",
+        "correct": false,
+        "explanation": "入力とmax_tokensの合計の超過で検証エラーを返すのは、Claude 4.5より前のモデルの動作です。Claude 4.5以降のモデルはこのリクエストを受け付け、生成がウィンドウの上限に達するとstop_reasonをmodel_context_window_exceededにして止まります。"
+      }
+    ],
+    "correctIndexes": [
+      1,
+      2
+    ],
+    "overallExplanation": "コンテキストウィンドウは、モデルが1回の応答を作るときに参照できるすべてのテキストで、応答そのものも含みます。リクエストに含めたシステムプロンプト、ツールの結果や画像を含むmessages、ツール定義、そしてそのターンに生成する出力（思考を含む）が、すべて同じウィンドウに入ります。\n\nこの仕組みから、会話が長くなるほど入力がウィンドウを占め、出力に使える余地が減ると予測できます。プロンプトキャッシュは料金を下げますが、キャッシュから読まれた部分もウィンドウに数えられます。また、思考のトークンはmax_tokensの内側で数えられ、Opus 4.5以降のOpusでは前のターンの思考のブロックも既定で残ります。入力とmax_tokensの合計が上限を超えたときの扱いは、Claude 4.5以降で、受け付けたうえで上限に達したら止まる動作に変わっています。\n\n長い会話の動作を予測するときは、何がウィンドウに数えられ、何が料金だけに影響するのかを分けて考えます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/context-windows",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題24",
+    "questionText": "あなたは、作物の病害の相談を受けるアプリをMessages APIで運用しています。Anthropicから、アプリで使っている日付付きIDのモデルが非推奨（deprecated）になったことと、退役日、推奨される後継のモデルを知らせるメールが届きました。\n\nチームの中では、「まだ動いているので急がなくてよい」という意見と「すぐに替えるべきだ」という意見に分かれています。\n\n\n\n\nこの通知への対応として、最も適切な計画はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "後継のモデルを自社の評価セットで試し、退役日より前に移行を終える。",
+        "correct": true,
+        "explanation": "正解。Anthropicは、非推奨になったモデルの利用を退役日より前に後継へ移すこと、そのために退役日よりかなり前から新しいモデルで十分に試すことを勧めています。評価セットで病害の相談の回答を比べ、プロンプトなど必要な修正を済ませてから切り替えれば、品質を確かめたうえで期限に間に合わせられます。"
+      },
+      {
+        "index": 1,
+        "text": "退役日までは今のモデルを使い続け、リクエストが失敗し始めたら後継のモデルのIDに書き換える。",
+        "correct": false,
+        "explanation": "非推奨のモデルは退役日までは動きますが、退役するとリクエストは失敗します。失敗してから書き換えると、それまでのあいだアプリは止まり、後継のモデルでの品質も確かめないまま本番に出すことになります。非推奨のモデルは、動いていても信頼性が下がりうるとされています。"
+      },
+      {
+        "index": 2,
+        "text": "日付のない短い名前のIDに書き換え、退役した後も同じ系列のモデルを使い続ける。",
+        "correct": false,
+        "explanation": "日付のない短い名前は、同じスナップショットを指す別名です。退役は、その別名も含めて同じモデルに適用されます。書き換えても退役日を過ぎればリクエストは失敗し、後継のモデルへの移行という作業は残ります。"
+      },
+      {
+        "index": 3,
+        "text": "退役した後はAnthropicが後継のモデルへ自動で振り替える前提で、今のIDのまま何も変えない。",
+        "correct": false,
+        "explanation": "退役したモデルへのリクエストは失敗し、後継のモデルへ自動で振り替えられることはありません。推奨される後継のモデルは、利用者が自分で移行する先として示されるものです。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Anthropicのモデルは、提供中（active）、更新の止まった状態（legacy）、非推奨（deprecated）、退役（retired）の順に進みます。非推奨のモデルはまだ使えますが、後継のモデルと退役日が示され、退役するとそのモデルへのリクエストは失敗します。一般に公開されたモデルについては、退役の少なくとも60日前に通知が届きます。\n\n本問で「まだ動いているので急がない」と「すぐ替える」のどちらも不十分なのは、移行には後継のモデルでの評価と修正が要るからです。後継を自社の評価セットで試して回答の質を確かめ、必要な修正を済ませてから、退役日より前に移行を終えるのが、公式の勧める進め方です。どのAPIキーやアプリが非推奨のモデルを使っているかは、Claude Consoleの使用量のページから書き出して確かめられます。\n\n非推奨の通知が来たら、退役日を期限として、後継の評価と移行の作業を日程に組み込みます。\n\n参考: https://platform.claude.com/docs/en/about-claude/model-deprecations",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題29",
+    "questionText": "明細から仕訳の候補を出す機能の担当者が、その機能で使うモデルを新しいモデルに切り替えます。ゴールデンセットでの回帰評価では、新しいモデルが今のモデルを上回りました。\n\n前回の切り替えでは、回帰評価に合格した後に全利用者を一度に切り替えたところ、特定の業種の顧客の明細で誤った仕訳が増え、元に戻すまでに2日かかりました。この業種の明細は、ゴールデンセットにはほとんど含まれていませんでした。\n\n\n\n\n今回の切り替えのリリース計画として、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "ゴールデンセットに事例を加えて回帰評価をやり直し、合格したら全利用者を一度に切り替える。",
+        "correct": false,
+        "explanation": "回帰評価を厚くするのは、切り替えの前に確かめる手段として正しい方向です。しかし前回の問題は、評価に含まれていなかった本番の明細で起きました。件数を増やしても本番のすべての種類を事前に網羅できるとは限らず、全利用者を一度に切り替える限り、漏れた問題は全員に影響します。"
+      },
+      {
+        "index": 1,
+        "text": "前回問題が出た業種を除いた利用者に新しいモデルを流し、問題がなければ全員に広げる。",
+        "correct": false,
+        "explanation": "一部の利用者から段階的に広げる進め方は正しい方向です。しかし前回問題が出た業種を除いて試すと、その業種の明細で新しいモデルがどう動くかを確かめないまま全員に広がります。評価に含まれていない種類の入力こそ、本番の一部の利用で確かめる必要があります。"
+      },
+      {
+        "index": 2,
+        "text": "新しいモデルへの切り替えを一部の利用者から始め、今のモデルと比べてから広げる。",
+        "correct": true,
+        "explanation": "正解。一部のトラフィックだけを新しいモデルに流すカナリアリリースにすると、評価セットに無い本番の明細で問題が出ても、影響はその一部にとどまります。今のモデルと同じ期間の誤りの率を比べ、悪化がないことを確かめてから段階的に広げられます。"
+      },
+      {
+        "index": 3,
+        "text": "切り替えは利用の少ない深夜に全利用者に対して行い、問題が出たらすぐ戻せるよう担当者を待機させる。",
+        "correct": false,
+        "explanation": "利用の少ない時間に切り替えると、切り替えの作業中の影響は小さくなります。しかし誤った仕訳は、翌日以降に各業種の顧客が明細を処理して初めて表に出ます。担当者が待機していても、問題に気づくまでは全利用者が新しいモデルの影響を受けます。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "モデルのリリース間では、互換性のない動作の変化が起きることがあります。回帰評価はその変化を切り替えの前に見つける手段ですが、評価セットが本番のすべての入力を代表しているとは限りません。そこで、本番に出すときも一度に切り替えず、一部のトラフィックで新旧を比べるカナリアリリースを組み合わせます。\n\n本問では、前回の問題が「ゴールデンセットにほとんど含まれていない業種の明細」で起きたことが決め手です。評価を厚くするだけでは、評価に無い入力での変化を捕まえきれません。新しいモデルをごく一部の利用者に流し、誤りの率を今のモデルと比べてから広げれば、問題が出ても影響は小さく、戻すのも速くなります。見つかった明細はゴールデンセットに足しておくと、次回の評価にも生かせます。\n\n本番で使うモデルを替えるときは、評価で合格したことと、本番の一部で確かめたことを分けて計画します。\n\n参考: https://sre.google/workbook/canarying-releases/",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題36",
+    "questionText": "ある通信会社は、ネットワークの障害の原因を調べるエージェントを、Claude Opus 5.5とMessages APIで運用しています。調査の結果は、待っている当番の技術者に返します。\n\n使用量のデータでは、1件の調査に使うトークンの中央値は約6万ですが、上位1%の調査は60万トークンを超え、費用の大半を占めています。こうした調査のトレースでは、原因を突き止めた後も確認のためのツールの呼び出しを長く続けていました。チームは1件あたりの費用と待ち時間に上限の目安を設けたいと考えていますが、技術者からは「途中で打ち切られて何も残らないのは困る。上限が近づいたら、そこまでに分かったことをまとめて返してほしい」と言われています。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "エフォートレベルをlowにし、調査の各手順で考える量を減らす。",
+        "correct": false,
+        "explanation": "エフォートレベルは、各手順をどれだけ深く考えるかを調整する設定です。下げるとすべての調査の推論が浅くなり、難しい障害の原因を見誤るおそれがあります。原因を突き止めた後に確認を続けるという、ループ全体の量の問題には直接効きません。"
+      },
+      {
+        "index": 1,
+        "text": "ハーネスでツールの呼び出しが30回に達したらループを打ち切り、その時点の応答を返す。",
+        "correct": false,
+        "explanation": "呼び出しの回数で打ち切るのは、無限に続くループを止める安全策としては有効です。しかしモデルは打ち切られることを知らないため、確認の途中で止まり、そこまでの結論をまとめた応答は残りません。技術者の要件に反する形の打ち切りになります。"
+      },
+      {
+        "index": 2,
+        "text": "タスクバジェットを設定し、ループ全体のトークンの目安をモデルに伝える。",
+        "correct": true,
+        "explanation": "正解。タスクバジェット（ベータ）は、思考・ツールの呼び出し・ツールの結果・出力を含めたエージェントのループ全体のトークンの目安をモデルに伝えます。モデルは残りの予算を見ながら作業の優先順位を決め、予算が尽きる前に分かったことをまとめて終えます。目安なので、確実な上限にはmax_tokensを組み合わせます。"
+      },
+      {
+        "index": 3,
+        "text": "各リクエストのmax_tokensを4,000に下げ、1回の応答の長さを抑える。",
+        "correct": false,
+        "explanation": "max_tokensは1回のリクエストで生成できるトークンの上限で、ループ全体の量は抑えません。呼び出しが何十回も続く調査の費用はそのまま残り、上限に達した応答は途中で切れるため、技術者の求める「まとめて返す」こともできません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "トークン予算は、エージェントの作業の量を管理するための考え方です。Messages APIのタスクバジェット（output_config.task_budget、ベータ。task-budgets-2026-03-13のベータヘッダーが必要）は、1回のエージェントのループで使ってよいトークンの目安をモデルに伝え、モデルはサーバー側で示される残りの予算を見ながら、作業を進めたりまとめたりします。\n\n本問の決め手は2つの要件です。費用の大半は一部の長すぎる調査が占めており、ループ全体の量に目安が要ります。そのうえで技術者は、途中で打ち切られるのではなく、上限が近づいたらそこまでの結果をまとめることを求めています。タスクバジェットは強制の上限ではないので、確実に止めたい上限にはmax_tokensを組み合わせ、予算の値は今の使用量の分布を測って決めます。\n\n費用の上限を問う問題では、止めるのが1回の応答なのか、ループ全体なのか、止まり方に要件があるのかを読み分けます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/task-budgets",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題41",
+    "questionText": "あなたは、宴会の予約の相談に答えるチャットをMessages APIで運用しています。リクエストの先頭には、すべての会話で同じツール定義（空席の照会や予約の登録など6個）とシステムプロンプト（コースの内容・料金・キャンセルの規約）が並び、合わせて約2万4千トークンです。キャッシュのブレークポイントは、システムプロンプトの末尾のcache_controlの1か所です。利用者は人数や日程を家族や同僚に確かめながら返信するため、返信の間隔はたいてい8〜25分です。\n\n使用量のデータを見ると、ほとんどのターンでcache_creation_input_tokensが約2万4千、cache_read_input_tokensが0で、キャッシュの書き込みが毎回発生しています。\n\n\n\n\nキャッシュが読み込まれない原因に最も直接的に対処する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "システムプロンプトのコースと規約の文書を要約して短くし、毎回の入力トークンを減らす。",
+        "correct": false,
+        "explanation": "文書を短くすれば入力トークンは減りますが、モデルが参照できるコースや規約の内容が変わり、回答の正確さに影響します。また、キャッシュが毎回書き込み直しになっているという主な原因は残ります。"
+      },
+      {
+        "index": 1,
+        "text": "cache_controlに\"ttl\": \"1h\"を指定し、有効期間を1時間に延ばす。",
+        "correct": true,
+        "explanation": "正解。既定のキャッシュの有効期間は5分で、使われるたびに延びます。返信の間隔が8〜25分だと、次のリクエストが届く前にキャッシュが切れ、毎回書き込み直しになります。1時間の有効期間にすれば、書き込みの単価は上がりますが、その後のターンは安いキャッシュの読み込みで処理されます。"
+      },
+      {
+        "index": 2,
+        "text": "チャットの応答をMessage Batches APIで送り、入力と出力を割引の料金で処理する。",
+        "correct": false,
+        "explanation": "Message Batches APIは、すぐに結果が要らない大量の処理を割引の料金で非同期に処理する仕組みです。予約の相談のチャットは利用者が返事を待っているため、処理に時間のかかることがあるバッチには向きません。"
+      },
+      {
+        "index": 3,
+        "text": "キャッシュのブレークポイントを、毎回の最後のユーザーメッセージの後ろへ移す。",
+        "correct": false,
+        "explanation": "ブレークポイントを会話の末尾へ動かすのは、会話の履歴を少しずつキャッシュしていくときの置き方です。本問のキャッシュが外れる原因は、プレフィックスの不一致ではなく、次のリクエストまでの時間です。末尾に移しても、8〜25分の間隔で有効期間が切れることは変わりません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "プロンプトキャッシュは、ブレークポイントまでのプレフィックスが前のリクエストと完全に一致し、そのキャッシュがまだ有効なときに読み込まれます。既定の有効期間は5分で、キャッシュが使われるたびに無料で延びます。5分より長い間隔で使われるプロンプトには、追加の料金で1時間の有効期間を指定できます。\n\n本問の使用量は、毎回cache_creation_input_tokensが約2万4千で、読み込みが0です。ツール定義とシステムプロンプトはすべての会話で同じでプレフィックスは一致するはずなので、外れる原因は時間です。返信の間隔が8〜25分なので、5分の有効期間は次のターンまでに切れています。\"ttl\": \"1h\"にすると、書き込みは5分のキャッシュより割高になりますが、間隔が1時間以内のターンはすべて読み込みで済むため、全体のコストは大きく下がります。\n\nキャッシュの書き込みばかりで読み込みが無いときは、プレフィックスの不一致と、リクエストの間隔の長さのどちらが原因かを分けて考えます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題54",
+    "questionText": "毎晩、その日の約3,000試合の結果から速報記事の下書きを作っています。処理はすでにMessage Batches APIで送っており、翌朝までに結果がそろえば問題ありません。\n\n各リクエストの先頭には、すべての記事で同じシステムプロンプト（記事のスタイルガイドと用語集、約4万トークン）があり、その後に試合ごとのデータが続きます。cache_controlはどこにも付けていません。使用量のデータでは、入力トークンの大部分をこのシステムプロンプトが占めています。\n\n\n\n\n記事の内容を変えずに、最も大きくコストを削減できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "バッチの全リクエストで、共通のシステムプロンプトの末尾に同じcache_controlを付ける。",
+        "correct": true,
+        "explanation": "正解。Message Batches APIはプロンプトキャッシュに対応しており、バッチの割引とキャッシュの割引は重ねて受けられます。すべてのリクエストに同じcache_controlのブロックを付けると、共通の4万トークンがキャッシュから読み込まれる機会が生まれ、入力の大部分が割安になります。"
+      },
+      {
+        "index": 1,
+        "text": "スタイルガイドと用語集をFiles APIに上げ、各リクエストではfile_idで参照する。",
+        "correct": false,
+        "explanation": "Files APIは、同じファイルを何度も送り直さずに参照するための仕組みです。参照した内容もモデルの入力として扱われ、入力トークンとして課金されます。リクエストの大きさは小さくなっても、4万トークン分の入力の料金は毎回かかります。"
+      },
+      {
+        "index": 2,
+        "text": "試合の種類ごとに、スタイルガイドのうち必要な章だけを選んで各リクエストに入れる。",
+        "correct": false,
+        "explanation": "送る章を減らせば入力トークンは減りますが、モデルが参照するスタイルの規則が試合の種類ごとに変わり、記事の書き方が今と変わります。また、記事の種類ごとにプレフィックスが分かれて、ほかの手段との組み合わせでも効果が下がります。"
+      },
+      {
+        "index": 3,
+        "text": "バッチをやめて通常のMessages APIで1件ずつ送り、プロンプトキャッシュを効かせる。",
+        "correct": false,
+        "explanation": "プロンプトキャッシュは通常のMessages APIでも使えますが、バッチをやめるとバッチの割引を失います。プロンプトキャッシュはMessage Batches APIでも使えるため、どちらか一方を選ぶ必要はありません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Message Batches APIは、すぐに結果が要らない大量の処理を割引の料金で非同期に処理する仕組みで、プロンプトキャッシュと一緒に使えます。2つの割引は重ねて適用されるため、共通の長い前置きを持つバッチでは、両方を組み合わせると最も大きくコストを下げられます。\n\n本問では、すでにバッチの割引は受けていて、入力の大部分を毎回同じ4万トークンのシステムプロンプトが占めています。cache_controlが無いため、この部分は毎回通常の入力として課金されています。すべてのリクエストの同じ位置に同じcache_controlを付ければ、記事の内容を変えずにこの部分を割安にできます。バッチのリクエストは非同期に並行して処理されるため、キャッシュの読み込みは確約されません。公式のドキュメントは、処理が5分を超えることのあるバッチでは1時間のキャッシュの有効期間を使うことも勧めています。\n\nコストの最適化では、すでに使っている割引の手段に、別の割引の手段を重ねられないかを確かめます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題62",
+    "questionText": "ある市役所は、福祉の給付の申請書を読み、複数の条件に照らして支給の可否の案を作るエージェントを運用しています。先月、使うモデルをClaude Opus 5からClaude Opus 5.5に切り替えました。コードはモデルIDだけを替え、ほかの設定は変えていません。output_configは指定していません。\n\n切り替えた後、条件が多く組み合わせの複雑な申請で、評価セットの正解率が下がりました。応答のstop_reasonはすべてend_turnで、途中で切れた応答はありません。思考の量は切り替えの前より少なくなっています。\n\n\n\n\nこの正解率の低下を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "max_tokensを32,000から64,000に上げ、思考と回答に使える量を増やす。",
+        "correct": false,
+        "explanation": "max_tokensを上げるのは、応答が上限で途中で切れるときの対策です。本問の応答はすべてend_turnで終わっていて、上限には達していません。上限を広げても、モデルがどれだけ考えるかを決める設定は変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "リクエストのoutput_config.effortに\"high\"を指定する。",
+        "correct": true,
+        "explanation": "正解。Claude Opus 5以前のOpusの既定のエフォートレベルはhighですが、Claude Opus 5.5の既定はmediumです。effortを指定していないため、切り替えでモデルは一段低いレベルで動き、思考が減っています。highを指定すると、複雑な推論に十分なトークンを使うようになります。"
+      },
+      {
+        "index": 2,
+        "text": "Claude Fable 5.2に切り替え、より上位のモデルのティアで複雑な申請を判定させる。",
+        "correct": false,
+        "explanation": "上位のティアへの切り替えは、同じモデルの設定を尽くしても品質が足りないときの選択肢です。本問では、Opus 5.5が以前より一段低いエフォートレベルで動いているという、設定で直せる原因が先に見つかっています。費用の増えるティアの変更より先に試すべきことがあります。"
+      },
+      {
+        "index": 3,
+        "text": "システムプロンプトに「判定の前に条件を一つずつ慎重に確かめること」と書き加える。",
+        "correct": false,
+        "explanation": "慎重に考えるよう促す指示は、エフォートを低いままにしておく必要があるときの補助です。本問では、思考が減った原因がエフォートの既定値の変化だと分かっており、指示で回り込むよりeffortそのものを上げる方が直接的です。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "エフォートレベル（output_config.effort）は、モデルが応答にどれだけトークンを使うかの目安を伝える設定で、思考の量や深さにも効きます。複雑な推論や難しい問題にはhigh以上が向き、単純な作業にはlowが向きます。指定しないとモデルごとの既定値が使われ、Claude Opus 5以前のOpusはhigh、Claude Opus 5.5はmediumです。\n\n本問は、モデルIDだけを替えてeffortを指定していなかったため、切り替えと同時にエフォートが一段下がっています。end_turnで終わり途中で切れていないこと、思考が減っていることも、上限ではなく考える量の目安が下がったことを示しています。難しい問題で正解率が足りない今回の場面では、エフォートを上げるのが正しい対処です。\n\nモデルを切り替えるときは、既定値の変わる設定を明示し、自分の評価セットでエフォートレベルを比べてから本番の値を決めます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/effort",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題11",
+    "questionText": "あなたは、整備士向けの質問応答アプリをClaude Opus 5.5のストリーミングで作っています。アプリは回答の本文だけを画面に表示し、思考の内容は表示も保存もしていません。リクエストには、ドキュメントの例を写した次の設定が入っています。\n\n\n\n\nthinking={\"type\": \"adaptive\", \"display\": \"summarized\"}\n\n\n\n\n計測すると、リクエストを送ってから回答の最初の文字が表示されるまでの時間が長く、その間はストリームに思考の要約のthinking_deltaが流れ続けています。回答の内容と品質は今のまま保ちたいと考えています。\n\n\n\n\n最初の文字が表示されるまでの時間を最も直接的に短くする変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "displayを\"omitted\"にし、思考の要約をストリームで受け取らないようにする。",
+        "correct": true,
+        "explanation": "正解。display: \"omitted\"にすると、サーバーは思考の要約を流さず署名だけを送るため、回答の本文のストリーミングが早く始まります。思考そのものは同じように行われ、課金も多ターンでの受け渡しも変わらないため、回答の内容と品質を保てます。"
+      },
+      {
+        "index": 1,
+        "text": "thinkingを{\"type\": \"disabled\"}にし、思考をせずに回答させる。",
+        "correct": false,
+        "explanation": "思考を無効にする指定は、それを受け付けるモデルで思考の要らない単純な処理を速くしたいときに使います。Claude Opus 5.5ではアダプティブ思考が常に有効で、disabledを送ると400エラーになるうえ、思考をやめれば回答の品質も変わりうるため、本問の要件に合いません。"
+      },
+      {
+        "index": 2,
+        "text": "effortをlowにし、回答の前に考える量を減らす。",
+        "correct": false,
+        "explanation": "エフォートレベルを下げると考える量が減り、速さとコストを優先したい作業では有効です。ただし考える量が変われば回答の品質も変わりうるため、品質を今のまま保つという本問の条件に合わず、表示しない要約を流し続ける原因も残ります。"
+      },
+      {
+        "index": 3,
+        "text": "ストリームのthinking_deltaをアプリで読み捨て、画面の表示の処理を軽くする。",
+        "correct": false,
+        "explanation": "受け取ったイベントを読み捨てるのは、表示しないデータで画面の処理が重くなっているときの工夫です。本問の待ち時間は要約がサーバーから流れてくる間に生じており、アプリの側で捨てても、要約が流れ終わるまで本文は届きません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "思考の設定のdisplayは、思考の内容をどう返すかを決めます。\"summarized\"は思考の要約を返し、\"omitted\"はthinkingの欄を空にして暗号化された署名だけを返します。公式ドキュメントは、思考をユーザーに見せないアプリでは\"omitted\"にするよう勧めており、その主な利点として、ストリーミングで思考のトークンを流さないぶん回答の最初の文字が早く届くことを挙げています。どちらの値でも課金と多ターンでの受け渡しは変わりません。\n\n本問では、アプリが思考を表示も保存もしていないのに、写した例の\"summarized\"によって、回答の前に要約が流れ続けています。Claude Opus 5.5の既定は\"omitted\"なので、明示した\"summarized\"を外すか\"omitted\"にすれば、思考の量と品質を変えずに待ち時間だけを減らせます。\n\n表示しないデータを受け取るための設定が待ち時間を生んでいないかは、ドキュメントの例から写した設定ほど見直す価値があります。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/thinking",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題14",
+    "questionText": "仕訳の相談に答える機能で、約8万トークンの会計基準の抜粋をシステムプロンプトに入れ、その末尾にキャッシュのブレークポイントを置いています。社内のコストの集計表は、各リクエストのusage.input_tokensに入力の単価を掛けて入力の費用を出しています。ある日の典型的なリクエストのusageは次のとおりです。\n\n\n\n\n\"usage\": {\n  \"input_tokens\": 320,\n  \"cache_creation_input_tokens\": 0,\n  \"cache_read_input_tokens\": 80150,\n  \"output_tokens\": 610\n}\n\n\n\n\n集計表では入力の費用がほぼゼロと出ていますが、請求額はそれより大きくなっています。このusageの読み方として正しいものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "input_tokensが320で、システムプロンプトはリクエストに入っておらず、キャッシュの値は前のリクエストの分が表示されている。",
+        "correct": false,
+        "explanation": "input_tokensは送った入力の全体ではなく、最後のブレークポイントより後ろの分だけを表します。cache_read_input_tokensはそのリクエストでキャッシュから読んだ量で、前のリクエストの値が残っているわけではありません。"
+      },
+      {
+        "index": 1,
+        "text": "input_tokensはブレークポイントより後ろの分だけで、入力は3つの値の和になり、キャッシュの読み込みも課金されている。",
+        "correct": true,
+        "explanation": "正解。入力の合計はcache_read_input_tokens・cache_creation_input_tokens・input_tokensの和で、本問では約8万450トークンです。キャッシュから読んだ分は通常の入力より安い単価で課金されますが無料ではないため、input_tokensだけで集計すると入力の費用を大きく見落とします。"
+      },
+      {
+        "index": 2,
+        "text": "キャッシュから読んだ分は課金の対象にならず、請求額との差は出力トークンの単価の違いから生じている。",
+        "correct": false,
+        "explanation": "キャッシュの読み込みは通常の入力より安い単価で課金されますが、課金の対象から外れるわけではありません。差の原因は出力ではなく、集計表が約8万トークンのキャッシュの読み込みを入力の費用に入れていないことにあります。"
+      },
+      {
+        "index": 3,
+        "text": "cache_creation_input_tokensが0で、キャッシュは作られておらず、システムプロンプトは毎回通常の単価で課金されている。",
+        "correct": false,
+        "explanation": "cache_creation_input_tokensが0なのは、このリクエストで新しいキャッシュを書き込まなかったという意味です。cache_read_input_tokensが約8万あるので、すでにあるキャッシュを読めており、キャッシュは効いています。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "プロンプトキャッシュの効き方は、usageの3つの値で確かめます。cache_creation_input_tokensはキャッシュに書き込んだ量、cache_read_input_tokensはキャッシュから読んだ量、input_tokensはどちらにも当たらない量、つまり最後のキャッシュのブレークポイント（キャッシュする範囲の区切り）より後ろの分です。公式ドキュメントは、入力の合計がこの3つの和になると明記しています。\n\n本問のusageは、書き込みが0で読み込みが約8万なので、システムプロンプトのキャッシュは毎回読まれており、正しく効いています。一方、集計表はinput_tokensの320だけに単価を掛けているため、読み込みの単価で課金される約8万トークンが入力の費用から抜けています。請求額とのずれは、キャッシュの不具合ではなく、使用量の読み方の誤りから来ています。\n\n費用を計算する前に、input_tokensを入力の全体と読み違えていないかを確かめ、3つの値を合わせます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題16",
+    "questionText": "ある証券会社の開発チームは、決算の資料から投資家向けの長いレポートを作る機能をClaude Opus 5.5で動かしています。レポートは1件あたり数千トークンの長さで、生成が終わってからPDFにして配るため、利用者は途中の文章を見ません。\n\n利用者からは、レポートが届くまでの時間を短くしてほしいという要望があります。内容の質は今のClaude Opus 5.5と同じに保つ必要がありますが、料金が上がることは許容されています。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "生成するモデルをClaude Haiku 5.5に替え、1トークンずつの生成を速くする。",
+        "correct": false,
+        "explanation": "軽いティアへの切り替えは、品質の基準を満たせる処理で速さと費用を優先したいときの選択です。本問では内容の質を今のClaude Opus 5.5と同じに保つ必要があり、ティアを変えると品質が変わるおそれがあるため、条件に合いません。"
+      },
+      {
+        "index": 1,
+        "text": "レポートの生成をMessage Batches APIで送り、まとめて処理させる。",
+        "correct": false,
+        "explanation": "Message Batches APIは、急がない大量の処理を割引の料金で非同期に処理する方式です。結果が返るまでの時間はリアルタイムの呼び出しより長くなりうるため、届くまでの時間を短くしたいという要望とは逆の方向です。"
+      },
+      {
+        "index": 2,
+        "text": "同じモデルのまま、speed: \"fast\"の高速モードで出力の速度を上げる。",
+        "correct": true,
+        "explanation": "正解。高速モードは同じモデルを速い推論の構成で動かし、出力の速度を最大で約2.5倍に上げます。知能や機能は変わらないため品質を保ったまま、長い出力の生成にかかる時間を短くでき、割増しの料金は本問で許容されています。"
+      },
+      {
+        "index": 3,
+        "text": "ストリーミングにして、生成された部分から順に受け取るようにする。",
+        "correct": false,
+        "explanation": "ストリーミングは、生成の途中から文章を見せて体感の待ち時間を減らしたい画面に向いています。本問では生成が終わってからPDFにするため、途中から受け取っても、レポートの全体ができあがるまでの時間は変わりません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "高速モードは、対応するモデルでspeed: \"fast\"を指定すると、同じモデルをより速い推論の構成で動かす機能です。出力の速度（1秒あたりの出力トークン数）を最大で約2.5倍に上げ、知能や機能は変わりません。料金は通常より高い割増しです。速くなるのは主に出力の速度で、最初のトークンが届くまでの時間ではないため、長い出力ほど効果が大きくなります。\n\n本問では、数千トークンのレポートを生成し終えてから配るため、全体の生成にかかる時間がそのまま待ち時間になります。品質は今のClaude Opus 5.5と同じに保ち、料金の上昇は許容されているという2つの条件から、モデルを変えずに出力の速度だけを上げる高速モードが要件に合います。\n\n「速くしたい」という要件が最初の応答の早さなのか全体の生成時間なのか、また品質やティアを変えてよいのかを読み分けると、選ぶ手段がはっきりします。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/fast-mode",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題20",
+    "questionText": "ある病院の開発チームは、診療記録から退院時の要約を作る機能を動かしています。医師は退院の手続きの場で要約を待つため、結果はその場で必要です。1か月の使用量を集計すると次のとおりでした。\n\n1件あたりの入力は約3,000トークン、出力は約6,000トークン\n\n費用の約85%が出力トークン\n\n出力では、診療の経過をほぼ書き写した長い部分が毎回先に続き、その後に医師が実際に使う5項目の要約がある\n\n\n\n\n要約の内容を変えずに、最も大きくコストを削減できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "経過の書き写しは出さず、5項目の要約だけを決めた形式で出力するようプロンプトで指定する。",
+        "correct": true,
+        "explanation": "正解。費用の約85%が出力トークンで、その多くは医師が使わない書き写しです。出力の形式を5項目の要約に絞れば、使われる内容を変えずに出力の量を大きく減らせ、単価の高い出力トークンの削減がそのまま費用の削減になります。"
+      },
+      {
+        "index": 1,
+        "text": "max_tokensを2,000に下げ、出力が長くなる前に止める。",
+        "correct": false,
+        "explanation": "max_tokensは出力が際限なく長くなるのを防ぐ上限です。本問の出力は書き写しが先、要約が後の順なので、2,000で止めると必要な要約の部分が切れてしまい、停止理由もmax_tokensになって要約が使えなくなります。"
+      },
+      {
+        "index": 2,
+        "text": "要約の処理をMessage Batches APIで送り、すべてのトークンの料金を割り引く。",
+        "correct": false,
+        "explanation": "Message Batches APIは、結果を急がない大量の処理を割引の料金で処理する方式です。本問では医師が退院の手続きの場で要約を待っており、非同期で後から返る方式はその場で結果が必要という条件に合いません。"
+      },
+      {
+        "index": 3,
+        "text": "毎回同じシステムプロンプトにキャッシュのブレークポイントを置き、入力の読み込みを安くする。",
+        "correct": false,
+        "explanation": "プロンプトキャッシュは、毎回同じ長い前置きが入力の大半を占めるときにコストを大きく下げます。本問では入力が費用の約15%にとどまり、さらに入力の大半は毎回違う診療記録なので、削減できる額は小さくなります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "コストの診断では、使用量のデータから費用の大半を占める要因を見つけ、その要因に効く手段を選びます。出力トークンの単価は入力トークンより高いため、出力が長い処理では出力の量が主なコストの要因になりやすくなります。入力に効く手段（プロンプトキャッシュなど）は、入力が費用の大半を占めるときに選びます。\n\n本問では費用の約85%が出力トークンで、その出力の多くは、医師が使わない経過の書き写しです。そのため、何を出力するかを決めて使われない部分を出させないことが最も大きな削減になります。出力の上限で止める方法は、書き写しが要約より先に出る順番のため、肝心の要約を切ってしまいます。結果はその場で必要という条件は、非同期の割引の方式を外す条件です。\n\n使用量の内訳を入力と出力に分けて見たら、出力のうち実際に使われている部分がどれだけかも確かめると、削れる量が見えてきます。\n\n参考: https://platform.claude.com/docs/en/about-claude/pricing",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題31",
+    "questionText": "店舗の発注量の相談に答えるClaude Opus 5.5の機能で、思考の要約を画面に出すため、displayを\"summarized\"にしています。費用の見積もりでは、応答に含まれる思考の要約と回答の本文のトークン数を数え、それを出力トークンの量としていました。\n\n請求を確かめると、出力トークンは見積もりの約3倍でした。ある応答のusageを見るとoutput_tokensは4,800ですが、応答に含まれる思考の要約と本文を数えると、合わせて1,600トークンほどしかありません。\n\n\n\n\nこの差の説明として正しいものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "表示されるのは要約で、課金は生成された思考の全体のトークンに対して行われるため、表示より多くなる。",
+        "correct": true,
+        "explanation": "正解。display: \"summarized\"で返るのは思考の要約で、思考の過程そのものではありません。課金は元のリクエストで生成された思考の全体のトークンに対して行われるため、課金される出力トークンの数は応答に見えるトークンの数と一致しません。"
+      },
+      {
+        "index": 1,
+        "text": "思考の要約を作る別のモデルの出力も、応答の出力トークンに上乗せして課金されるため、表示との差が出る。",
+        "correct": false,
+        "explanation": "思考の要約は、リクエストで指定したモデルとは別のモデルが作ります。ただし課金されるのは元のリクエストで生成された思考の全体のトークンで、要約のトークンではありません。要約を作る処理の分が上乗せされるという説明は、ドキュメントの記述と合いません。"
+      },
+      {
+        "index": 2,
+        "text": "ストリーミングで受け取ると、途中で送られるイベントの分も出力トークンに数えられるため、差が出る。",
+        "correct": false,
+        "explanation": "ストリーミングのイベントは、生成した内容を区切って届けるための入れ物で、イベントの数や形が出力トークンとして課金されることはありません。ストリーミングかどうかでoutput_tokensは変わらず、本問の差の説明になりません。"
+      },
+      {
+        "index": 3,
+        "text": "思考のブロックは次のターンにも送り返されるため、その分が同じ応答の出力トークンに重ねて数えられる。",
+        "correct": false,
+        "explanation": "思考のブロックを次のターンに送り返すのは、多ターンの会話やツール使用で推論を引き継ぐためです。送り返した内容は次のリクエストの入力として扱われ、その応答のoutput_tokensに重ねて数えられることはありません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "思考のトークンは出力トークンとして課金され、思考の内容が返されない場合も同じです。display: \"summarized\"で受け取る思考は、思考の過程の要約で、生の思考ではありません。公式ドキュメントは、課金されるのは元のリクエストで生成された思考の全体のトークンで、要約のトークンではないこと、そのため課金される出力トークンの数は応答に見えるトークンの数と一致しないことを明記しています。\n\n本問の見積もりは、応答に見える要約と本文を数えて出力の量としていました。output_tokensの4,800と、見えている約1,600との差は、要約に縮められる前の思考の量にあたります。表示の設定を変えても課金は変わらないため、見積もりは画面のテキストではなくusageの値で行う必要があります。\n\n思考を有効にした機能の費用は、見えている文字数ではなくusage.output_tokensの実測から見積もります。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/thinking",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題41",
+    "questionText": "開発者が、施工記録から日報を作るアプリをClaude Opus 4.6で動かしています。コードベースの約40か所のリクエストで、処理ごとに値を変えながら次の思考の指定を使っています。\n\n\n\n\nthinking={\"type\": \"enabled\", \"budget_tokens\": 8000}\n\n\n\n\nこの指定はOpus 4.6では非推奨で、半年後に移す予定のClaude Opus 5.5では受け付けられません。置き換え先のadaptive thinkingとeffortは、budget_tokensとは意味が少し違うと案内されています。\n\n\n\n\nこの移行の進め方として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "budget_tokensの値をeffortの段階に換算する共通の関数を作り、40か所の呼び出しはその関数を通す。",
+        "correct": false,
+        "explanation": "共通の関数にまとめれば、呼び出し箇所を書き換える手間は減ります。しかしeffortは厳密なトークンの予算ではなく振る舞いの目安なので、予算の値を機械的に段階へ換算しても、処理ごとに今と同じ深さで考える保証はありません。出力が変わっていないかを確かめる手順も抜けています。"
+      },
+      {
+        "index": 1,
+        "text": "Opus 5.5へ移す日に40か所をまとめてeffortに置き換えてモデルIDと一緒に切り替え、評価セットで新旧を比べる。",
+        "correct": false,
+        "explanation": "まとめて切り替えると、作業は1回で済みます。しかし思考の指定とモデルの2つの変化が同時に入るため、評価で出力が変わっても、どちらが原因かを切り分けられません。Opus 4.6はadaptive thinkingとeffortに対応しているので、指定の置き換えは先に済ませられます。"
+      },
+      {
+        "index": 2,
+        "text": "Opus 5.5への移行をやめ、budget_tokensを使い続けられるOpus 4.6のモデルIDに固定する。",
+        "correct": false,
+        "explanation": "モデルIDを固定すると、本番の動作が勝手に変わらないようにできます。しかしbudget_tokensはOpus 4.6でも非推奨で、Claude 5以降のモデルでは受け付けられません。どのモデルもいずれ非推奨と退役の時期を迎えるため、置き換えの作業を先に延ばすだけになります。"
+      },
+      {
+        "index": 3,
+        "text": "回帰評価を用意し、Opus 4.6のまま数回に分けてadaptive thinkingとeffortに置き換えていく。",
+        "correct": true,
+        "explanation": "正解。Opus 4.6はadaptive thinkingとeffortに対応しているので、モデルを変える前に指定だけを置き換えられます。effortはbudget_tokensと意味が少し違うため、回帰評価で出力の変化を確かめながら少しずつ移せば、変化の原因を置き換えた箇所に絞れます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "非推奨になったパラメータを置き換えるときは、置き換え先の意味が同じかを確かめ、違うなら出力の変化を評価で確かめながら移します。公式ドキュメントでは、Claude Opus 4.6とSonnet 4.6でthinkingのenabledとbudget_tokensによる指定は非推奨とされ、Claude Opus 5.5を含むClaude 5以降のモデルでは400エラーになります。代わりに使うadaptive thinkingでは、思考の深さをeffortで決めます。effortは厳密なトークンの予算ではなく振る舞いの目安で、低い段階でも難しい問題ではある程度考えます。\n\n本問では、置き換え先の意味が少し違い、呼び出し箇所が約40か所あり、モデルの切り替えまで半年あります。Opus 4.6はadaptive thinkingとeffortに対応しているので、モデルを変える前に指定だけを、回帰評価で確かめながら何回かに分けて置き換えられます。こうすると、出力が変わったときに原因を置き換えた箇所に絞れ、モデルを切り替えるときに直す設定も残りません。\n\n移行の計画では、同時に入る変化を減らし、1つずつ評価で確かめられる順に並べましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/thinking",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題51",
+    "questionText": "あなたは、プレイヤーからの不具合報告を読み、再現手順・発生条件・影響の範囲を1回の呼び出しでまとめて出力させる機能を作っています。100件の評価セットで、Claude Haiku 5.5・Claude Sonnet 5.5・Claude Opus 5.5を比べました。どのモデルもエフォートレベルをhighにして評価しています。\n\n合格の基準は正解率90%\n\n結果はHaiku 5.5が78%、Sonnet 5.5が84%、Opus 5.5が87%\n\n不合格の多くは、再現手順を取り違えたうえで、影響の範囲もその誤りに合わせて書いている\n\n今のプロンプトは「報告を分析してまとめてください」の一文だけ\n\n予算の都合で、Claude Opus 5.5より上のティアは使えません。\n\n\n\n\n次にとる対応として適切なものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "不合格になった事例を評価セットから外し、残りの事例で合格の基準を満たすか確かめる。",
+        "correct": false,
+        "explanation": "評価セットから不合格の事例を外すと、数字は上がっても実際の品質は変わりません。外した事例は本番で同じように失敗するため、評価が品質を測るという役割を失います。"
+      },
+      {
+        "index": 1,
+        "text": "各項目に何を書くかと判断の基準をプロンプトに書き加え、同じ評価セットで評価し直す。",
+        "correct": true,
+        "explanation": "正解。今のプロンプトは一文だけで、各項目に何を書けば正解なのかが伝わっていません。項目ごとの書き方と基準を示すのはティアを変えずに試せる改善で、同じ評価セットで比べれば効果を数字で確かめられます。"
+      },
+      {
+        "index": 2,
+        "text": "再現手順・発生条件・影響の範囲を別々の呼び出しに分け、同じ評価セットで正解率を比べる。",
+        "correct": true,
+        "explanation": "正解。不合格の多くは、最初の再現手順の誤りが後の項目に引き継がれる形です。作業を順に呼び出しに分けると、各呼び出しが易しい作業になり、途中の結果を確かめてから次に進められるため、ティアを変えずに正解率が上がるかを評価で確かめられます。"
+      },
+      {
+        "index": 3,
+        "text": "予算を超えてもClaude Fable 5.2を使い、同じ評価セットで基準を満たすか確かめる。",
+        "correct": false,
+        "explanation": "上位のティアへの切り替えは、プロンプトや作業の分け方を直しても基準に届かず、予算が許すときに検討する手段です。本問では予算の都合で使えないと決まっており、まだ試していないプロンプトと作業の分け方の改善を飛ばすことにもなります。"
+      },
+      {
+        "index": 4,
+        "text": "最も正解率の高いClaude Opus 5.5を採用し、基準に届かない分は本番の運用で様子を見る。",
+        "correct": false,
+        "explanation": "候補の中で最も良いティアを選ぶのは、どれかが基準を満たしているときの判断です。本問ではどのティアも90%に届いておらず、そのまま採用すれば基準を満たさない機能を出すことになり、評価を作った意味がなくなります。"
+      }
+    ],
+    "correctIndexes": [
+      1,
+      2
+    ],
+    "overallExplanation": "モデルのティアの選択は、評価セットで候補を比べて決めます。ただし、どのティアも基準に届かないときにティアだけを動かしても、選べる範囲は予算で限られます。その前に、プロンプトの書き方と作業の分け方を見直して評価し直すのが順序です。Anthropicのエージェント設計の記事は、作業を決まった順の呼び出しに分けるprompt chainingを、各呼び出しを易しい作業にして、遅延と引き換えに正確さを上げる方法として紹介しています。\n\n本問では、不合格の多くが「最初の再現手順の誤りが後の項目に引き継がれる」形で、プロンプトは一文だけです。この2つの条件から、工程を分けて途中で誤りを止めることと、各項目の書き方を指示で伝えることに、まだ改善の余地があると分かります。Opus 5.5より上は使えないという予算の条件も、ティア以外の手段を先に試す理由になります。\n\nティアの比較の結果が基準に届かないときは、「ティアを変える」以外に、プロンプトと作業の分け方という変えられる要素が残っていないかを先に数えます。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題67",
+    "questionText": "あなたは、契約書のレビューを手伝うチャットをClaude Opus 5.5で動かしています。1つの会話は平均40ターンほど続き、長いシステムプロンプトと契約書の本文の後ろにキャッシュのブレークポイントを置いています。リクエストのoutput_config.effortはhighです。\n\n費用を下げるため、「次の条項に進んで」のような簡単なターンだけ、次のリクエストのトップレベルのeffortをlowに替える処理を加えました。1週間後の使用量は次のとおりでした。\n\n出力トークンは約2割減った\n\neffortを替えたターンとその次のターンで、cache_read_input_tokensがほぼ0になり、cache_creation_input_tokensが増えた\n\n会話1件あたりの費用は、変更の前より約1割増えた\n\n\n\n\n簡単なターンでeffortを下げることは続けたまま、最も大きくコストを削減できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "トップレベルのeffortは変えず、systemのメッセージのoutput_configで下げる。",
+        "correct": true,
+        "explanation": "正解。Claude Opus 5.5では、messagesの中にroleがsystemのメッセージを置き、そのoutput_config.effortで以後のターンの水準を変えられます（ベータのヘッダーが必要）。トップレベルの値を変えないので、それより前の内容はキャッシュと一致したまま、簡単なターンの出力だけを減らせます。"
+      },
+      {
+        "index": 1,
+        "text": "最後のメッセージにもキャッシュのブレークポイントを置き、会話の履歴まで読み込みを安くする。",
+        "correct": false,
+        "explanation": "ブレークポイントを後ろへ足すのは、長い会話の履歴まで再利用したいときの手段です。本問では、トップレベルのeffortを替えたこと自体がプロンプトの先頭からの一致を崩しており、区切りを足しても、替えたターンの読み込みは外れたままです。"
+      },
+      {
+        "index": 2,
+        "text": "簡単なターンは会話の履歴を付けずに、lowの新しいリクエストとして送る。",
+        "correct": false,
+        "explanation": "履歴を付けない別のリクエストにすると、入力は短くなります。しかし「次の条項に進んで」のようなターンは前のやり取りが無いと答えられず、トップレベルをlowにしたリクエストなので、システムプロンプトと契約書の本文の読み込みもキャッシュから外れます。"
+      },
+      {
+        "index": 3,
+        "text": "トップレベルのeffortは変えず、systemのメッセージで「簡単なターンは短く考えて」と指示する。",
+        "correct": false,
+        "explanation": "途中のsystemのメッセージに文で指示を書いても、トップレベルの値は変わらないのでキャッシュの一致は保たれます。しかしエフォートレベルを決めるのはoutput_config.effortの値で、highのままでは、文の指示だけで思考を含む出力の量を確実に下げることはできません。問いの条件である、簡単なターンでeffortを下げることにもなっていません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "エフォートレベルは、思考を含む出力のトークンの量を調整する設定で、簡単な作業では下げると費用を抑えられます。ただし公式ドキュメントは、トップレベルのoutput_config.effortは組み立てられるプロンプトに影響するため、リクエストの間で値を変えると、それまでのターンのキャッシュの全部または一部が無効になりうるとしています。キャッシュに頼る長い会話では、トップレベルの値を会話の中で変えず、対応するモデルではメッセージごとのエフォートを使うよう勧めています。\n\nメッセージごとのエフォートでは、messagesにcontentが空のsystemのメッセージを加え、そのoutput_config.effortに新しい水準を書き、ベータのヘッダー（mid-conversation-output-config-2026-07-01）を付けて送ります。それより前の内容は変わらないので、キャッシュの先頭からの一致が保たれます。新しい水準は、後のメッセージで変えるまで続くため、難しいターンに戻すときも同じ形でhighに戻します。\n\n本問では、出力は減ったのに、effortを替えたターンとその次のターンでキャッシュの読み込みがほぼ0になり、会話全体の費用は増えていました。簡単なターンで下げること自体は合っていて、下げ方がキャッシュの一致を崩していたことが決め手です。直すときも、短く考えるよう文で頼むのではなく、effortの値そのものをsystemのメッセージのoutput_configで変えます。\n\n費用の対策を入れた後に入力の内訳が変わったら、その対策がキャッシュの一致を崩していないかを確かめます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/effort-per-message",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題12",
+    "questionText": "あなたは、販売店から届く不具合の報告を12のカテゴリーに分類する仕組みを作っています。要件は、正解率95%以上、月に約20万件を処理しても費用を抑えられることです。\n\n報告を5件ずつClaude Haiku 5.5・Claude Sonnet 5.5・Claude Opus 5.5に手作業で入力したところ、どれも正しく分類できているように見えました。そこで「3つの中で最も賢いモデルなら安心」という理由で、Claude Opus 5.5を採用しようとしています。\n\n\n\n\nティアを決める前に行うこととして、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "3つの中で最も性能の高いClaude Opus 5.5を採用し、費用は運用しながら見直す。",
+        "correct": false,
+        "explanation": "最も能力の高いモデルから始める方法は、精度が費用より重要な複雑なタスクで勧められる進め方です。しかし本問は月20万件の分類で費用の要件があり、軽いティアで正解率を満たせるかを確かめないまま最上位を選ぶと、不要な費用を払い続けるおそれがあります。"
+      },
+      {
+        "index": 1,
+        "text": "手作業で試す報告を、分類が難しそうなものに選び直して見比べる。",
+        "correct": false,
+        "explanation": "紛らわしい報告を選んで試すこと自体は前進ですが、数件の手作業では95%と90%のような差を見分けられず、印象で選ぶ判断も再現できません。12のカテゴリーの分布や紛らわしい事例を含む評価セットで、正解率という同じ基準で測る必要があります。"
+      },
+      {
+        "index": 2,
+        "text": "正解率と費用を、同じ評価セットで3つのティアについて測り、要件と比べる。",
+        "correct": true,
+        "explanation": "正解。公式のモデルの選び方の解説は、自分の用途に合わせた評価セットを作ることを最も重要な段階とし、実際のプロンプトとデータで複数のモデルを比べるよう勧めています。分布を代表する事例で正解率と費用を測れば、要件の95%を満たす中で最も安いティアを根拠をもって選べます。"
+      },
+      {
+        "index": 3,
+        "text": "最も安いClaude Haiku 5.5を採用し、誤分類の報告が増えたらティアを上げる。",
+        "correct": false,
+        "explanation": "速く安いモデルから始める方法は、大量で単純なタスクではよい出発点です。しかし本番で誤分類の報告が増えるのを待って判断すると、要件の正解率を満たさない状態で運用することになります。採用の前に評価で基準を満たすかを確かめるべきです。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "モデルのティアは、品質・レイテンシ・費用の要件に照らして選び、その根拠を示せる必要があります。公式のモデルの選び方の解説は、モデルを決めたり変えたりするときは、用途に合わせたベンチマークのテスト（評価セット）を作ることが最も重要だとし、実際のプロンプトとデータで、回答の正確さ・品質・境界の事例の扱いを複数のモデルで比べ、性能と費用のトレードオフを見るよう勧めています。\n\n本問では、5件ずつの手作業の試しで「どれも正しく見えた」ことしか分かっていません。要件は正解率95%以上と費用の抑制なので、正解率と費用を同じ評価セットで3つのティアについて測って要件と比べ、95%を満たす中で最も安いティアを選ぶのが筋です。\n\nティアを選んだ根拠は、要件の基準に照らした数字で示せる形にしておきます。\n\n参考: https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題15",
+    "questionText": "あなたは、栽培の相談に答えるアシスタントを運用しています。リクエストの構成は次のとおりで、システムプロンプトの末尾にキャッシュのブレークポイントを1つ置いています。\n\nツールの定義には3つのカスタムツールがある。そのうちget_field_recordの説明には、利用者ごとに「〇〇農園（ID F-1043）の作業記録を取得する」のように農園の名前とIDを差し込んでいる\n\n利用者が「根拠も示して」と書いたときだけ、メッセージに入れる栽培マニュアルの抜粋のdocumentのブロックで、引用（citations）を有効にする\n\nシステムプロンプトは約4万トークンの栽培マニュアル（内容は月に1回だけ更新する）\n\nメッセージは利用者の質問。写真付きの相談では画像のブロックも入る\n\nリクエストは利用者全体で20秒に1回ほど届きます。使用量のデータでは、ほぼすべてのリクエストでcache_creation_input_tokensが約4万、cache_read_input_tokensがほぼ0です。\n\n\n\n\nキャッシュの読み込みを増やしてコストを下げる変更はどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "get_field_recordの説明を全員で同じにし、IDは引数で渡す。",
+        "correct": true,
+        "explanation": "正解。キャッシュはtools、system、messagesの順の前置きの完全一致で照合され、ツールの定義を変えるとキャッシュ全体が無効になります。ツールの説明に利用者ごとの値を差し込むと、前置きの先頭が利用者ごとに変わります。説明を全員で同じにして、農園のIDは引数で受け取れば、前置きを共有できます。"
+      },
+      {
+        "index": 1,
+        "text": "システムプロンプトの栽培マニュアルを要約して短くし、書き込みの量を減らす。",
+        "correct": false,
+        "explanation": "マニュアルを短くすれば、毎回の書き込みの料金は下がります。しかし前置きが毎回変わる原因は残るので、読み込みは0のままです。要約で失われた内容の分、回答の質が下がるおそれもあります。"
+      },
+      {
+        "index": 2,
+        "text": "ツール定義の末尾にもキャッシュのブレークポイントを置き、区切りを2つにする。",
+        "correct": false,
+        "explanation": "区切りを変更の頻度ごとに分けるのは、前半が共通で後半だけが変わる構成で有効な方法です。しかし本問では、ツールの説明そのものが利用者ごとに変わるので、ツール定義の末尾に区切りを置いても、その位置までの前置きが利用者ごとに違い、読み込みにはなりません。"
+      },
+      {
+        "index": 3,
+        "text": "引用（citations）の設定は、質問にかかわらず毎回同じにして送る。",
+        "correct": true,
+        "explanation": "正解。引用の有効と無効を切り替えると、APIの側でシステムプロンプトが書き換わるため、システムプロンプトとメッセージのキャッシュが無効になります。毎回同じ設定で送れば、この理由でブレークポイントまでの前置きが変わることがなくなります。根拠を示すかどうかは、返った引用を画面に出すかでアプリが分けられます。"
+      },
+      {
+        "index": 4,
+        "text": "写真付きの相談では、画像を別のリクエストで先に説明させてから質問を送る。",
+        "correct": false,
+        "explanation": "画像の有無はメッセージの部分のキャッシュに影響しますが、本問のブレークポイントはシステムプロンプトの末尾にあり、画像はその後ろのメッセージに入っています。ブレークポイントまでの前置きは画像の有無で変わらないので、リクエストを分けても読み込みは増えず、呼び出しの回数だけが増えます。"
+      }
+    ],
+    "correctIndexes": [
+      0,
+      3
+    ],
+    "overallExplanation": "プロンプトキャッシュは、キャッシュのブレークポイント（キャッシュする範囲の区切り）までの前置きが、前のリクエストで書き込まれたものと完全に一致したときだけ読み込みになります。前置きはtools、system、messagesの順に並ぶので、区切りより前にある内容が1文字でも変わると、毎回新しい書き込みになります。\n\n本問で区切りより前にあるのは、ツールの定義とシステムプロンプトです。get_field_recordの説明に利用者ごとの農園の名前とIDを差し込んでいるので、ツールの定義が利用者ごとに変わり、キャッシュ全体が無効になります。さらに、質問の書き方によって引用を有効にしたり無効にしたりしているので、APIの側でシステムプロンプトが書き換わり、同じ利用者でもシステムプロンプトのキャッシュが外れます。どちらも、毎回同じ内容を送るように変えれば、約4万トークンの前置きを読み込みにできます。\n\n区切りより前に「リクエストごとに変わるもの」が無いかは、ツールの説明や機能の設定の切り替えまで含めて確かめます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題34",
+    "questionText": "あなたは、製造ラインを監視するアシスタントを運用しています。アプリは3分ごとに、その間に届いた設備のアラームを1件ずつ別のtextのブロックにして会話に足し、Claudeに状況の要約を求めます。1回で足すアラームは30件ほどです。\n\nキャッシュのブレークポイントは、システムプロンプトの末尾と、毎回のリクエストの最後のブロックの2か所に置いています。使用量のデータを見ると、システムプロンプトの部分は毎回読み込みになっていますが、会話の部分は毎回すべてが書き込みになっており、会話が約15万トークンに伸びた今はコストの大半を占めています。\n\n\n\n\n最も大きくコストを削減できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "キャッシュの有効期間を1時間にして、会話の部分を長く残す。",
+        "correct": false,
+        "explanation": "1時間のキャッシュは、リクエストの間隔が5分を超えてエントリーが切れる場面で使います。本問の間隔は3分で、エントリーは切れていません。会話の部分が読み込みにならないのは、後方探索の範囲の外に前回の書き込みがあるためで、保持の時間とは関係がありません。"
+      },
+      {
+        "index": 1,
+        "text": "会話の部分のブレークポイントを、会話の最初のメッセージに移す。",
+        "correct": false,
+        "explanation": "区切りを会話の最初に移すと、その位置までは毎回一致して読み込みになりますが、キャッシュされるのは最初のメッセージまでです。その後ろに積み重なった約15万トークンの会話は区切りの外になり、毎回通常の入力として課金されます。"
+      },
+      {
+        "index": 2,
+        "text": "古いアラームのブロックを会話から削除し、会話を短く保つ。",
+        "correct": false,
+        "explanation": "古い内容を削れば入力の量は減りますが、前置きの途中を書き換えることになるので、削った位置より後ろのキャッシュはすべて一致しなくなります。毎回の書き込みは続き、要約に必要な経緯も失われます。"
+      },
+      {
+        "index": 3,
+        "text": "前回のリクエストで最後だったブロックにもcache_controlを付ける。",
+        "correct": true,
+        "explanation": "正解。読み込みは、区切りの位置から最大20ブロックまでさかのぼって前回の書き込みを探します。1回で30件ほどのブロックが増えると、最後のブロックからでは前回の書き込みに届きません。前回の最後のブロックにも区切りを置けば、その位置で前回の書き込みと一致し、会話のほとんどが読み込みになります。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "プロンプトキャッシュの書き込みは区切りの位置でだけ行われ、読み込みは区切りの位置から1ブロックずつさかのぼって、前のリクエストが書き込んだエントリーを探します。公式のドキュメントでは、この後方探索は区切りの位置を含めて最大20ブロックまでで、会話が伸びて前回の書き込みから20ブロック以上離れると見つからないとされ、その手前に2つ目の区切りを置くよう勧めています。\n\n本問では、1回の呼び出しの間にアラームのtextブロックが30件ほど増えます。最後のブロックの区切りから20ブロックさかのぼっても前回の最後のブロックに届かず、会話の部分は毎回すべてが書き込みになっています。前回のリクエストで最後だったブロックにも区切りを付ければ、そこから前回の書き込みが見つかり、会話のほとんどが安い読み込みになります。区切りは最大4つまで置けるので、システムプロンプトの区切りと合わせて3つで足ります。\n\n「1回で30件ほど足す」「会話の部分だけが毎回書き込み」という2つの条件が、20ブロックの探索の範囲に原因があることを示しています。本番では、1回のターンで増えるブロックの数を数えると、原因が見えてきます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題40",
+    "questionText": "基地局の配線図をスキャンした画像から、ポート番号のラベルを読み取る処理があります。画像は2,000×1,500pxで、ラベルの文字はとても小さく書かれています。処理する枚数が多いため、費用はできるだけ抑える必要があります。\n\n今はClaude Haiku 4.5を使っており、読み取りの誤りが約30%あります。調べると、送った画像はモデルの側で1,269×952pxに縮小されてから処理されており、小さな文字がつぶれていました。\n\n\n\n\nこの要件に最も適したモデルの選択はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "スキャンの解像度を上げ、長辺4,000pxの画像にして送る。",
+        "correct": false,
+        "explanation": "元の画像の解像度を上げる方法は、スキャンそのものが粗いときには役立ちます。しかしモデルが処理できる大きさには上限があり、それを超える画像は縮小されてから処理されます。Claude Haiku 4.5では、より大きく送っても標準の上限まで縮小され、読める細かさは変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "拡張思考を有効にして、ラベルを読む前に考えさせる。",
+        "correct": false,
+        "explanation": "拡張思考は、複雑な推論を段階的に進めたいときに考える量を増やす機能です。本問の誤りは、画像が縮小されて文字の形そのものが失われていることで、考える量を増やしても、つぶれた文字の情報は戻りません。"
+      },
+      {
+        "index": 2,
+        "text": "上位のティアのClaude Opus 4.6に切り替える。",
+        "correct": false,
+        "explanation": "上位のティアに替える方法は、推論の難しさが原因で精度が足りないときに有効です。しかしClaude Opus 4.6は画像の扱いが標準の解像度のモデルで、2,000×1,500pxの画像はClaude Haiku 4.5と同じように縮小されます。単価が上がるうえ、文字がつぶれる原因は残ります。"
+      },
+      {
+        "index": 3,
+        "text": "高解像度の画像に対応したClaude Haiku 5.5に切り替える。",
+        "correct": true,
+        "explanation": "正解。Claude 4.7以降のモデルは高解像度の画像に対応し、長辺2,576pxまでを処理できます。2,000×1,500pxの画像は縮小されずに読まれるので、小さな文字がつぶれません。同じHaikuの系統なので、大量に処理しても費用を抑えられます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "画像を読む機能（ビジョン）は今のモデルのすべてが持っていますが、処理できる画像の大きさはモデルによって違います。公式のドキュメントでは、Claude 4.7以降のモデルは高解像度のティアで長辺2,576pxまで、それ以外のモデルは標準のティアで長辺1,568pxまでとされ、上限を超える画像は縮小されてから処理されます。2,000×1,500pxの画像は、標準のティアでは1,269×952pxに縮小され、高解像度のティアでは縮小されません。\n\n本問では、縮小で小さな文字がつぶれていることが誤りの原因です。上位のティアでも標準の解像度のモデル（Claude Opus 4.6など）では同じように縮小されるので、選ぶ基準は「上位かどうか」ではなく「必要な細かさで画像を読めるか」です。費用の要件も合わせると、高解像度に対応したClaude Haiku 5.5が適しています。なお、高解像度で処理すると画像のトークン数は増えるので、細かさが要らない画像は送る前に縮小します。\n\n本番では、タスクに必要な機能の差（解像度・コンテキストウィンドウ・出力の上限など）でモデルの候補を絞ってから、ティアを比べると判断がぶれません。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/vision",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題41",
+    "questionText": "ある助成財団の開発チームは、申請書を読み、助成の要件に合うかを判定するアシスタントを作っています。モデルはClaude Haiku 4.5で、思考は有効にしていません。出力の形は、1行目に「判定: 採択候補」か「判定: 不採択」、2行目以降に要件ごとの理由を書く指示にしています。アプリは1行目だけを判定として登録します。\n\n評価では、理由の内容と1行目の判定が食い違う出力が12%ありました。たとえば理由では「事業計画の要件を満たさない」と書きながら、判定は「採択候補」になっています。モデルと思考の設定は変えずに直したいと考えています。\n\n\n\n\nこの食い違いを最も確実に減らせる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "助成の要件の一覧を、申請書の本文より前に移す。",
+        "correct": false,
+        "explanation": "長い資料の位置を変える工夫は、資料と指示の並びで読み取りの精度が変わる場面で使います。しかし本問の要件の一覧は短く、モデルは要件を読めています。食い違いの原因は、判定を理由より先に生成させている出力の順番なので、要件の位置を変えても直りません。"
+      },
+      {
+        "index": 1,
+        "text": "出力の順番を、先に要件ごとの検討を書き、最後の行に判定を書く形に変える。",
+        "correct": true,
+        "explanation": "正解。モデルは出力をトークンの順に生成し、後のトークンは前に生成したトークンを踏まえて決まります。判定を最後に書かせれば、判定は先に書いた要件ごとの検討を踏まえて生成されます。アプリは最後の行を判定として読むように直します。"
+      },
+      {
+        "index": 2,
+        "text": "理由の欄を出力の形から外し、判定の1行だけを出力させる。",
+        "correct": false,
+        "explanation": "理由を出力させない方法は、出力のトークンを減らしたいときの手段です。しかし判定の根拠になる検討そのものが消えるので、判定の質は上がらず、食い違いが目に見えなくなるだけです。不具合を隠す変更で、原因には効きません。"
+      },
+      {
+        "index": 3,
+        "text": "判定と理由を別々のリクエストで出力させ、判定のリクエストを先に送る。",
+        "correct": false,
+        "explanation": "判定と理由を分けて出力させると、それぞれの出力の形は単純になります。しかし判定のリクエストでは要件ごとの検討を書かせないため、判定が検討を踏まえずに生成されるという原因がそのまま残ります。呼び出しの回数も増えます。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "言語モデルは、出力を1トークンずつ順に生成します。次のトークンは、入力とそれまでに生成したトークンをもとに決まります。そのため、判定を先に書かせると、判定は後に続く理由を踏まえずに生成され、理由はすでに書いた判定と食い違うことがあります。\n\n思考を使わないモデルで推論の質を上げたいときは、答えの前に検討を書かせ、最後に答えを書かせるのが基本です。公式のプロンプトのガイドも、思考が無効のときは、答える前に問題を順に考えさせ、最後の答えを取り出しやすい形で書かせる方法を挙げています。なお、Claude Opus 5.5のように思考が常に有効な新しいモデルでは、推論を本文に書かせるのではなく思考に任せることが勧められています。\n\n本問は「モデルと思考の設定を変えない」という条件があるので、出力の順番を入れ替えることが原因に直接効きます。本番では、答えと理由が食い違うときは、どちらが先に生成されているかを確かめます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題44",
+    "questionText": "あなたは、設備の点検報告書を作るアプリをClaude Sonnet 5で運用しており、Claude Sonnet 5.5への切り替えを検討しています。システムプロンプトは「役割」「規則」「出力の形式」の3つの節に分かれ、出力の形式の節で4つの見出しを決めています。下流のコードは、この見出しで報告書を区切って画面に表示します。\n\n本番の入力から作った評価セットで比べると、Claude Sonnet 5.5は所見の判定の正解率が8ポイント高い一方、約3%の応答で見出しの名前や順番が指定と違い、下流のコードが報告書を区切れませんでした。チームの中では、切り替えるかどうかで意見が分かれています。\n\n\n\n\nこの移行の進め方として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "評価の結果をもとに正解率の向上を優先し、今のプロンプトのまま切り替える。",
+        "correct": false,
+        "explanation": "正解率の向上は切り替えの大きな理由になります。しかし崩れが出たまま本番に出すと、その分の報告書は画面に正しく表示されません。回帰評価で差が分かった時点でプロンプトを直して評価し直せば、向上を保ったまま崩れをなくせるかを、切り替えの前に確かめられます。"
+      },
+      {
+        "index": 1,
+        "text": "今のモデルを使い続け、形式が崩れなくなった次のモデルが出るまで切り替えを見送る。",
+        "correct": false,
+        "explanation": "今のモデルを使い続ければ、当面の崩れは避けられます。しかし正解率の向上を見送ることになり、今のモデルもいずれ退役して切り替えが必要になります。次のモデルでも出力の書き方は変わりうるので、プロンプトを新しいモデルに合わせて直し、評価で確かめる手順はいずれ必要になります。"
+      },
+      {
+        "index": 2,
+        "text": "切り替えたうえで下流に形式の検証を加え、区切れなかった応答は同じリクエストを送り直す。",
+        "correct": false,
+        "explanation": "出力を下流に渡す前に検証することは、形式の崩れを利用者に見せないための守りとして役立ちます。しかし崩れの原因であるプロンプトはそのまま残り、約3%の応答で送り直しの費用と待ち時間が毎回かかります。送り直しても同じように崩れることがあり、原因に手を打たないまま切り替えることになります。"
+      },
+      {
+        "index": 3,
+        "text": "出力の形式の節を書き直し、同じ評価セットで崩れが消えて正解率も保たれたら切り替える。",
+        "correct": true,
+        "explanation": "正解。今のモデルは指示に正確に従うよう訓練されており、前のモデルに合わせて書いた形式の指示が、意図と違う形で守られることがあります。公式のガイドは、移行のときに出力で望む形を具体的に書くよう勧めています。直したプロンプトを同じ評価セットで評価し、崩れが消えて正解率の向上も保たれたことを確かめれば、両方の利点を得て切り替えられます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "モデルを切り替えると、正解率が上がる一方で、同じプロンプトに対する出力の書き方が変わることがあります。公式のプロンプトのガイドは、今のモデルは指示に正確に従うよう訓練されているとし、前の世代から移行するときは出力で望む形を具体的に書くよう勧めています。出力の形式は、細かい指定を書いたり、プロンプトの書き方を望む出力に合わせたりして整えられます。\n\n本問の評価では、正解率の向上と約3%の形式の崩れが同時に見えています。どちらかを我慢する前に、出力の形式の節を新しいモデルに合わせて書き直し、同じ評価セットで崩れが消えて向上も保たれたかを確かめれば、根拠を持って切り替えを決められます。\n\n移行の評価では、正解率だけでなく、下流のコードが前提にしている形式が守られているかも観点に入れておくと、こうした崩れを切り替えの前に見つけられます。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題48",
+    "questionText": "あなたは、試合の記録から速報の文を作る機能を運用しています。プロンプトはWeb記事の作成と共通で、モデルは3文ほどの速報を書いたあと、[解説]という行に続けて長い解説を書きます。プロンプトは共通のまま変えない方針です。\n\nスマートフォンへの通知には速報の部分だけを使い、アプリは受け取った応答から[解説]より後ろを捨てています。通知のリクエストでは、使わない解説の生成に出力トークンの大半と待ち時間が使われています。\n\n\n\n\n通知のリクエストで、出力トークンと待ち時間を最も直接的に減らせる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "stop_sequencesに[解説]を指定する。",
+        "correct": true,
+        "explanation": "正解。stop_sequencesに指定した文字列をモデルが出力すると、そこで生成が止まり、stop_reasonはstop_sequenceになります。速報の後に必ず出る[解説]の行で止めれば、プロンプトを変えずに、使わない解説の生成をまるごと省けます。"
+      },
+      {
+        "index": 1,
+        "text": "エフォートレベルをlowにして、解説の部分を短く書かせる。",
+        "correct": false,
+        "explanation": "エフォートレベルを下げる方法は、思考や出力の量を全体として抑えたいときに使います。しかし解説は少し短くなるだけで生成は続き、通知に使わないトークンの生成は残ります。止める位置を決める手段ではありません。"
+      },
+      {
+        "index": 2,
+        "text": "ストリーミングで受け取り、[解説]より前の文だけを通知に使う。",
+        "correct": false,
+        "explanation": "ストリーミングは、生成された順に文を受け取り、最初の文字を早く表示したいときに使います。しかし受け取り方を変えても、[解説]以降の生成は続き、出力トークンの量は変わりません。アプリの側で捨てる今の処理と同じ結果です。"
+      },
+      {
+        "index": 3,
+        "text": "max_tokensを速報の平均の長さに合わせて小さくする。",
+        "correct": false,
+        "explanation": "max_tokensを小さくすると出力の量に上限をかけられます。しかし速報の長さは試合ごとに違い、平均に合わせた上限では長い速報が文の途中で切れます。止める位置が内容と関係なく決まるので、通知に使う部分まで欠けることがあります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "モデルの生成を決めた語で止めるには、Messages APIのstop_sequencesを使います。指定した文字列をモデルが出力すると生成が止まり、応答のstop_reasonはstop_sequenceに、stop_sequenceには一致した文字列が入ります。\n\n本問のモデルは、速報を書いたあと、必ず[解説]の行から解説を書きます。プロンプトはWeb記事と共通で変えない方針なので、通知のリクエストだけにstop_sequencesを指定すれば、プロンプトに手を入れずに、使わない解説の生成をその場で止められます。生成されないトークンは課金されず、待ち時間も短くなります。\n\n止める位置を「内容の区切り」で決めたいのか、「量」で決めたいのかを分けて考えるのがこの問題の要点です。本番では、後処理で捨てている出力があるなら、その手前に必ず出る文字列で止められないかを確かめましょう。\n\n参考: https://platform.claude.com/docs/en/api/messages",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題61",
+    "questionText": "あなたは、1つの広告主について過去3年分のキャンペーン資料をまとめて読ませ、資料どうしで食い違う表現を洗い出すツールを作っています。資料は合わせて約70万トークンです。資料をまたぐ食い違いを見落とさないため、すべての資料を1回のリクエストでまとめて比べることが要件です。\n\n今はClaude Sonnet 4.5を使っており、リクエストを送ると、入力が上限を超えているというinvalid_request_errorの400エラーになります。\n\n\n\n\nこの要件に最も適した変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "max_tokensを大きくして、1回のリクエストで扱える量を広げる。",
+        "correct": false,
+        "explanation": "max_tokensは、応答として生成する出力のトークン数の上限を決めるパラメーターです。入力として受け付けられる量はモデルのコンテキストウィンドウで決まり、max_tokensを大きくしても広がりません。入力と出力の合計がウィンドウを超えれば、かえってエラーになりやすくなります。"
+      },
+      {
+        "index": 1,
+        "text": "資料をFiles APIに上げ、リクエストではfile_idで参照する。",
+        "correct": false,
+        "explanation": "Files APIは、ファイルを一度アップロードして、複数のリクエストからfile_idで参照するための仕組みです。参照した資料の中身もコンテキストウィンドウに入るので、ウィンドウを超える量は送れません。アップロードの手間は減っても、入力の上限は変わりません。"
+      },
+      {
+        "index": 2,
+        "text": "コンテキストウィンドウの大きいClaude Sonnet 5.5に切り替える。",
+        "correct": true,
+        "explanation": "正解。Claude Sonnet 4.5のコンテキストウィンドウは20万トークンで、約70万トークンの資料は入りません。Claude Sonnet 5.5をはじめ今の世代のモデルは100万トークンのコンテキストウィンドウを持つので、新しいモデルに替えれば、資料のすべてを1回のリクエストに入れて比べられます。"
+      },
+      {
+        "index": 3,
+        "text": "Message Batches APIで送り、長い入力を非同期で処理させる。",
+        "correct": false,
+        "explanation": "Message Batches APIは、すぐに結果が要らない大量のリクエストを割引の料金で非同期に処理する仕組みです。1件のリクエストに入れられる入力の量はモデルのコンテキストウィンドウのままなので、20万トークンを超える入力はバッチでも受け付けられません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "コンテキストウィンドウは、モデルが1回のリクエストで参照できる入力と生成する出力の合計の量です。モデルによって大きさが違い、Claude Haiku 4.5やClaude Sonnet 4.5は20万トークン、今の世代のモデルは100万トークンです。\n\n本問の資料は約70万トークンで、要件は「すべての資料を1回のリクエストでまとめて比べる」ことです。分けて読ませると資料をまたぐ食い違いを見落とすため、分割や要約で入力を減らすのではなく、より大きいコンテキストウィンドウのモデルに替えるのが要件に合います。ここでは上限を上げることそのものが正しい対策です。\n\nエラーが入力の量によるものなら、まずモデルのコンテキストウィンドウの表で上限を確かめます。\n\n参考: https://platform.claude.com/docs/en/models/overview",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題17",
+    "questionText": "契約者からの質問に約款をもとに答える機能で、各リクエストの入力は、約款の解釈の規則を書いた長いシステムプロンプトとツールの定義（どのリクエストでも同じ45,000トークン）の後に、契約者の情報と約款の該当箇所と質問（毎回変わる5,000トークン）を続けた50,000トークンです。リクエストは1日約3,000件で、数秒おきに届きます。\n\n共通の部分の後ろにキャッシュのブレークポイントを置く予定です。使っているモデルの料金では、キャッシュの書き込みは通常の入力の1.25倍、キャッシュの読み込みは0.1倍です。キャッシュの書き込みは1日の中でまれにしか起きないものとします。\n\n\n\n\nこの変更による入力のコストの見積もりとして、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "キャッシュは応答を速くする機能なので、入力のコストは変わらないと見積もる。",
+        "correct": false,
+        "explanation": "プロンプトキャッシュは、応答までの時間を短くするだけでなく、読み込んだ部分の入力の料金も下げます。キャッシュの読み込みは通常の入力より大幅に安く課金されます。"
+      },
+      {
+        "index": 1,
+        "text": "書き込みが通常の1.25倍になるので、入力のコストは今より増えると見積もる。",
+        "correct": false,
+        "explanation": "書き込みが割高なのは、キャッシュを作るリクエストだけです。数秒おきにリクエストが届く本問では、ほとんどのリクエストが読み込みになり、書き込みの割増は全体の中で小さくなります。"
+      },
+      {
+        "index": 2,
+        "text": "入力のコストはおよそ9割減り、今の約1割になると見積もる。",
+        "correct": false,
+        "explanation": "キャッシュの読み込みが0.1倍になるのは、ブレークポイントまでの共通の部分だけです。毎回変わる5,000トークンは通常の料金のままなので、入力全体が0.1倍になるわけではありません。"
+      },
+      {
+        "index": 3,
+        "text": "入力のコストはおよそ8割減り、今の約2割になると見積もる。",
+        "correct": true,
+        "explanation": "正解。読み込みになる共通の部分は45,000トークンの0.1倍で4,500トークン分、毎回変わる部分は5,000トークン分の料金のままです。合わせて9,500トークン分になり、今の50,000トークン分の約19%、つまり約8割の削減になります。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "プロンプトキャッシュは、キャッシュのブレークポイント（キャッシュする範囲の区切り）までの前置きが前のリクエストと完全に一致したとき、その部分を読み込みとして安く課金します。公式の料金では、5分のキャッシュの書き込みは通常の入力の1.25倍、読み込みは0.1倍です（Claude Opus 5.5とSonnet 5.5は0.05倍など、モデルによって例外があります）。\n\n効果を見積もるときは、入力を「キャッシュから読む部分」と「毎回変わる部分」に分けて計算します。本問では入力の9割が共通の前置きなので、その部分が0.1倍になり、入力のコストは今の約2割まで下がります。数秒おきにリクエストが届くので、5分のキャッシュは使われるたびに保たれ、書き込みの割増はほぼ無視できます。\n\nキャッシュの効果を数字で問われたら、共通の前置きの割合と、毎回変わる部分の大きさを最初に確かめると計算を誤りません。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題19",
+    "questionText": "ある病院の開発チームは、退院時の要約を作る機能をClaude Opus 4.6からClaude Opus 5.5に移す計画を立てています。今のリクエストにはthinkingを指定しておらず、思考なしで動いています。年間の予算は決まっていて、移行の前に費用の変化を見積もる必要があります。\n\nチームの1人は「Opus 5.5のほうが入力も出力も単価が2割安いので、費用は2割下がる」と見積もりました。\n\n\n\n\n移行の前の費用の見積もり方として、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "評価セットの入力をcount_tokensで数え、入力のトークン数の差から費用を見積もる。",
+        "correct": false,
+        "explanation": "count_tokensは送る前に入力のトークン数を見積もる方法で、トークナイザーの違いによる入力の増加は測れます。しかし出力、とくにOpus 5.5で毎回動く思考のトークンは数えられず、費用の大きな部分を見落とします。"
+      },
+      {
+        "index": 1,
+        "text": "料金表の単価の差で見積もり、トークン数は今の月の実績と同じと考える。",
+        "correct": false,
+        "explanation": "単価の比較は、同じ量のトークンを使うと分かっている場合の目安になります。しかしトークナイザーの変更で入力のトークン数が増えることがあり、思考による出力の増加もあるため、単価の差がそのまま費用の差にはなりません。"
+      },
+      {
+        "index": 2,
+        "text": "今の評価セットを両方のモデルで流し、usageの入力と出力のトークン数を比べて見積もる。",
+        "correct": true,
+        "explanation": "正解。Opus 5.5はOpus 4.7から入った新しいトークナイザーを使い、同じ文章でも以前のモデルの最大でおよそ1.35倍のトークンになることがあります。またOpus 5.5では毎回アダプティブ思考が動き、思考のトークンも出力として課金されます。同じ評価セットで実際のusageを比べれば、こうした変化を含めた費用を移行の前に見積もれます。"
+      },
+      {
+        "index": 3,
+        "text": "本番で切り替えてから1か月の請求額を見て、予算を超えたら元のモデルに戻す。",
+        "correct": false,
+        "explanation": "実際の請求で確かめる方法は確実ですが、移行の前に費用を見積もるという要件に合いません。評価の場で測れるものを、本番の患者の記録で試すことになります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "モデルのリリースをまたぐ移行では、出力の品質だけでなく、同じ作業に使うトークンの量も変わります。Claude Opus 5.5の移行ガイドは、Opus 4.7から入った新しいトークナイザーが同じテキストで以前より最大でおよそ35%多いトークンを使いうることと、Opus 5.5ではすべてのリクエストでアダプティブ思考が動き、思考のトークンが出力として課金されることを挙げ、新しいトークン化のもとで費用とレイテンシを測り直すよう求めています。\n\n本問の「単価が2割安いから費用も2割下がる」という見積もりは、トークンの量が変わらないという前提に立っています。今は思考なしで動いている処理に思考が加わり、入力のトークン数も変わりうる以上、同じ評価セットを新旧のモデルで流してusageを比べることが、移行の前に費用を見積もる確かな方法です。品質の回帰評価と同じ実行で費用も測れます。\n\n移行の計画では、品質と費用の両方を同じ評価セットで測ってから切り替えを決めます。\n\n参考: https://platform.claude.com/docs/en/models/opus-5-5/migration-guide",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題24",
+    "questionText": "あなたは、設備の点検報告を読んで異常を分類し、対応の案を書く処理のモデルを選んでいます。評価セットの合格率の基準は90%で、基準を満たすモデルのうち、1件あたりの費用が最も低いものを選ぶ方針です。各モデルは既定のエフォートレベルで評価しました。\n\nClaude Haiku 5.5 合格率81%\n\nClaude Sonnet 5.5（単価は入力2ドル・出力10ドル／100万トークン）合格率94%、1件あたり入力8,000トークン・出力7,000トークン\n\nClaude Opus 5.5（単価は入力4ドル・出力20ドル／100万トークン）合格率96%、1件あたり入力8,000トークン・出力2,000トークン\n\n出力のトークン数には思考のトークンを含みます。\n\n\n\n\nこの方針に最も合うモデルの選び方はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Claude Sonnet 5.5のeffortをlowにして出力を減らし、最も安い構成として採用する。",
+        "correct": false,
+        "explanation": "effortを下げると出力のトークンは減りますが、lowでの合格率は測っていません。品質の基準を満たすかを確かめないまま採用することになり、基準を満たすモデルから選ぶという方針に反します。"
+      },
+      {
+        "index": 1,
+        "text": "最も単価が低いClaude Haiku 5.5を採用し、不合格の分はプロンプトの改訂で補う。",
+        "correct": false,
+        "explanation": "単価の低いティアは、評価で基準を満たすなら有力な選択肢です。本問ではHaiku 5.5の合格率は81%で基準に届いておらず、改訂で補えるかは未確認です。"
+      },
+      {
+        "index": 2,
+        "text": "入力と出力の単価がどちらも半分のClaude Sonnet 5.5を採用する。",
+        "correct": false,
+        "explanation": "単価の比較は、使うトークンの量が同じなら正しい目安になります。しかしSonnet 5.5はこのタスクで1件あたり7,000トークンを出力しており、計算すると1件あたり約0.086ドルで、Opus 5.5の約0.072ドルより高くなります。"
+      },
+      {
+        "index": 3,
+        "text": "1件あたりのトークン数に単価を掛けて比べ、費用の低いClaude Opus 5.5を採用する。",
+        "correct": true,
+        "explanation": "正解。1件あたりの費用は、Opus 5.5が入力0.032ドルと出力0.040ドルで約0.072ドル、Sonnet 5.5が入力0.016ドルと出力0.070ドルで約0.086ドルです。単価が2倍でも、思考を含む出力のトークンが少ないOpus 5.5のほうが安く、合格率の基準も満たしています。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "モデルのティアを費用で比べるときは、単価だけでなく、そのタスクで実際に使うトークンの量を掛けて比べます。モデルによって、また既定のエフォートレベルによって、同じタスクでも考える量と出力の長さが変わり、思考のトークンは出力のトークンとして課金されます。Claude Opus 5.5の既定のeffortはmedium、Claude Sonnet 5.5はhighで、出力の量の違いにはこの差も効いています。\n\n本問の数字では、出力の単価の差（2倍）より、出力のトークン数の差（3.5倍）のほうが大きく、上位のティアのOpus 5.5が1件あたりで安くなります。基準を満たすモデルのうち1件あたりの費用が最も低いものを選ぶという方針なので、評価で測った使用量から費用を計算して比べるのが正しい選び方です。\n\nティアを選ぶときは、品質の基準と、評価で測ったタスクあたりの費用を並べて判断します。\n\n参考: https://platform.claude.com/docs/en/models/overview",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題25",
+    "questionText": "あなたは、配送の計画から遅延のリスクの要約を作る処理を、Claude Sonnet 5.5で作っています。後段のシステムは応答の全体を受け取ってから使い、要件は1件あたり5秒以内です。今の応答は、入力が約3,000トークン、出力が思考を含めて約1,800トークンで、約15秒かかっています。\n\n同じモデルと同じ設定で計測した結果は次のとおりです。\n\n入力3,000トークン・出力200トークンで2.1秒\n\n入力3,000トークン・出力1,800トークンで15.4秒\n\n入力24,000トークン・出力200トークンで2.9秒\n\n\n\n\nこの計測から予測できる応答時間の動きとして、正しいものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "入力を3,000トークンから2,000トークンに減らしても、応答時間はほとんど縮まない。",
+        "correct": true,
+        "explanation": "正解。1行目と3行目を比べると、入力を21,000トークン増やしても応答時間は0.8秒しか増えていません。入力の処理は出力の生成よりずっと速く進むので、1,000トークン減らしても縮むのはごくわずかで、5秒の要件には届きません。"
+      },
+      {
+        "index": 1,
+        "text": "思考を含めた出力を1,800トークンから600トークンに減らせば、応答時間は大きく縮む。",
+        "correct": true,
+        "explanation": "正解。1行目と2行目を比べると、出力を200から1,800トークンにしたことで応答時間は13秒以上増えています。出力のトークンは1つずつ順に生成され、思考のトークンもその中に入るので、出力の量を減らすと応答時間はそれに近い割合で縮みます。"
+      },
+      {
+        "index": 2,
+        "text": "共通の前置きにキャッシュのブレークポイントを置けば、出力の生成も速くなり、応答時間が半分ほどになる。",
+        "correct": false,
+        "explanation": "プロンプトキャッシュは、繰り返し送る前置きの処理を省き、入力の費用と最初のトークンまでの時間を減らします。出力を1トークンずつ生成する時間は変わらないので、出力が時間の大半を占める本問では、応答時間は半分にはなりません。"
+      },
+      {
+        "index": 3,
+        "text": "ストリーミングに切り替えれば、後段が応答の全体を受け取り終えるまでの時間も短くなる。",
+        "correct": false,
+        "explanation": "ストリーミングは、生成の途中から順に受け取れるので、利用者が最初の文字を早く見られます。しかし生成そのものの速さは変わらず、応答の全体を受け取ってから使う後段にとっては、受け取り終えるまでの時間は同じです。"
+      },
+      {
+        "index": 4,
+        "text": "入力を24,000トークンから3,000トークンに減らすと、応答時間はおよそ8分の1になる。",
+        "correct": false,
+        "explanation": "入力の量が応答時間を決めているなら8分の1に近づきますが、計測では、入力24,000トークンで2.9秒、3,000トークンで2.1秒で、縮むのは0.8秒ほどです。入力の量と応答時間は比例しておらず、この予測は計測と合いません。"
+      }
+    ],
+    "correctIndexes": [
+      0,
+      1
+    ],
+    "overallExplanation": "応答にかかる時間は、モデルが処理する入力のトークンと、生成する出力のトークンの両方で決まります。公式のレイテンシの削減のガイドは、処理し生成するトークンが少ないほど応答は速くなるとして、入力と出力のどちらのトークンも減らすよう勧めています。ただし入力はまとめて処理される一方、出力は1トークンずつ順に生成されるので、同じ量でも出力のほうが時間に大きく効きます。思考のトークンも出力として生成されます。\n\n本問の計測では、入力を8倍にしても応答時間は0.8秒しか増えず、出力を9倍にすると7倍以上になっています。この2つの比較から、応答時間を決めているのは出力の量で、入力を減らしてもほとんど縮まず、出力を減らせば大きく縮むと予測できます。キャッシュやストリーミングは、最初のトークンまでの時間や見た目の待ち時間に効く手段で、応答の全体が要る後段の待ち時間は変えません。\n\n速さの要件があるときは、入力と出力の量を1つずつ変えて測り、どちらが時間を決めているかを数字で確かめます。\n\n参考: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題30",
+    "questionText": "ある法律事務所の開発チームは、取引先から届いた契約書を読み、事務所の基準に照らして注意すべき条項を指摘する機能を、Claude Sonnet 5.5で動かしています。1件の契約書は全文を1回のリクエストで送り、ツールは使わずに1回の応答で指摘を返します。各条項の検討は、定義の条項など、前の条項の読み取りに依存します。リクエストではoutput_configのeffortをlowにしており、ほかのエフォートレベルはまだ試していません。\n\n弁護士が注意すべき条項に印を付けた評価セットで測ると、指摘の見逃しが事務所の基準より多くなっています。チームは、費用をできるだけ抑えながら基準を満たす構成を選びたいと考えています。\n\n\n\n\nこの要件に最も適した進め方はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Claude Sonnet 5.5を実行役のまま、アドバイザーツールで難しい判断だけClaude Opus 5.5に相談させる構成を作り、評価セットで測る。",
+        "correct": false,
+        "explanation": "アドバイザーツールは、ほとんどのターンが機械的でところどころに難しい判断がある長いエージェントの作業で、安い実行役が上位のモデルに計画や軌道修正を求めるときに役立ちます。しかし本問はツールを使わず1回の応答で指摘を返す処理で、相談して計画を立て直す場面がほとんどありません。今のモデルのエフォートレベルを試す前に、2つ目のモデルを足すことにもなります。"
+      },
+      {
+        "index": 1,
+        "text": "Claude Sonnet 5.5をやめてClaude Opus 5.5の最も高いエフォートレベルに切り替え、評価セットで測る。",
+        "correct": false,
+        "explanation": "上位のティアへの切り替えは、今のモデルのエフォートレベルを上げても基準に届かない場面で有効です。しかし本問ではSonnet 5.5をlow以外のエフォートレベルで試しておらず、いきなり上位のモデルの最も高いレベルにすると、もっと安い設定で基準を満たせるかが分からないまま費用が大きく増えます。"
+      },
+      {
+        "index": 2,
+        "text": "Claude Opus 5.5を指揮役にし、条項ごとの確認をClaude Haiku 5.5のサブエージェントに任せる構成を作り、評価セットで測る。",
+        "correct": false,
+        "explanation": "オーケストレーターの構成は、1つのコンテキストに収まらない量の作業や、定型の作業が大量にある場面で、上位のモデルに計画と統合を任せ、作業を安いモデルに分けるときに使います。しかし本問は1件の契約書が1回のリクエストに収まり、条項の検討も前の条項に依存する一続きの作業です。このような作業では、指揮役のモデルを単独で低いエフォートレベルで使うほうが良い結果になったと報告されています。"
+      },
+      {
+        "index": 3,
+        "text": "Claude Sonnet 5.5のエフォートレベルを変えて評価セットで測り、基準に届かなければClaude Opus 5.5単独とも比べる。",
+        "correct": true,
+        "explanation": "正解。2つ目のモデルを組み合わせる前に、今のモデルのエフォートレベルを変えて得点と費用を測るのが先で、多くの処理はそこで基準に届きます。差が残るときは、上位のモデルを単独で低いエフォートレベルから測り、費用に対して得点が最も良い構成を選びます。組み合わせの構成は、単独のモデルのどの設定よりも良い場合にだけ作ります。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "モデルティアの選択では、1つの設定だけで比べず、エフォートレベルごとの得点と費用の関係で比べます。Anthropicのコストと知能の最適化のガイドは、2つ目のモデルを足す前に1つのモデルを調整するよう勧めています。まず今のモデルでエフォートレベルを変えて測り、差が残れば上位のモデルを単独で低いエフォートレベルから測ります。アドバイザーやオーケストレーターの組み合わせは、単独のモデルの得点と費用の関係を上回る場合にだけ作ります。\n\n本問の機能はエフォートレベルをlowにしたままで、ほかのレベルを試していません。しかも1件の契約書が1回のリクエストに収まる一続きの作業で、組み合わせの構成が得意とする場面でもありません。今のモデルのエフォートレベルを変えた評価から始めれば、費用を抑えたまま基準を満たせる設定があるかを確かめられます。\n\n品質が足りないときは、ティアや構成を替える前に、今のモデルの設定の範囲を測ったかを確かめます。\n\n参考: https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題39",
+    "questionText": "チームのリーダーが、副作用の報告を読んで因果関係を評価し、記録のツールrecord_assessmentで登録する処理をClaude Haiku 5.5で作っています。記録の抜けを防ぐため、次のようにツールの呼び出しを強制しています。\n\n\n\n\nresponse = client.messages.create(\n    model=\"claude-haiku-5-5\",\n    max_tokens=8000,\n    tools=[record_assessment],\n    tool_choice={\"type\": \"tool\", \"name\": \"record_assessment\"},\n    messages=[{\"role\": \"user\", \"content\": case_report}],\n)\n\n\n\n\n本番の応答にはthinkingのブロックが1つも無く、因果関係の評価は、試作でtool_choiceを指定していなかったときより浅い内容になっていました。\n\n\n\n\n評価の前に考えさせたうえで記録のツールを呼ばせる変更として、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "thinkingに{\"type\": \"adaptive\"}を明示し、思考を使うことをAPIに伝える。",
+        "correct": false,
+        "explanation": "Claude Haiku 5.5では思考はもともと既定で有効で、adaptiveを明示しても動作は変わりません。思考のブロックが出ないのはツールを強制しているためで、思考の設定の問題ではありません。"
+      },
+      {
+        "index": 1,
+        "text": "モデルをClaude Opus 5.5に替え、強制したツールの呼び出しの前に考えさせる。",
+        "correct": false,
+        "explanation": "Claude Opus 5.5は、tool_choiceのanyとtoolによる強制を、すべてのリクエストで400エラーとして拒否します。強制を残したまま切り替えると、リクエスト自体が失敗します。"
+      },
+      {
+        "index": 2,
+        "text": "ツールの強制を残して、output_configのeffortをhighに上げる。",
+        "correct": false,
+        "explanation": "effortを上げると、思考が行われる場面では考える量が増えます。しかしツールの呼び出しを強制すると思考そのものが省かれるため、effortを上げても評価の前に考える段階は生まれません。"
+      },
+      {
+        "index": 3,
+        "text": "tool_choiceをautoに変え、記録のツールを使う場面をプロンプトで示す。",
+        "correct": true,
+        "explanation": "正解。ツールの呼び出しを強制すると、応答はtool_useのブロックから始まり、思考のブロックは出ません。tool_choiceをautoにすればモデルは考えてからツールを呼べ、いつ記録のツールを使うかをプロンプトで示せば、記録の抜けも防げます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "tool_choiceのanyやtoolでツールの呼び出しを強制すると、APIは応答をツールの呼び出しから始めさせます。そのため強制を受け付けるモデルでは思考が省かれ、応答にthinkingのブロックが入りません。手動の拡張思考（thinkingのtypeがenabled）では強制自体がエラーになり、Claude Opus 5.5やSonnet 5.5などは、思考の設定にかかわらず強制を400エラーで拒否します。\n\n本問はClaude Haiku 5.5なので強制自体は通りますが、そのぶん思考のブロックが出ず、因果関係の判断が浅くなっています。考えてからツールを呼ばせたいなら、tool_choiceをautoにして、いつそのツールを使うかをプロンプトで伝えるのが公式に示された方法です。\n\n思考とツールの強制を同時に求める設計を見たら、強制すると思考が省かれることを思い出します。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題51",
+    "questionText": "あなたは、Claude Opus 5.5で2つの処理を動かしています。1つは、仲介の担当者が画面で待つ問い合わせへの返信の下書き（1日約800件）、もう1つは、夜間にまとめて作る地域ごとの相場の分析の報告（1日約6,000件、翌朝までに終わればよい）です。\n\n費用を調べると、共通のAPIクライアントがすべてのリクエストにspeed: \"fast\"を付けており、usage.speedはどのリクエストでも\"fast\"でした。\n\n\n\n\n担当者の待ち時間を保ったまま、最も大きくコストを削減できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "speed: \"fast\"は返信の下書きだけに付け、夜間の報告からは外す。",
+        "correct": true,
+        "explanation": "正解。高速モードは、出力の速さを最大2.5倍に上げる代わりに、Claude Opus 5.5では入力も出力も標準の2倍の単価がかかる割増の設定です。速さが価値になるのは利用者が結果を待つ処理で、翌朝まででよい夜間の報告には意味がありません。待つ処理だけに付ければ、件数の大半を占める夜間の報告の単価が半分になり、担当者の待ち時間は変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "両方の処理にプロンプトキャッシュを使い、speed: \"fast\"は残す。",
+        "correct": false,
+        "explanation": "プロンプトキャッシュは、毎回同じ前置きの入力を安くします。しかし高速モードの割増は入力にも出力にもかかり、待つ必要のない夜間の報告に割増を払い続ける原因は残ります。"
+      },
+      {
+        "index": 2,
+        "text": "夜間の報告をclaude-sonnet-5-5に替え、speed: \"fast\"は残す。",
+        "correct": false,
+        "explanation": "軽いティアへの切り替えは、評価で品質を確かめたうえで単価を下げる手段になります。しかし高速モードはClaude Opus 5.5など一部のモデルでしか使えず、Claude Sonnet 5.5のリクエストにspeed: \"fast\"を付けるとエラーになります。報告の品質の評価もしていません。"
+      },
+      {
+        "index": 3,
+        "text": "すべてのリクエストからspeed: \"fast\"を外し、標準の速さにする。",
+        "correct": false,
+        "explanation": "標準の速さにすれば、すべてのリクエストの単価が高速モードの半分になり、費用は最も下がります。しかし担当者が画面で待つ返信の下書きまで出力の速さが落ち、待ち時間を今のまま保つという要件を満たしません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "高速モード（speed: \"fast\"）は、同じモデルをより速い推論の構成で動かし、1秒あたりの出力のトークンを最大2.5倍に上げる設定です。知能や能力は変わらず、Claude Opus 5.5では入力が100万トークンあたり8ドル、出力が40ドルと、標準の2倍の単価がかかります。速くなるのは出力の速さで、最初のトークンまでの時間ではありません。応答のusage.speedで、どちらの速さで処理されたかを確かめられます。\n\n本問では、共通のクライアントがすべてのリクエストに高速モードを付けていたため、翌朝まででよい1日約6,000件の報告にも割増を払っていました。割増の価値があるのは、担当者が画面で待つ返信の下書きだけです。夜間の報告から外せば件数の大半の単価が半分になり、待ち時間の要件も保てます。\n\n割増の料金がかかる設定を見つけたら、それがどの処理に付いているかを確かめ、速さが価値になる処理だけに限ります。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/fast-mode",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題64",
+    "questionText": "あなたは、研究者の質問に論文を根拠に答える機能を、Claude Haiku 5.5で運用しています。研究者は画面で回答を待ちます。リクエストには、質問に関係しそうな論文を毎回8本まで全文で入れており、入力は1件あたり平均約130,000トークンです。システムプロンプトとツールの定義は約2,000トークンで、残りは論文の本文です。\n\n回答の根拠を調べると、使われているのはほとんどが各論文の要旨と結果の節で、要旨と結果の節だけなら8本でも約40,000トークンに収まります。回答の質を保ったまま、費用を下げたいと考えています。料金表では、Claude Haiku 5.5はプロンプトが100,000トークンを超えると、リクエストの全体の単価が上がります。\n\n\n\n\n最も大きくコストを削減できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "論文は要旨と結果の節だけを入れ、入力を100,000トークン以下に収める。",
+        "correct": true,
+        "explanation": "正解。Claude Haiku 5.5は、プロンプトが100,000トークンを超えたリクエストの全体に、入力も出力も通常の5倍の単価がかかります。回答に使っているのは要旨と結果の節なので、それだけを入れれば入力は約42,000トークンになり、トークン数が約3分の1に減るうえ、通常の単価に戻ります。"
+      },
+      {
+        "index": 1,
+        "text": "すべてのリクエストをMessage Batches APIに移し、料金を半額にする。",
+        "correct": false,
+        "explanation": "Message Batches APIは、すぐに結果が要らない大量の処理の料金を半額にします。しかし本問は研究者が画面で回答を待つ機能で、非同期の処理には向きません。しきい値を超えて高い単価がかかっている原因もそのままです。"
+      },
+      {
+        "index": 2,
+        "text": "システムプロンプトとツールの定義の後ろに、キャッシュのブレークポイントを置く。",
+        "correct": false,
+        "explanation": "キャッシュのブレークポイントは、毎回同じ前置きを安く読み込むために置きます。しかし本問で毎回同じなのは約2,000トークンだけで、入力の大半を占める論文は質問ごとに変わります。しかもClaude Haiku 5.5では、キャッシュの読み込みも含めた入力が100,000トークンを超えれば、リクエストの全体に高い単価がかかります。"
+      },
+      {
+        "index": 3,
+        "text": "回答を短くまとめるよう指示し、出力のトークンを減らす。",
+        "correct": false,
+        "explanation": "出力を短くすれば出力の料金は下がります。しかし本問の費用の大半は1件あたり約130,000トークンの入力から来ており、入力が100,000トークンを超えているため、入力も出力も高い単価で課金されています。出力だけを削っても主な要因は残ります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "コストを下げるときは、まず料金がどこから来ているかを、トークンの量と単価の両方で分けて見ます。Claude 4.6以降の多くのモデルは100万トークンのコンテキストの全体を同じ単価で使えますが、Claude Haiku 5.5はプロンプトの長さで単価が変わります。プロンプトが100,000トークンを超えたリクエストは、入力も出力も高い単価（通常の5倍）で課金され、この長さにはキャッシュの読み込みと書き込みも含まれます。判定はリクエストごとで、しきい値を超えたリクエストは、一部がキャッシュから読まれていても高い単価になります。\n\n本問のリクエストは平均約130,000トークンで、多くが高い単価で課金されています。回答に使われているのは要旨と結果の節なので、入れる範囲をそこに絞れば、入力のトークン数が約3分の1になるうえ、しきい値を下回って通常の単価に戻り、2つの効果が重なります。\n\nモデルの料金表を見るときは、単価がリクエストの長さによって変わる条件がないかを確かめます。\n\n参考: https://platform.claude.com/docs/en/about-claude/pricing",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題10",
+    "questionText": "記事を12のカテゴリーに自動で分類する処理で、1日に約8万本の記事に、配信の直後の数秒以内にカテゴリーを付ける必要があります。今はClaude Opus 5.5で分類しており、人がラベルを付けた2,000本の評価セットで比べた結果は次のとおりです。\n\nClaude Opus 5.5の正解率は97.1%\n\nClaude Haiku 5.5の正解率は96.8%\n\n要件として定めた正解率の基準は95%\n\n\n\n\n品質の基準を満たしたうえで、コストと応答時間を最も抑えられる構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Claude Opus 5.5のまま、分類の前に記事の要約を作らせてから、要約を分類に使う。",
+        "correct": false,
+        "explanation": "要約を先に作る段階を足すと、1本の記事に2回の呼び出しが必要になり、費用も応答時間も増えます。分類の正解率はすでに基準を満たしており、段階を増やす理由がありません。"
+      },
+      {
+        "index": 1,
+        "text": "Claude Opus 5.5のまま、配信の直後ではなく夜間にまとめてMessage Batches APIで分類する。",
+        "correct": false,
+        "explanation": "Message Batches APIは、急がない大量の処理を割引の料金で非同期に処理する仕組みです。本問には配信の直後に数秒以内で分類する要件があり、結果が後から返るバッチ処理では満たせません。"
+      },
+      {
+        "index": 2,
+        "text": "Claude Haiku 5.5に切り替え、同じ評価セットを回帰評価として残す。",
+        "correct": true,
+        "explanation": "正解。公式のモデル選択の指針は、大量で単純なタスクや応答時間の要件が厳しい用途では、速く低コストなHaikuから始め、要件を満たさない部分があるときにだけ上位に移るよう勧めています。本問はHaiku 5.5が基準の95%を上回っており、最も低い価格と待ち時間で要件を満たせます。評価セットを残せば、モデルの更新で正解率が落ちたときに気付けます。"
+      },
+      {
+        "index": 3,
+        "text": "Claude Fable 5.2に切り替え、正解率をさらに上げて人による確認の手間を減らす。",
+        "correct": false,
+        "explanation": "Fable 5.2は、長時間のエージェントや高度な推論のための最も能力の高いモデルです。本問の分類はHaiku 5.5でも基準を満たしており、上位のモデルにすると費用と応答時間がかえって増えます。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "モデルのティアは、品質・応答時間・コストの3つをタスクの要件に照らして選びます。公式のモデル選択の指針は、大量で単純なタスク、応答時間の要件が厳しい用途、コストを重視する用途では、Claude Haiku 5.5のような速く低コストなモデルから始め、評価で要件を満たさない部分があるときにだけ上位に移る、効率を優先する進め方を示しています。\n\n本問の決め手は、人がラベルを付けた評価セットで、Haiku 5.5の正解率が要件の基準を上回っている点です。Opus 5.5との差は基準の範囲内に収まっており、1日8万本、数秒以内という量と速さの要件を考えると、最も軽いティアを選ぶのが理にかなっています。モデルの選択は一度で終わりではなく、同じ評価セットを回帰評価として残しておくと、モデルの更新やプロンプトの改訂で品質が落ちたときに気付けます。\n\n本番では、上位のモデルを選ぶ前に、要件の基準を評価の数値で確かめ、基準を満たす最も軽いティアを探しましょう。\n\n参考: https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題18",
+    "questionText": "あなたは、求職者からの質問に答えるチャットをClaude Opus 5.5で運用しています。thinkingフィールドは送らず、output_configのeffortも指定していません。\n\n応答を調べると、次のような違いがありました。\n\n「面接の日程はどこで確認できますか」のような質問では、応答にthinkingブロックがなく、すぐに回答が返る\n\n「年収と勤務地の希望が合わない3社のうち、どれを優先すべきか」のような質問では、長いthinkingブロックの後に回答が返る\n\n応答の処理コードは、contentの先頭が必ずthinkingブロックだと想定していたため、前者の応答で例外が起きています。\n\n\n\n\nこの動作の説明として正しいものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "既定のdisplayの設定により、簡単な質問では思考の内容が省略され、thinkingブロックごと削除されている。",
+        "correct": false,
+        "explanation": "displayをomittedにすると思考の文章は返らず、署名だけを持つthinkingブロックになります。ブロックそのものが消えるわけではありません。本問のように思考を省いたリクエストでは、displayの設定に関係なくthinkingブロックは作られません。"
+      },
+      {
+        "index": 1,
+        "text": "入力が一定のトークン数より短いリクエストでは、APIが自動的にthinkingを無効にして処理している。",
+        "correct": false,
+        "explanation": "APIが入力の長さで思考を自動的に無効にする仕組みはありません。思考するかどうかはAPIの設定値ではなく、モデルがリクエストごとに判断しています。Opus 5.5では思考を無効にする設定そのものが受け付けられません。"
+      },
+      {
+        "index": 2,
+        "text": "思考の予算としてbudget_tokensの既定値が使われ、短い質問では予算を使い切る前に思考が省かれている。",
+        "correct": false,
+        "explanation": "budget_tokensは、手動で思考の予算を決める従来の拡張思考の設定です。Opus 5.5では手動の思考の予算は受け付けられず、送ると400エラーになります。既定値の予算が使われているわけではありません。"
+      },
+      {
+        "index": 3,
+        "text": "アダプティブ思考では、モデルがリクエストごとに複雑さを評価し、考えるかどうかと考える量を決めている。",
+        "correct": true,
+        "explanation": "正解。公式ドキュメントは、Claudeの思考はアダプティブで、モデルがリクエストごとに入力の複雑さを評価し、考えるかどうかと考える量を決めると説明しています。単純な事実の質問は思考なしで直接答え、多段の判断が要る質問では深く考えます。Opus 5.5の既定のエフォートレベルであるmediumは、単純な質問では思考を省くことがある水準です。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Opus 5.5などの新しいモデルでは、思考はアダプティブ思考として常に有効で、モデル自身がリクエストごとに思考の要否と量を決めます。公式ドキュメントは、単純な事実の質問なら思考ブロックなしで直接答え、多段の計算やデバッグのような難しい課題ではより深く考えると説明しています。この判断の主な目安がエフォートレベル（effort）で、Opus 5.5の既定のmediumは、単純な質問では思考を省くことがある水準です。\n\n本問の決め手は、同じ設定のまま、質問の難しさによって思考ブロックの有無と長さが変わっている点です。これはアダプティブ思考の想定どおりの動作で、公式ドキュメントも、すべてのassistantのターンが思考ブロックで始まると想定したアプリのロジックを作らないよう注意しています。処理コードは、contentのブロックを種類で選ぶように直します。\n\n本番では、思考に関わる動作の説明を問われたら、思考の量を決めているのがAPIの設定値なのかモデルの判断なのかを、モデルの世代とあわせて確認しましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題21",
+    "questionText": "ある旅行会社は、旅程の提案文を生成する機能をClaude Opus 5.5に移行しています。以前のモデルでは、提案文の書き方をそろえるためにtemperatureを0にしていました。移行後のリクエストは次のとおりで、APIバージョンは2026-10-21です。\n\n\n\n\n{\n  \"model\": \"claude-opus-5-5\",\n  \"max_tokens\": 2048,\n  \"temperature\": 0,\n  \"system\": \"You are a travel planner for our agency.\",\n  \"messages\": [\n    {\"role\": \"user\", \"content\": \"Plan a 3-day trip to Kyoto.\"}\n  ]\n}\n\n\n\n\nこのリクエストは400エラーで失敗します。チームは、提案文の書き方が毎回そろうことも引き続き求めています。\n\n\n\n\nこの要件に最も適した修正はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "temperatureを送らず、提案文の構成と表現を具体的に指示し、期待する出力の例を示す。",
+        "correct": true,
+        "explanation": "正解。Opus 5.5の移行ガイドは、temperature・top_p・top_kを省き、プロンプトでモデルの振る舞いを導くよう求めています。書き方をそろえたいなら、構成と表現の指示と出力の例を示すのが公式の勧める方法です。移行ガイドは、以前のモデルでもtemperatureを0にした出力は同一になる保証がなかったことにも触れています。"
+      },
+      {
+        "index": 1,
+        "text": "移行をやめて以前のモデルと以前のAPIバージョンに戻し、temperatureを0にしたまま生成を続ける。",
+        "correct": false,
+        "explanation": "以前のモデルとAPIバージョンに戻せばtemperatureを使い続けられる場合はありますが、移行の目的を捨てることになります。また以前のモデルでもtemperatureを0にした出力は完全には一致しないため、書き方をそろえる根本の対策にもなりません。"
+      },
+      {
+        "index": 2,
+        "text": "temperatureの代わりにtop_pを0.1にして送り、確率の高い語だけが選ばれるようにする。",
+        "correct": false,
+        "explanation": "top_pは、確率の高い候補から選ぶ範囲を絞るサンプリングのパラメータです。temperatureと同じくOpus 5.5では省くべきパラメータで、APIバージョン2026-10-21では送ると400エラーになるため、置き換えにはなりません。"
+      },
+      {
+        "index": 3,
+        "text": "temperatureを既定の1.0に変えて送り、提案文の構成と表現をそろえる指示をシステムプロンプトに加える。",
+        "correct": false,
+        "explanation": "以前のAPIバージョンでは、既定値のtemperatureであればエラーにならない場合がありました。しかしAPIバージョン2026-10-21では、temperatureを送ると値にかかわらず400エラーになります。指示を加える部分は正しくても、リクエストは失敗したままです。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "サンプリングのパラメータ（temperature・top_p・top_k）は、新しいモデルとAPIでは指定できなくなっています。Opus 5.5の移行ガイドは、これらを省いてプロンプトで振る舞いを導くよう求めており、Messages APIのドキュメントも、APIバージョン2026-10-21からは値にかかわらず送ると400エラーになると説明しています。\n\nAPIバージョンが2026-10-21であることと、書き方をそろえるという要件が残っていることの2つが、正解を分ける条件です。パラメータの値を変えたり、別のサンプリングのパラメータに置き換えたりしてもエラーは解消しません。一貫性は、どんな構成で、どんな表現で書くかの具体的な指示と、期待する出力の例で高めることになります。移行ガイドが指摘するとおり、以前のモデルでもtemperatureを0にした出力は同一になる保証がなかったので、指示と例による方法は移行前より確かな手段でもあります。\n\n本番では、移行の後に400エラーが出たら、まず移行ガイドの、リクエストが満たすべき条件の一覧と照らし合わせましょう。\n\n参考: https://platform.claude.com/docs/en/models/opus-5-5/migration-guide",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題25",
+    "questionText": "あなたは、契約書から解除条項を抜き出して要約する機能を作っています。評価用の20件の契約書で、同じプロンプトと同じ入力を2回ずつ送ったところ、要約の言い回しや箇条の数が回ごとに少しずつ変わり、評価の合否が1回目と2回目で入れ替わる契約書が3件ありました。\n\nリクエストのパラメータ、モデル、システムプロンプトは2回とも同じで、エラーや出力の打ち切りもありません。\n\n\n\n\nこの動作への対応として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "エイリアスではなく、日付付きの固定のモデルIDを指定する。",
+        "correct": false,
+        "explanation": "モデルIDの固定は、エイリアスが新しいスナップショットに切り替わって振る舞いが変わるのを防ぐ手段です。本問は2回とも同じモデルで送っており、Claude 4.6以降のモデルは日付の無いIDもそのまま固定のスナップショットです。揺れの原因はモデルの違いではなくサンプリングにあります。"
+      },
+      {
+        "index": 1,
+        "text": "合否は1回の結果で決めず、5回中4回のような合格の割合を基準に判定する。",
+        "correct": true,
+        "explanation": "正解。公式の用語集は、temperatureを0にしても結果は完全には決定的にならず、同じ入力でもAPIの呼び出しごとに出力が変わりうると説明しています。1回の結果で合否を決めると、この揺れを改善や劣化と取り違えます。各ケースを複数回実行し、合格した回の割合が基準に届くかで判定すれば、揺れを前提にした評価になります。"
+      },
+      {
+        "index": 2,
+        "text": "評価の各回の前に、APIに残った前のリクエストの内容を消去するリクエストを送る。",
+        "correct": false,
+        "explanation": "Messages APIは会話の状態を持たず、毎回送られたmessagesだけを使って応答します。前のリクエストの内容が次の生成に混ざることはなく、履歴を消去するリクエストというものもありません。揺れの原因はサンプリングにあります。"
+      },
+      {
+        "index": 3,
+        "text": "プロンプトキャッシュを外し、キャッシュを使わない同じ条件で毎回送る。",
+        "correct": false,
+        "explanation": "プロンプトキャッシュは、一致した入力の前半部分の処理結果を再利用して費用と待ち時間を下げる機能で、モデルが受け取る内容は変わりません。キャッシュを外しても生成の非決定性はなくならず、費用が増えるだけです。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "言語モデルは、次に来るトークンを確率に基づいて選びながら文章を生成します。このサンプリングがあるため、同じプロンプトと同じ入力でも、言い回しや構成が回ごとに変わることがあります。公式の用語集は、temperatureを0にしても結果は完全には決定的にならないと明記しています。なお、temperatureはClaude Opus 4.7以降のモデルでは既定値以外を指定すると400エラーになり、APIバージョン2026-10-21では値にかかわらず送ると400エラーになります。\n\nパラメータもプロンプトも同じで、エラーや打ち切りもないのに出力が揺れていることから、原因はサンプリングだと分かります。これは不具合ではなく生成の性質なので、評価は1回の結果で合否を決めず、各ケースを複数回実行し、5回中4回のような合格の割合を基準にして判定します。1回で決めると、揺れを改善や劣化と取り違えるためです。出力の形式（含める項目・順番・箇条の書き方）を具体的に指定し、期待する出力の例を示せば、揺れの幅そのものも狭められます。\n\n本番では、出力のばらつきを見たら、まず不具合の兆候（エラーや停止理由）がないかを確かめ、なければ非決定性を前提にした指示と評価の設計を選びましょう。\n\n参考: https://platform.claude.com/docs/en/about-claude/glossary",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題44",
+    "questionText": "あなたは、複数の決算資料と市場データを突き合わせて、投資先ごとのリスク評価の根拠を書かせる機能を作っています。今はClaude Haiku 5.5をeffortのmaxで使っています。\n\n専門家がラベルを付けた評価セットの結果は次のとおりです。\n\n単純な数値の抜き出しの正解率は98%で、基準を満たす\n\n3つ以上の資料をまたぐ推論が要るケースの正解率は71%で、基準の90%に届かない\n\n誤答の応答の停止理由はすべてend_turnで、途中で切れたものはない\n\nこの機能は1日に数百件しか使われず、評価の正確さがコストより優先されます。\n\n\n\n\nリリースまでに取るべき対応として最も適切なものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "推論のケースをMessage Batches APIで処理し、1件あたりの費用を下げて試行の回数を増やす。",
+        "correct": false,
+        "explanation": "Message Batches APIは、急がない大量の処理の費用を下げる手段です。本問の問題は費用ではなく推論のケースの正確さで、同じモデルで試行を増やしても、基準に届かない推論の能力は変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "推論のケースを上位のティアであるClaude Opus 5.5で処理するように切り替える。",
+        "correct": true,
+        "explanation": "正解。公式のモデル選択の指針は、複雑な推論や、正確さがコストより優先される用途では、能力の高いモデルから始める進め方を勧めています。Haiku 5.5は最も高いエフォートでも推論のケースで基準に届いておらず、モデルの能力の不足が原因なので、上位のティアに移すのが原因に効く対策です。"
+      },
+      {
+        "index": 2,
+        "text": "切り替える前に同じ評価セットをOpus 5.5で実行し、推論のケースが基準に届くことを確かめる。",
+        "correct": true,
+        "explanation": "正解。公式の指針は、モデルを替えるかどうかを決めるときに、用途に合わせた評価セットで、実際のプロンプトとデータを使ってモデルを比べるよう求めています。同じ評価セットで基準を満たすことを確かめれば、ティアを上げる判断を数値で裏付けられ、以後の回帰評価の基準にもなります。"
+      },
+      {
+        "index": 3,
+        "text": "推論のケースの根拠の書き方を、フューショットの例で3件示す。",
+        "correct": false,
+        "explanation": "フューショットの例は、出力の形や書き方をそろえたいときに効果的な手段です。しかし本問で基準に届かないのは、3つ以上の資料をまたぐ推論の正確さで、最も高いエフォートでも届いていません。書き方の手本を示しても、推論の能力の不足は補えません。"
+      },
+      {
+        "index": 4,
+        "text": "max_tokensを2倍に引き上げ、推論のケースでもより長い根拠を書けるようにする。",
+        "correct": false,
+        "explanation": "max_tokensは、停止理由がmax_tokensで応答が途中で切れているときに見直す値です。本問の誤答はすべてend_turnで最後まで書かれており、上限が原因ではありません。根拠を長く書けても推論の誤りは直りません。"
+      }
+    ],
+    "correctIndexes": [
+      1,
+      2
+    ],
+    "overallExplanation": "モデルのティアは、評価の結果をもとに選びます。公式のモデル選択の指針は、大量で単純なタスクには軽いモデル、複雑な推論や正確さがコストより優先される用途には能力の高いモデル、という2つの出発点を示し、モデルを替えるかどうかは用途に合わせた評価セットで比べて決めるよう求めています。\n\n本問の決め手は3つです。Haiku 5.5はすでに最も高いエフォートで動いていること、誤答はすべて停止理由がend_turnで、出力の上限ではなく推論の質が原因であること、そして正確さがコストより優先されることです。この条件では、上位のティアに移すことが原因に効く手段で、切り替えの前に同じ評価セットで基準に届くかを確かめれば、判断を数値で裏付けられます。上限の引き上げ、バッチ処理、書き方の例は、いずれもモデルの推論の能力そのものには働きかけません。\n\n本番では、軽いモデルが基準に届かないとき、エフォートや出力の上限で解決できる問題か、ティアを上げるしかない能力の問題かを、停止理由と評価の内訳で切り分けましょう。\n\n参考: https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題52",
+    "questionText": "あなたは、駅員の問い合わせに答える社内アシスタントを運用しています。システムプロンプトは次の形で組み立て、末尾にcache_controlを付けています。運行規程と案内のルールの部分（RULES）は約12,000トークンで、四半期に1回しか変わりません。\n\n\n\n\nsystem = [{\n    \"type\": \"text\",\n    \"text\": f\"Current time: {now:%Y-%m-%d %H:%M:%S}\\n\" + RULES,\n    \"cache_control\": {\"type\": \"ephemeral\"},\n}]\n\n\n\n\n使用量のデータを見ると、すべてのリクエストでcache_creation_input_tokensが約12,000、cache_read_input_tokensが0です。\n\n\n\n\n回答の内容を変えずに、最も大きくコストを削減できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "運行規程の部分を要約して短くし、毎回書き込まれるキャッシュのトークン数を減らす。",
+        "correct": false,
+        "explanation": "規程を要約すると書き込みの量は減りますが、回答の根拠になる規程の内容が変わり、回答に影響します。時刻のせいで毎回キャッシュが外れるという原因もそのまま残ります。"
+      },
+      {
+        "index": 1,
+        "text": "cache_controlをシステムプロンプトから外し、最後のユーザーメッセージの末尾に付け直す。",
+        "correct": false,
+        "explanation": "区切りを最後のユーザーメッセージに移しても、先頭の時刻が変われば前半部分は毎回一致しません。質問も毎回違うため、区切りを後ろへずらすほど、一致する前半部分はかえって少なくなります。"
+      },
+      {
+        "index": 2,
+        "text": "現在時刻をシステムプロンプトから外し、区切りの後ろのユーザーメッセージに入れる。",
+        "correct": true,
+        "explanation": "正解。キャッシュは区切りまでの前半部分の完全一致で照合されるため、先頭に秒単位の時刻があると前半部分が毎回変わり、一度も一致しません。時刻を区切りの後ろのユーザーメッセージに移せば、区切りまでは毎回同じ約12,000トークンになり、2回目以降はキャッシュの読み込みになります。モデルが受け取る情報は時刻も含めて変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "現在時刻を秒までではなく分までの表示にして、同じ1分間のリクエストどうしでキャッシュを共有する。",
+        "correct": false,
+        "explanation": "分単位にすると、同じ1分の間に来たリクエストどうしではキャッシュが一致するようになります。しかし1分ごとに新しい書き込みが発生し続け、時刻を区切りの外に出す方法と比べると削減の幅はずっと小さくなります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "プロンプトキャッシュは、区切りまでの前半部分がすべて同じであるときだけ再利用されます。公式ドキュメントは、リクエストごとに変わるタイムスタンプが区切りより前のブロックに入っていると前半部分が毎回変わり、キャッシュが一度も当たらないという典型的な失敗を示し、毎回変わらない最後のブロックまでを区切るよう勧めています。つまり、毎回変わる値は区切りの後ろへ出します。\n\n本問の決め手は、使用量のデータで毎回約12,000トークンのキャッシュの書き込みが発生し、読み込みが0である点と、コードでシステムプロンプトの先頭に秒単位の現在時刻を入れている点です。キャッシュの書き込みは通常の入力より割高なので、この状態はキャッシュを使わない場合よりも高くついています。時刻をユーザーメッセージに移せば、規程の部分は四半期ごとの改訂まで毎回キャッシュから読まれます。\n\n本番では、キャッシュの書き込みが毎回発生して読み込みが0なら、区切りより前に毎回変わる値（時刻・ID・利用者名など）が入っていないかを探しましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題66",
+    "questionText": "Claudeでプレイヤーの質問に答えるゲーム内ヘルプでは、すべてのリクエストで、世界観の設定とルールの説明からなる約9,000トークンのシステムプロンプトを送り、その後にプレイヤーの質問を1つだけ置いています。システムプロンプトの内容は、月に1回の更新まで変わりません。\n\n1日の使用量のデータは次のとおりです。\n\n\n\n\nrequests:                      120,000\ninput_tokens (avg/request):      9,180\ncache_creation_input_tokens:         0\ncache_read_input_tokens:             0\noutput_tokens (avg/request):       210\n\n\n\n\nリクエストを確認すると、cache_controlはどこにも指定されていません。\n\n\n\n\nモデルの動作を変えずに、最も大きくコストを削減できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "システムプロンプトの末尾にcache_controlを付け、2回目以降はキャッシュから読む。",
+        "correct": true,
+        "explanation": "正解。プロンプトキャッシュは、cache_controlを付けたブロックまでの前半部分（ツール、システム、メッセージの順）が完全に一致するとき、その処理結果を再利用します。毎回同じ約9,000トークンのシステムプロンプトの末尾に区切りを1つ置けば、2回目以降はその部分がキャッシュの読み込みになり、通常の入力より大幅に安い単価で課金されます。モデルが受け取る内容は変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "システムプロンプトの世界観の説明を要約して短くし、1リクエストあたりの入力トークンを減らす。",
+        "correct": false,
+        "explanation": "システムプロンプトを短くすれば入力トークンは減りますが、世界観やルールの説明を削ることになり、回答の内容が変わるおそれがあります。キャッシュの読み込みで同じ部分を安く再利用できるなら、内容を削る必要はありません。"
+      },
+      {
+        "index": 2,
+        "text": "質問をMessage Batches APIにまとめて送り、割引の料金で処理してから回答を返す。",
+        "correct": false,
+        "explanation": "Message Batches APIは割引の料金で処理できますが、結果は非同期で後から返ります。ゲームの中でプレイヤーの質問にその場で答える用途には向かず、応答の体験を大きく損ないます。"
+      },
+      {
+        "index": 3,
+        "text": "ヘルプの応答をClaude Haiku 5.5に切り替え、同じ入力トークンをより低い単価で処理する。",
+        "correct": false,
+        "explanation": "より軽いティアに替えると単価は下がりますが、回答の品質と振る舞いが変わります。本問は動作を変えずにコストを下げる変更を求めており、ティアの変更はその条件に合いません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "プロンプトキャッシュは、リクエストの前半部分（ツール、システム、メッセージの順）を、cache_controlで指定したブロックまで丸ごと再利用する仕組みです。区切りまでの内容が完全に一致すれば、2回目以降はその部分がキャッシュの読み込みとして、通常の入力トークンより大幅に安い単価で課金されます。初回の書き込みは通常より少し高くなりますが、同じ前半部分を何度も使うほど効果が大きくなります。\n\n使用量のデータでcache_creation_input_tokensとcache_read_input_tokensがどちらも0で、入力トークンのほとんどが毎回同じシステムプロンプトだという点から、キャッシュがまったく使われていないと分かります。変わらない部分の末尾にキャッシュのブレークポイント（キャッシュする範囲の区切り）を1つ置くだけで、1日12万件のリクエストのそれぞれで約9,000トークンがキャッシュから読まれ、モデルが受け取る内容は一切変わりません。キャッシュの有効期間は既定で5分ですが、使われるたびに延びるので、この頻度なら切れることはほとんどありません。\n\n本番では、使用量のデータでキャッシュの項目が0のまま入力トークンが大きいときは、まず変わらない前半部分に区切りがあるかを確かめましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題70",
+    "questionText": "宿泊客と長いやり取りをするコンシェルジュのチャットでは、1つの会話は平均40往復で、毎回それまでの会話の全体をmessagesに入れて送っています。\n\nキャッシュのブレークポイントは、システムプロンプトの末尾に1つだけ置いています。会話の後半のリクエストの使用量は次のとおりです。\n\n\n\n\nturn 35:\n  cache_read_input_tokens:      3,200\n  cache_creation_input_tokens:      0\n  input_tokens:                41,800\nturn 36:\n  cache_read_input_tokens:      3,200\n  cache_creation_input_tokens:      0\n  input_tokens:                43,100\n\n\n\n\nシステムプロンプトの3,200トークンは再利用されていますが、会話の履歴の部分は毎回すべて通常の入力として課金されています。\n\n\n\n\n会話の内容を変えずに、入力のコストを最も大きく減らせる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "毎回、最後のメッセージの末尾にcache_controlを移していく。",
+        "correct": true,
+        "explanation": "正解。キャッシュは区切りまでの前半部分が完全に一致すれば再利用されます。会話では、前回のリクエストの内容がそのまま次のリクエストの前半になるため、最後のメッセージに区切りを置き、毎回それを後ろへ移していけば、前回までの履歴がキャッシュから読まれ、新しく足した分だけが通常の入力になります。これがローリングのブレークポイントで、モデルが受け取る会話は変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "会話の最初のユーザーメッセージにもブレークポイントを置き、会話の冒頭の部分をキャッシュする。",
+        "correct": false,
+        "explanation": "最初のユーザーメッセージに区切りを置くと、会話の冒頭の1往復ぶんは再利用されます。しかし履歴の大部分はその後ろに積み上がっていくため、通常の入力として課金される量はほとんど減りません。"
+      },
+      {
+        "index": 2,
+        "text": "システムプロンプトの途中にもう1つブレークポイントを置き、前半と後半を別々にキャッシュする。",
+        "correct": false,
+        "explanation": "システムプロンプトはすでに末尾の区切りで丸ごと再利用されています。その途中に区切りを足しても、キャッシュ済みの3,200トークンを分けるだけで、毎回課金されている会話の履歴には効きません。"
+      },
+      {
+        "index": 3,
+        "text": "20往復を超えた会話は古いやり取りを要約に置き換え、送る履歴のトークン数を減らす。",
+        "correct": false,
+        "explanation": "古いやり取りを要約に置き換えると入力は減りますが、モデルが受け取る会話の内容が変わり、宿泊客が前半に伝えた細かい希望が失われるおそれがあります。本問は会話の内容を変えずにコストを下げる変更を求めています。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "長い会話では、毎回それまでの履歴をすべて送るため、履歴の部分が入力トークンの大半を占めるようになります。プロンプトキャッシュは区切りまでの前半部分の完全一致で再利用されるので、変わらないシステムプロンプトの末尾に区切りを置くだけでは、毎回伸びていく履歴は再利用されません。\n\n会話では、前回のリクエストの全体が、次のリクエストの前半とそのまま一致します。そこで、毎回のリクエストで最後のメッセージに区切りを置き、会話が進むたびに後ろへ移していくと、前回書き込んだキャッシュを次のリクエストが読み込み、新しく追加した1往復ぶんだけが通常の入力になります。これがローリングのブレークポイントです。公式ドキュメントは、リクエストのトップレベルにcache_controlを付けて、この移動を自動で行わせる方法も示しています。\n\n使用量のデータでcache_read_input_tokensがシステムプロンプトの3,200トークンで止まり、input_tokensが毎ターン増えていることから、区切りが会話とともに動いていないと分かります。本番では、キャッシュの読み込みが一定のまま入力が伸び続けていたら、区切りが会話とともに動いているかを確かめましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題8",
+    "questionText": "契約者から届く問い合わせのメールを10種類の窓口に振り分ける仕組みです。1日に約3万通が届き、振り分けの正解率は95%以上が必須です。費用は、Claude Haiku 5.5で全件を処理する場合の2倍までに抑える必要があります。本番と同じ設定で評価した結果は次のとおりです。\n\nHaiku 5.5で全件を処理すると正解率は91%。迷った件はunsureと答えるよう指示すると、unsureは全体の約20%で、それ以外の件の正解率は99%\n\nClaude Sonnet 5.5で全件を処理すると正解率は94%、費用はHaiku 5.5の約2倍\n\nClaude Opus 5.5で全件を処理すると正解率は97%、費用はHaiku 5.5の約4倍。Haiku 5.5がunsureとした件に限ると正解率は90%\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Claude Haiku 5.5とOpus 5.5で全件を処理し、分かれた件はOpus 5.5の答えを採る。",
+        "correct": false,
+        "explanation": "2つのモデルの答えを比べる方法は、判定の確かさを上げたいときに使えます。しかし全件をOpus 5.5でも処理するため、費用はHaiku 5.5だけの場合の約5倍になり、2倍までという上限を大きく超えます。"
+      },
+      {
+        "index": 1,
+        "text": "Claude Haiku 5.5で先に振り分け、unsureの件は上位のOpus 5.5に回す。",
+        "correct": true,
+        "explanation": "正解。Haiku 5.5がunsureとしなかった約80%は正解率99%で、残りの約20%をOpus 5.5が正解率90%で振り分けると、全体の正解率は約97%になります。費用はHaiku 5.5の全件分に、Opus 5.5の約20%分（Haiku 5.5の全件分の約0.8倍）が加わって約1.8倍になり、2倍までの上限に収まります。"
+      },
+      {
+        "index": 2,
+        "text": "Claude Sonnet 5.5で全件を処理し、評価と同じ設定で本番に使う。",
+        "correct": false,
+        "explanation": "Sonnet 5.5は費用の上限には収まりますが、評価の正解率は94%で、95%以上という必須の条件を満たしません。1つのモデルで全件を処理する構成で正解率の条件を満たすのはOpus 5.5だけで、それは費用の上限を超えます。"
+      },
+      {
+        "index": 3,
+        "text": "Claude Haiku 5.5で全件を処理し、unsureの件は同じモデルで振り分け直す。",
+        "correct": false,
+        "explanation": "迷った件を同じモデルで振り分け直しても、同じモデルが同じ情報で判断するため、正解率が上がる裏付けはありません。評価で確かめたのは、unsureの件をOpus 5.5で振り分けた場合の正解率です。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "モデルのティアは1つに決める必要はなく、費用の低いモデルと上位のモデルを組み合わせる構成もあります。公式ドキュメントは、費用の低いモデルと最先端のモデルを組み合わせて、大半のトークンを低い単価で処理する複数モデルの戦略を紹介しており、その1つとして、軽いモデルが難しい判断を上位のモデルに回す形を挙げています。\n\nこの構成が成り立つには、軽いモデルがどの件で迷ったかを見分けられることと、その見分けが評価で信頼できることが必要です。本問では、Haiku 5.5がunsureと答えなかった件の正解率が99%と評価で確かめられています。軽いモデルで足りる件はその結果のまま使い、残りの件に上位のモデルを使います。\n\n1つのモデルで全件を処理すると正解率と費用の条件を両方満たすモデルがないことと、unsureの約20%をOpus 5.5に回しても費用は約1.8倍に収まることから、2つのモデルを組み合わせる構成が正解になります。\n\n本番では、上位のモデルに回す件の割合と、回した後の正解率を評価で定期的に確かめましょう。\n\n参考: https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題14",
+    "questionText": "あなたは、寄付者からの問い合わせに答えるエージェントをMessages APIで動かしています。リクエストには毎回同じ4つのツール定義と長いシステムプロンプトを含め、システムプロンプトの末尾にキャッシュのブレークポイントを置いています。サーバーは複数のワーカープロセスで動いています。\n\n使用量を見ると、ほとんどのリクエストでcache_creation_input_tokensが大きく、cache_read_input_tokensは0に近いままです。ツール定義を組み立てる処理は次のとおりです。\n\n\n\n\nenabled = {\"search_donor\", \"log_call\", \"send_receipt\", \"update_pledge\"}\ntools = [TOOL_DEFS[name] for name in enabled]\n\n\n\n\nモデルの動作を変えずに、最も大きく費用を削減できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "ツール定義を名前の順に並べるなど、毎回同じ順番で送るようにする。",
+        "correct": true,
+        "explanation": "正解。プロンプトキャッシュは、tools・system・messagesの順に並んだ先頭からブレークポイントまでが完全に一致したときに読み込まれます。Pythonの文字列の集合は、プロセスごとに要素を取り出す順番が変わることがあり、ワーカーごとにツールの並びが違えば先頭が一致しません。順番を固定すれば、同じ内容が毎回同じ形で送られ、キャッシュが読み込まれるようになります。"
+      },
+      {
+        "index": 1,
+        "text": "キャッシュの有効期間を5分から1時間に延ばす。",
+        "correct": false,
+        "explanation": "有効期間を延ばす方法は、問い合わせの間隔が5分を超えて、キャッシュが一致する前に消えてしまう場合に効きます。本問では、ツールの並びが違うために一致そのものが起きていないので、長く保持しても読み込みは増えません。"
+      },
+      {
+        "index": 2,
+        "text": "システムプロンプトの後に、2つ目のキャッシュのブレークポイントを置く。",
+        "correct": false,
+        "explanation": "ブレークポイントを増やす方法は、変わる頻度の違う部分が続くときに、それぞれの先頭を再利用させたい場合に使います。本問で一致しないのは最初に並ぶツール定義なので、その後ろにブレークポイントを足しても、先頭の不一致は解消しません。"
+      },
+      {
+        "index": 3,
+        "text": "ツール定義の説明を短くし、キャッシュに書き込むトークンを減らす。",
+        "correct": false,
+        "explanation": "説明を短くすると、1回あたりの入力トークンは少し減ります。しかし並びの違いによる不一致は残るため、毎回のキャッシュの書き込みは続きます。説明を削るとツールの使われ方が変わり、モデルの動作に影響するおそれもあります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "プロンプトキャッシュは、tools、system、messagesの順に並んだプロンプトの先頭から、ブレークポイントまでが完全に一致したときにだけ使われます。ツール定義はこの並びの最初にあり、公式ドキュメントはツール定義の変更がキャッシュ全体を無効にするとしています。\n\n本問のコードは、ツールの名前を集合（set）に入れ、その順番でツール定義を並べています。Pythonの文字列のハッシュはプロセスごとに変わるため、集合から取り出す順番もワーカープロセスごとに変わりえます。内容が同じでも並びが違えば先頭が一致せず、毎回キャッシュへの書き込みになります。公式ドキュメントも、JSONに変換するときにキーの順番を変える言語ではキャッシュが壊れるとして、順番を安定させるよう注意しています。\n\ncache_creation_input_tokensが毎回大きく、読み込みがほとんど起きていないことと、ツール定義を集合の順番で組み立てていることから、先頭が毎回変わっていると分かります。中身は変わっていないので、順番を固定するだけで動作を変えずに費用を下げられます。\n\n本番では、キャッシュの読み込みが少ないときに、まずブレークポイントより前の内容が毎回バイト単位で同じかを確かめましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題24",
+    "questionText": "チームのリーダーが、設備の点検報告書（日本語）をClaude Opus 5.5で要約するサービスを計画しています。月々の費用を見積もるため、以前に英語の資料で測った「1トークンはおよそ4文字」という換算を使い、報告書の文字数からトークン数を推定しました。\n\n試験的に1週間動かしたところ、応答のusageに記録された入力トークンは、見積もりを大きく上回りました。リーダーは本番の前に、見積もりを正確にやり直したいと考えています。\n\n\n\n\nトークン数を最も確実に見積もる方法はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "報告書のファイルのバイト数を数え、その値からトークン数を推定する。",
+        "correct": false,
+        "explanation": "バイト数は文字コードや書式によって変わり、トークン数とは決まった比率で結び付きません。日本語はUTF-8で1文字が複数バイトになるなど、推定の誤差がかえって大きくなりえます。"
+      },
+      {
+        "index": 1,
+        "text": "換算の比率を英語の資料でもう一度測り直し、その平均を使う。",
+        "correct": false,
+        "explanation": "英語の資料で測り直しても、測っているのは英語の文書での比率です。トークン数は言語や内容によって変わるため、日本語の報告書に当てはめると同じずれが残ります。"
+      },
+      {
+        "index": 2,
+        "text": "実際の報告書を、使うモデルを指定してトークンカウントで数える。",
+        "correct": true,
+        "explanation": "正解。トークンカウントのエンドポイント（messages/count_tokens）は、Messages APIと同じ形の入力を受け取り、指定したモデルのトークナイザーで入力トークン数を返します。使うモデルと実際の報告書で数えるため、言語や内容による違いも、モデルによるトークナイザーの違いも反映されます。料金はかかりません。"
+      },
+      {
+        "index": 3,
+        "text": "推定した値に安全率として2倍を掛け、予算を多めに確保する。",
+        "correct": false,
+        "explanation": "安全率を掛けると予算の不足は起きにくくなりますが、見積もりが正確になるわけではありません。実際のトークン数が分からないままで、予算を過大に取りすぎる場合も足りない場合も残ります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "トークン数は、文字数から一律の比率で決まるものではありません。言語や内容によって変わり、モデルのトークナイザーによっても変わります。\n\n公式ドキュメントは、送る前にメッセージのトークン数を知る方法としてトークンカウントのエンドポイント（messages/count_tokens）を案内しています。Messages APIと同じ形の入力（システムプロンプト・ツール・画像・PDF）を受け取り、指定したモデルで数えた入力トークン数を返し、利用は無料です（レート制限はあります）。また、Claude Opus 4.7以降のモデルは新しいトークナイザーを使い、同じ文章でも以前のモデルよりトークンが多くなるため、使う予定のモデルで数え直すよう求めています。\n\n英語の資料で作った換算を日本語の報告書に当てはめていることと、実際の使用量が見積もりを大きく上回ったことから、換算の前提が合っていないと分かります。推定の比率を直すのではなく、実物を使うモデルで数えるのが確実です。\n\n本番の見積もりでは、代表的な入力をいくつか選び、使うモデルを指定して実際に数えた値から積み上げましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/token-counting",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題26",
+    "questionText": "あなたは、ネットワークの障害の記録を調べて原因の候補を挙げるエージェントを、Claude Opus 5.5で動かしています。エフォートレベルは指定しておらず、このモデルの既定のmediumで動いています。\n\n原因の分析が浅いという声があり、エフォートレベルをhighに上げることを検討しています。上げる前に、使用量と応答時間への影響を見積もっておきたいと考えています。\n\n\n\n\nエフォートレベルを上げたときの予測として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "出力の上限が自動で広がり、max_tokensを超える応答も返るようになる。",
+        "correct": false,
+        "explanation": "max_tokensは、思考と回答を合わせた出力の固い上限で、エフォートレベルを上げても広がりません。公式ドキュメントは、高いエフォートレベルでは考える余地を残すためにmax_tokensを大きく設定するよう勧めています。上限を超える応答が返ることはありません。"
+      },
+      {
+        "index": 1,
+        "text": "入力トークンの単価が上がり、同じプロンプトでも入力の料金が高くなる。",
+        "correct": false,
+        "explanation": "入力トークンの単価はモデルごとに決まっており、エフォートレベルでは変わりません。エフォートレベルが変えるのは、モデルが応答にどれだけトークンを使うかという出力の側の動作です。"
+      },
+      {
+        "index": 2,
+        "text": "思考を含む出力トークンが増えやすく、費用と応答時間も増える。",
+        "correct": true,
+        "explanation": "正解。エフォートレベルは思考・回答・ツールの呼び出しを含む応答のすべてのトークンに影響し、高いレベルほど思考が長く、ツールの呼び出しも増えやすくなります。出力トークンが増えるため、費用と応答時間も増えると見積もるのが適切です。"
+      },
+      {
+        "index": 3,
+        "text": "思考のトークンは料金の対象外なので、費用は変わらず分析だけが深くなる。",
+        "correct": false,
+        "explanation": "思考に使ったトークンは出力トークンとして課金されます。思考の内容を応答に表示しない設定でも、課金は実際に使った思考のトークンに基づきます。費用が変わらないという見積もりは誤りです。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "エフォートレベルは、Claudeが応答にどれだけトークンを使うかを決める指定で、low・medium・high・xhigh・maxの段階があります。Claude Opus 5.5の既定はmediumで、ほかの多くのモデルの既定はhighです。\n\n公式ドキュメントによれば、エフォートレベルは回答の文章、ツールの呼び出しと引数、思考のすべてのトークンに影響します。高いレベルではClaudeが長く考え、ツールの呼び出しも増えやすくなります。出力トークンが増えれば、その分だけ費用と応答時間が増えます。また、max_tokensは思考と回答を合わせた固い上限なので、高いレベルでは大きめに設定する必要があります。\n\n決め手は、エフォートレベルが変えるのは入力の単価でも上限でもなく、出力に使うトークンの量だという点です。分析を深くする代わりに、何が増えるかを正しく見積もれるかが問われています。\n\n本番でエフォートレベルを上げるときは、自分たちの評価で品質の向上と、出力トークン・応答時間の増加を並べて比べましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/effort",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題37",
+    "questionText": "ある病院の予約窓口は、患者からのメッセージを「予約の変更」「診療内容の質問」「請求」の3つに振り分ける処理をClaude Sonnet 5.5で動かしています。エフォートレベルは指定しておらず、既定のhighで動いています。\n\n使用量を見ると、1件あたりの出力トークンの大半が思考に使われ、振り分けの結果が返るまでに数秒かかっています。評価用の500件で試したところ、エフォートレベルをlowにしても振り分けの正解率は変わりませんでした。\n\n\n\n\n正解率を保ったまま、応答を速くし費用を下げる変更として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "output_config.effortを\"low\"にする。",
+        "correct": true,
+        "explanation": "正解。エフォートレベルは、思考を含む応答のすべてのトークンにかかるモデルの動作の指定です。lowは最も効率がよく、速さと費用を優先する単純な作業に向いています。評価でlowでも正解率が変わらないことを確かめているため、品質を保ったまま思考の量を減らし、応答を速く安くできます。"
+      },
+      {
+        "index": 1,
+        "text": "振り分けの前に、メッセージを要約する処理を1段挟む。",
+        "correct": false,
+        "explanation": "前段で要約すると、長い入力を短くしたい場合には役立ちます。しかし本問で時間と費用を使っているのは振り分けの際の思考で、入力の長さではありません。呼び出しが1回増えるぶん、時間も費用もかえって増えます。"
+      },
+      {
+        "index": 2,
+        "text": "max_tokensを小さくし、出力の長さに上限をかける。",
+        "correct": false,
+        "explanation": "max_tokensは思考と回答を合わせた出力の上限です。思考の量はそのままで上限だけを小さくすると、振り分けの結果を書く前に出力が打ち切られ、stop_reasonがmax_tokensの応答が増えるおそれがあります。考える量そのものを減らす手段ではありません。"
+      },
+      {
+        "index": 3,
+        "text": "振り分けをMessage Batches APIに移し、割引の料金で処理する。",
+        "correct": false,
+        "explanation": "Message Batches APIは、結果を急がない大量の処理を割引の料金で非同期に流す場合に向いています。患者からのメッセージをその場で振り分ける窓口では、結果が返るまでの時間がかえって長くなり、応答を速くするという要件に反します。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "エフォートレベル（effort）は、Claudeが応答に使うトークンの量を1つのモデルの中で調整する指定で、Messages APIではoutput_config.effortに設定します。影響は回答の文章、ツールの呼び出し、思考のすべてのトークンに及びます。\n\n公式ドキュメントはlowを「最も効率がよく、速さと費用を優先する単純な作業向け」とし、待ち時間が重要な場合や単純な作業ではlowで応答時間と費用を大きく減らせるとしています。そのうえで、評価で品質が保たれることを確かめてから下げるよう勧めています。Claude Sonnet 5.5の既定はhighで、指定しなければ単純な振り分けにも多くの思考を使います。\n\n出力トークンの大半が思考に使われていることと、評価でlowでも正解率が変わらないと確かめていることが、正解を分けます。原因が考えすぎにあり、それを抑えても品質が落ちないと分かっているので、エフォートレベルを下げるのが最も直接的です。\n\n本番では、エフォートレベルを決め打ちにせず、自分たちの評価で段階ごとに品質と費用を比べて選びましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/effort",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題46",
+    "questionText": "ある介護事業者は、職員が書いたケアの記録から服薬の変更を抜き出し、看護師に通知する仕組みを作っています。社内の規程により、服薬の変更の見落としを防ぐため、抜き出しの再現率は98%以上でなければなりません。費用はできるだけ抑えたいと考えています。\n\n過去の記録600件で評価したところ、再現率はClaude Haiku 5.5が93%、Claude Sonnet 5.5が98.6%、Claude Opus 5.5が99.1%でした。費用はHaiku 5.5が最も低く、Opus 5.5が最も高くなります。\n\n\n\n\nこのモデルの選び方として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Claude Sonnet 5.5を採用し、評価と同じ設定で本番に使う。",
+        "correct": true,
+        "explanation": "正解。98%以上という必須の条件を満たすのはSonnet 5.5とOpus 5.5で、そのうち費用が低いのはSonnet 5.5です。品質の下限を満たす中で最も費用を抑えられるため、要件に最も合います。"
+      },
+      {
+        "index": 1,
+        "text": "Claude Haiku 5.5を採用し、見落とした分は職員があとで見つけて補う。",
+        "correct": false,
+        "explanation": "人による確認を組み合わせる方法は、モデルの誤りを許容できる業務では有効です。しかし本問の98%は規程で定めた必須の条件で、Haiku 5.5は評価で93%と下回っています。見落としを後から補う運用は、条件を満たさないモデルを採る理由になりません。"
+      },
+      {
+        "index": 2,
+        "text": "Claude Haiku 5.5を採用し、評価の合格の基準を93%に下げる。",
+        "correct": false,
+        "explanation": "評価の基準は、業務で必要な品質から決めるものです。規程で必須とされた98%を、モデルの結果に合わせて下げるのは本末転倒で、服薬の変更の見落としという守るべきリスクがそのまま残ります。"
+      },
+      {
+        "index": 3,
+        "text": "Claude Opus 5.5を採用し、最も高い再現率を確保する。",
+        "correct": false,
+        "explanation": "Opus 5.5も条件を満たしますが、Sonnet 5.5でもすでに98%を超えています。費用をできるだけ抑えるという要件に対して、必要以上に高いティアを選ぶことになります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "モデルのティアを選ぶときは、品質の下限のような必須の条件を先に当て、満たすものの中から費用や応答時間で選びます。安いティアは魅力的でも、評価で必須の基準を下回るなら選べません。\n\n公式ドキュメントは、速く費用の低いモデルから試す進め方を示しつつ、評価で性能が要件を満たすかを確かめ、足りない能力がある場合には上位のモデルに移すよう述べています。モデルを比べるときは、自分たちの用途に合わせた評価を作り、実際のデータで正確さや例外への対応を比べることが最も重要だとしています。\n\n再現率98%以上が規程で定めた必須の条件であることと、Haiku 5.5の評価が93%でそれを下回っていることが、モデルの選び方を決めます。費用の要件は、必須の条件を満たす候補の中で比べるときに使います。\n\n本番では、評価の結果を見る前に必須の基準を決めておき、結果に合わせて基準を動かさないようにしましょう。\n\n参考: https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題66",
+    "questionText": "広告のコピーが表現基準に合うかを判定するリクエストで、短い表現基準をシステムプロンプトに置き、その末尾にキャッシュのブレークポイントを付け、その後に審査するコピーを続けています。\n\nトークンカウントで測ったところ、ブレークポイントまでの長さは、使っているモデルでキャッシュできる最小の長さに届いていませんでした。\n\n\n\n\nこのリクエストを送ったときの予測として正しいものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "キャッシュへの書き込みの料金だけが毎回かかり、読み込みの割引は受けられない。",
+        "correct": false,
+        "explanation": "書き込みの料金がかかるのは、実際にキャッシュに書き込まれた場合です。最小の長さに満たない部分は書き込まれないため、通常の入力トークンとして課金されるだけで、書き込みの料金は発生しません。"
+      },
+      {
+        "index": 1,
+        "text": "APIが400エラーを返し、ブレークポイントの位置を直すよう求める。",
+        "correct": false,
+        "explanation": "400エラーになるのは、ブレークポイントの数が上限を超えた場合などです。最小の長さに満たないこと自体はエラーにならず、キャッシュされないまま通常どおり処理されます。"
+      },
+      {
+        "index": 2,
+        "text": "リクエストはエラーにならず、キャッシュを使わない通常の入力として処理される。",
+        "correct": true,
+        "explanation": "正解。最小の長さに満たないプロンプトは、cache_controlを付けてもキャッシュされません。公式ドキュメントは、その場合もエラーは返らず、キャッシュなしで処理されるとしています。"
+      },
+      {
+        "index": 3,
+        "text": "キャッシュの書き込みと読み込みのトークン数が、usageでどちらも0になる。",
+        "correct": true,
+        "explanation": "正解。キャッシュへの書き込みも読み込みも起きないため、usageのcache_creation_input_tokensとcache_read_input_tokensはどちらも0になります。公式ドキュメントは、この2つがともに0なら、多くの場合は最小の長さに満たずにキャッシュされなかったことを示すとしています。"
+      },
+      {
+        "index": 4,
+        "text": "足りない長さが自動で補われ、2回目のリクエストからキャッシュが読み込まれる。",
+        "correct": false,
+        "explanation": "APIが足りない長さを補う仕組みはありません。最小の長さに満たない部分は何度送ってもキャッシュされないため、2回目以降も読み込みは起きません。"
+      }
+    ],
+    "correctIndexes": [
+      2,
+      3
+    ],
+    "overallExplanation": "プロンプトキャッシュには、モデルごとにキャッシュできる最小の長さがあります。ブレークポイントまでのトークン数がそれに届かないと、cache_controlを付けてもキャッシュは作られません。\n\n公式ドキュメントは、最小の長さより短いプロンプトはcache_controlを付けてもキャッシュされず、エラーは返らずにキャッシュなしで処理されるとしています。キャッシュされたかどうかは応答のusageで確かめ、cache_creation_input_tokensとcache_read_input_tokensがともに0なら、キャッシュされていません。区切りを付けただけでは効果が出ないため、キャッシュしたい部分が十分に長いかを先に確かめる必要があります。\n\n決め手は、トークンカウントで測った長さが最小の長さに届いていないという条件です。そこから、エラーにもならず書き込みも起きないという2つの予測が導けます。\n\n本番でキャッシュの効果が出ないときは、ブレークポイントまでの長さが、使っているモデルの最小の長さを超えているかを最初に確かめましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題69",
+    "questionText": "あなたは、取引の明細から仕訳の候補を作るアプリをClaude Sonnet 5で動かしており、Claude Sonnet 5.5への移行を予定しています。以前に別のモデルへ移ったときは、出力の書き方が変わって下流の取り込み処理が失敗し、気づくまでに数日かかりました。\n\n手元には、過去に誤りが出た明細を含む300件の明細と、それぞれの正しい仕訳をまとめたゴールデンセットがあります。\n\n\n\n\n移行の計画として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "モデルの指定をエイリアスに変え、新しいモデルに自動で切り替わるようにする。",
+        "correct": false,
+        "explanation": "エイリアスは、常に最新のモデルを使いたい試作や開発で便利な指定です。本番でエイリアスを使うと、新しいモデルへの切り替わりが自分たちの確認なしに起き、以前の移行で起きた取り込みの失敗を防げません。"
+      },
+      {
+        "index": 1,
+        "text": "本番の全トラフィックを一度に切り替え、問い合わせが増えたら元に戻す。",
+        "correct": false,
+        "explanation": "問い合わせを合図に戻す方法では、問題に気づくのが利用者の被害が出た後になります。以前の移行で数日気づかなかったように、出力の書き方の変化は問い合わせが来るまで見えないことがあります。"
+      },
+      {
+        "index": 2,
+        "text": "ゴールデンセットで新旧のモデルの回帰評価を流し、差を確かめてから切り替える。",
+        "correct": true,
+        "explanation": "正解。同じ入力で新旧のモデルの出力を比べる回帰評価を流すと、正確さの変化に加えて、出力の書き方の変化も切り替えの前に見つけられます。過去に誤りが出た明細を含むゴールデンセットを使うため、以前に起きた種類の失敗も確かめられます。"
+      },
+      {
+        "index": 3,
+        "text": "新しいモデルの公開されたベンチマークを確かめ、旧モデルより高ければ切り替える。",
+        "correct": false,
+        "explanation": "公開ベンチマークは、モデルの全体的な能力を比べる目安になります。しかし自社の明細と仕訳の形式での正確さや、出力の書き方の変化は測れません。ベンチマークが高くても、下流の取り込みが失敗する可能性は残ります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "モデルのリリースの間では、同じプロンプトでも出力の内容や書き方が変わることがあります。移行の前に回帰評価で動作の変化を確かめておくことが、リリース計画の中心です。\n\n公式ドキュメントは、モデルを切り替えるかを決める手順として、まず自分たちの用途に合わせた評価を作ることを挙げ、良い評価セットを持つことが最も重要だとしています。そのうえで、実際のプロンプトとデータで試し、回答の正確さ・品質・例外への対応をモデルの間で比べるよう述べています。エフォートレベルの段階もモデルによって調整が違うため、以前のモデルの設定を持ち込まずに評価し直すよう勧めています。\n\n決め手は、以前の移行で出力の書き方の変化に数日気づかなかったことと、正しい仕訳を持つゴールデンセットがすでにあることです。切り替えの前に同じ入力で新旧を比べれば、その種類の失敗を本番の前に捕まえられます。\n\n本番では、回帰評価をモデルの移行のたびに流せる形にしておき、結果を見て切り替えを判断しましょう。\n\n参考: https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+    "domain": "モデルの選択と最適化",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  }
+]</script>
+<script>
+"use strict";
+
+// ---------- データ ----------
+const allQuestions = JSON.parse(document.getElementById("quiz-data").textContent);
+let questions = [];   // 絞り込み・並べ替えをした後の出題リスト
+let current = 0;      // いま表示している問題の位置
+let answers = new Map(); // 問題のキー -> 選んだindexの配列（回答済みのものだけ）
+
+const $ = (id) => document.getElementById(id);
+
+// 問題を一意に区別するキー（問題番号は問題集ごとに重なるため、ファイル名と組み合わせる）
+const keyOf = (q) => (q.sourceFile || "") + "#" + q.questionLabel;
+
+// 「CCDV-F_問題集No.1（日本語問題集）.json」→「No.1」
+const shortSource = (f) => (f && (f.match(/No\.\d+/) || [f])[0]) || "";
+
+// ---------- 表示用の小さな部品 ----------
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else node.setAttribute(k, v);
+  }
+  for (const c of [].concat(children)) node.append(c);
+  return node;
+}
+
+// 段落の中のURLだけをリンクにする（innerHTMLを使わないので、データ中の記号がHTMLとして解釈されることはない）
+function textWithLinks(text) {
+  const frag = document.createDocumentFragment();
+  const re = /https?:\/\/[^\s）)」]+/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    frag.append(text.slice(last, m.index));
+    frag.append(el("a", { href: m[0], target: "_blank", rel: "noopener", text: m[0] }));
+    last = m.index + m[0].length;
+  }
+  frag.append(text.slice(last));
+  return frag;
+}
+
+// 英数字や記号が大半を占める塊をコードとみなす（コード中の日本語コメントは許す）
+function looksLikeCode(block) {
+  const chars = block.replace(/\s/g, "");
+  if (chars.length === 0) return false;
+  const ascii = chars.replace(/[^\x21-\x7e]/g, "").length;
+  return ascii / chars.length > 0.6 && /[=(){}\[\]:<>$#-]/.test(block);
+}
+
+// 空行（3つ以上の改行）で区切られた塊ごとに、コードは<pre>、それ以外は段落として描く
+function renderRichText(text, container) {
+  container.replaceChildren();
+  for (const block of text.split(/\n{3,}/)) {
+    if (!block.trim()) continue;
+    if (looksLikeCode(block)) {
+      container.append(el("pre", { text: block.replace(/^\n+|\s+$/g, "") }));
+    } else {
+      for (const para of block.split(/\n{2}/)) {
+        if (para.trim()) container.append(el("p", {}, textWithLinks(para.trim())));
+      }
+    }
+  }
+}
+
+// ---------- 出題リストの作成 ----------
+function setupFilters() {
+  const fill = (select, values, labelOf) => {
+    select.length = 1; // 「すべて」だけ残す
+    for (const v of values) select.append(el("option", { value: v, text: labelOf(v) }));
+  };
+  const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort();
+  fill($("filterCategory"), uniq(allQuestions.map((q) => q.pythonCategory)), (v) => v);
+  fill($("filterSource"), uniq(allQuestions.map((q) => q.sourceFile)), shortSource);
+  $("filterCategory").parentElement.classList.toggle("hidden", $("filterCategory").length === 1);
+  $("filterSource").parentElement.classList.toggle("hidden", $("filterSource").length === 1);
+}
+
+function buildQuestionList() {
+  const cat = $("filterCategory").value;
+  const src = $("filterSource").value;
+  questions = allQuestions.filter((q) => (!cat || q.pythonCategory === cat) && (!src || q.sourceFile === src));
+  if ($("shuffle").checked) {
+    // Fisher-Yatesのシャッフル
+    for (let i = questions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [questions[i], questions[j]] = [questions[j], questions[i]];
+    }
+  }
+  current = 0;
+  $("result").classList.add("hidden");
+  $("quiz").classList.remove("hidden");
+  render();
+}
+
+// ---------- 1問の表示 ----------
+function render() {
+  const q = questions[current];
+  const total = questions.length;
+  $("count").textContent = total ? `${current + 1}/${total}` : "0/0";
+  $("barFill").style.width = total ? `${countAnswered() / total * 100}%` : "0";
+  if (!q) { $("label").textContent = "該当する問題がありません"; return; }
+
+  const isMulti = q.correctIndexes.length > 1;
+  const picked = answers.get(keyOf(q)); // 未回答ならundefined
+  const answered = picked !== undefined;
+
+  $("meta").textContent = [shortSource(q.sourceFile), q.pythonCategory].filter(Boolean).join(" ／ ");
+  $("label").textContent = q.questionLabel + ":";
+
+  // 問題文の最後の塊（「〜はどれですか。」）は本文と分けて表示する
+  const blocks = q.questionText.split(/\n{3,}/);
+  const ask = blocks.length > 1 ? blocks.pop() : "";
+  renderRichText(blocks.join("\n\n\n"), $("qtext"));
+  $("ask").textContent = ask.trim();
+
+  // 選択肢
+  const box = $("choices");
+  box.replaceChildren();
+  for (const c of q.choices) {
+    const isCorrect = q.correctIndexes.includes(c.index);
+    const isPicked = answered && picked.includes(c.index);
+    const wrap = el("div", { class: "choice" });
+    const input = el("input", { type: isMulti ? "checkbox" : "radio", name: "choice", value: String(c.index) });
+    if (isPicked) input.checked = true;
+    if (answered) input.disabled = true;
+
+    const textCol = el("div");
+    if (answered && isCorrect) textCol.append(el("span", { class: "tag ok", text: "正解" }), el("br"));
+    if (answered && isPicked && !isCorrect) textCol.append(el("span", { class: "tag ng", text: "回答は不正解です" }), el("br"));
+    textCol.append(c.text);
+    wrap.append(el("label", {}, [input, textCol]));
+
+    if (answered) {
+      wrap.classList.add("answered");
+      if (isCorrect) wrap.classList.add("correct");
+      else if (isPicked) wrap.classList.add("wrong");
+      const expl = el("div", { class: "expl" }, [el("h4", { text: "説明" })]);
+      const body = el("div");
+      renderRichText(c.explanation || "", body);
+      expl.append(body);
+      wrap.append(expl);
+    }
+    box.append(wrap);
+  }
+
+  // 正解・不正解のバナー
+  const banner = $("banner");
+  if (answered) {
+    const ok = isCorrectAnswer(q, picked);
+    banner.className = "banner " + (ok ? "ok" : "ng");
+    banner.replaceChildren(
+      el("span", { class: "icon", text: ok ? "✔" : "!" }),
+      el("span", { text: ok ? "正解です。" : "不正解です。詳細については、説明とリソースを確認してください。" })
+    );
+  } else {
+    banner.className = "banner hidden";
+  }
+
+  // 全体的な説明
+  $("overall").classList.toggle("hidden", !answered);
+  if (answered) {
+    renderRichText(q.overallExplanation || "", $("overallBody"));
+    $("domain").textContent = q.domain || "";
+  }
+
+  $("answerBtn").classList.toggle("hidden", answered);
+  $("prevBtn").disabled = current === 0;
+  $("nextBtn").disabled = current >= total - 1;
+  window.scrollTo(0, 0);
+}
+
+function countAnswered() {
+  return questions.filter((q) => answers.has(keyOf(q))).length;
+}
+
+// 選んだものと正解の集合が完全に一致したときだけ正解（2つ選ぶ問題で1つだけ合っていても不正解）
+function isCorrectAnswer(q, picked) {
+  const a = [...picked].sort().join(",");
+  const b = [...q.correctIndexes].sort().join(",");
+  return a === b;
+}
+
+// ---------- 操作 ----------
+$("answerBtn").addEventListener("click", () => {
+  const q = questions[current];
+  const picked = [...document.querySelectorAll('input[name="choice"]:checked')].map((i) => Number(i.value));
+  const need = q.correctIndexes.length;
+  if (picked.length === 0) { alert("選択肢を選んでください。"); return; }
+  if (need > 1 && picked.length !== need) { alert(`${need}つ選択してください。`); return; }
+  answers.set(keyOf(q), picked);
+  render();
+});
+$("prevBtn").addEventListener("click", () => { if (current > 0) { current--; render(); } });
+$("nextBtn").addEventListener("click", () => { if (current < questions.length - 1) { current++; render(); } });
+$("finishBtn").addEventListener("click", showResult);
+for (const id of ["filterCategory", "filterSource", "shuffle"]) $(id).addEventListener("change", buildQuestionList);
+
+// 別のJSON（元の問題集など）を読み込む。ファイル選択で渡されたものはブラウザが読ませてくれる
+$("fileInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data) || !data[0] || !data[0].choices) throw new Error("問題の配列ではありません");
+    allQuestions.length = 0;
+    // 元の問題集にはsourceFileがないので、ファイル名を入れておく（回答の記録のキーに使う）
+    data.forEach((q) => allQuestions.push({ ...q, sourceFile: q.sourceFile || file.name }));
+    answers = new Map();
+    document.title = file.name;
+    setupFilters();
+    buildQuestionList();
+  } catch (err) {
+    alert("読み込めませんでした: " + err.message);
+  }
+  e.target.value = "";
+});
+
+// ---------- 結果 ----------
+function showResult() {
+  const rows = questions.map((q, i) => {
+    const picked = answers.get(keyOf(q));
+    const state = picked === undefined ? "未回答" : isCorrectAnswer(q, picked) ? "正解" : "不正解";
+    return { q, i, state };
+  });
+  const ok = rows.filter((r) => r.state === "正解").length;
+  const done = rows.filter((r) => r.state !== "未回答").length;
+
+  const table = el("table", {}, [el("tr", {}, ["問題集", "問題", "ドメイン", "結果"].map((t) => el("th", { text: t })))]);
+  for (const r of rows) {
+    const jump = el("button", { class: "link", text: r.q.questionLabel });
+    jump.addEventListener("click", () => {
+      current = r.i;
+      $("result").classList.add("hidden");
+      $("quiz").classList.remove("hidden");
+      render();
+    });
+    table.append(el("tr", {}, [
+      el("td", { text: shortSource(r.q.sourceFile) }),
+      el("td", {}, jump),
+      el("td", { text: r.q.domain || "" }),
+      el("td", { class: r.state === "正解" ? "ok" : r.state === "不正解" ? "ng" : "", text: r.state }),
+    ]));
+  }
+
+  const back = el("button", { class: "btn", text: "問題に戻る" });
+  back.addEventListener("click", () => { $("result").classList.add("hidden"); $("quiz").classList.remove("hidden"); });
+  $("result").replaceChildren(
+    el("h2", { text: `結果: ${ok} / ${questions.length} 問正解` }),
+    el("p", { text: `回答した問題: ${done} 問（正答率 ${done ? Math.round((ok / done) * 100) : 0}%）` }),
+    back,
+    table
+  );
+  $("quiz").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+
+setupFilters();
+buildQuestionList();
+</script>
+</body>
+</html>

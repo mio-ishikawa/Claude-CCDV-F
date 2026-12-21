@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCDV-F 分野別: Claude Code</title>
+<style>
+  :root {
+    --accent: #5624d0; --accent-soft: #eee8fb;
+    --ok: #1e6b3a; --ok-bg: #eaf7ef; --ok-tag: #8fd3a6;
+    --ng: #c0282d; --ng-bg: #fdecec; --ng-tag: #f5b5b5;
+    --border: #d1d2e0; --text: #2d2f31; --muted: #6a6f73; --code-bg: #f7f9fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--text); background: #fff; line-height: 1.75; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; font-size: 14px; }
+  .toolbar select, .toolbar label { font: inherit; }
+  .toolbar select { padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; }
+  .badge { background: #c0c4fc; color: #1d1e6b; font-weight: 700; font-size: 12px; padding: 2px 10px; border-radius: 4px; }
+
+  .progress { display: flex; align-items: center; gap: 16px; background: #f7f9fa; padding: 10px 12px; border-radius: 4px; }
+  .progress .count { min-width: 64px; }
+  .bar { flex: 1; height: 12px; background: #d1d2e0; border-radius: 2px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--accent); color: var(--accent); background: #fff; font-weight: 700; padding: 8px 14px; border-radius: 6px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  .banner { display: flex; gap: 12px; align-items: center; border: 1px solid; border-radius: 8px; padding: 14px 18px; margin-top: 16px; font-weight: 700; }
+  .banner.ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+  .banner.ng { border-color: var(--ng); background: #fff; color: var(--text); }
+  .banner .icon { font-size: 22px; color: var(--ng); }
+  .banner.ok .icon { color: var(--ok); }
+
+  .meta { color: var(--muted); font-size: 13px; margin-top: 20px; }
+  h2 { font-size: 16px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 12px; white-space: pre-wrap; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; overflow-x: auto; font-family: Consolas, "BIZ UDGothic", monospace; font-size: 13.5px; line-height: 1.55; margin: 0 0 12px; }
+  .ask { font-weight: 400; margin: 24px 0 16px; }
+
+  .choice { border: 1px solid var(--border); border-radius: 4px; margin-bottom: 14px; }
+  .choice label { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; cursor: pointer; font-weight: 700; }
+  .choice input { margin-top: 6px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+  .choice.answered label { cursor: default; }
+  .choice.correct { border-color: var(--ok); }
+  .choice.correct > label { background: var(--ok-bg); }
+  .choice.wrong { border-color: var(--ng); }
+  .choice.wrong > label { background: var(--ng-bg); }
+  .choice.answered:not(.correct):not(.wrong) label { color: var(--muted); font-weight: 400; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 2px; margin-bottom: 4px; }
+  .tag.ok { background: var(--ok-tag); color: #0d3d1f; }
+  .tag.ng { background: var(--ng-tag); color: #6b0f12; }
+  .expl { border-top: 1px solid var(--border); padding: 12px 20px 14px; font-size: 14.5px; }
+  .choice.correct .expl { border-color: var(--ok); }
+  .choice.wrong .expl { border-color: var(--ng); }
+  .expl h4, .card h4 { margin: 0 0 4px; font-size: 13px; }
+  .expl p, .card p { margin: 0 0 10px; white-space: pre-wrap; }
+
+  .card { border: 1px solid var(--border); padding: 16px 20px; margin-top: 24px; font-size: 14.5px; }
+  .card a { color: var(--accent); word-break: break-all; }
+  .nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; }
+  .hidden { display: none !important; }
+
+  .result h2 { font-size: 22px; }
+  .result table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 12px; }
+  .result th, .result td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  .result td.ok { color: var(--ok); font-weight: 700; }
+  .result td.ng { color: var(--ng); font-weight: 700; }
+  .result button.link { background: none; border: none; color: var(--accent); text-decoration: underline; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="toolbar">
+    <span class="badge">Claude Code（36問）</span>
+    <label>区分
+      <select id="filterCategory"><option value="">すべて</option></select>
+    </label>
+    <label>問題集
+      <select id="filterSource"><option value="">すべて</option></select>
+    </label>
+    <label><input type="checkbox" id="shuffle"> 順番をシャッフル</label>
+    <span style="flex:1"></span>
+    <label class="btn" style="font-weight:400">別のJSONを開く
+      <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    </label>
+  </div>
+
+  <section id="quiz">
+    <div class="progress">
+      <span class="count" id="count"></span>
+      <div class="bar"><div id="barFill"></div></div>
+      <button class="btn" id="finishBtn">テストを完了する</button>
+    </div>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <div class="meta" id="meta"></div>
+    <h2 id="label"></h2>
+    <div class="qtext" id="qtext"></div>
+    <p class="ask" id="ask"></p>
+    <div id="choices"></div>
+
+    <div id="overall" class="hidden">
+      <div class="card"><h4>全体的な説明</h4><div id="overallBody"></div></div>
+      <div class="card"><h4>ドメイン</h4><p id="domain"></p></div>
+    </div>
+
+    <div class="nav">
+      <button class="btn" id="prevBtn">← 前へ</button>
+      <button class="btn primary" id="answerBtn">回答する</button>
+      <button class="btn" id="nextBtn">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" class="result hidden"></section>
+</main>
+
+<script id="quiz-data" type="application/json">[
+  {
+    "questionLabel": "問題10",
+    "questionText": "Claude Codeを使う開発者が、長い時間の作業をしています。最近、セッションの途中で自動のコンパクションが頻繁に起きるようになりました。\n\n開発者は、接続しているMCPサーバーのツールの定義が多いことや、CLAUDE.mdが長いことが原因ではないかと考えており、今のコンテキストを何がどれだけ占めているのかを確かめてから対処を決めたいと考えています。\n\n\n\n\nこの開発者が最初に行う操作として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "/memoryを開き、読み込まれているCLAUDE.mdの長さを1つずつ確かめる。",
+        "correct": false,
+        "explanation": "/memoryは、CLAUDE.mdや自動メモリのファイルを開いて編集するためのコマンドです。記憶のファイルの長さは確かめられますが、MCPのツールの定義など、ほかの項目と比べてどれが大きいかは分かりません。"
+      },
+      {
+        "index": 1,
+        "text": "/contextを実行し、コンテキストを占めている項目の内訳を確かめる。",
+        "correct": true,
+        "explanation": "正解。/contextは、今のコンテキストの使用量を色分けした格子で示し、ツールの定義や記憶のファイルなどの項目ごとの内訳を確かめられるコマンドです。コンテキストを多く使うツールや記憶のファイルの肥大について、減らすための提案も表示されます。"
+      },
+      {
+        "index": 2,
+        "text": "/usageを実行し、セッションの費用の内訳から占めている項目を推し量る。",
+        "correct": false,
+        "explanation": "/usageは、セッションの費用やプランの使用量の上限、利用の統計を表示するコマンドです。費用の内訳から、今のコンテキストの中でどの項目がどれだけを占めているかまでは分かりません。"
+      },
+      {
+        "index": 3,
+        "text": "/compactを実行し、要約の前後で会話の長さがどう変わるかを比べる。",
+        "correct": false,
+        "explanation": "/compactは、これまでの会話を要約してコンテキストを空けるコマンドです。会話は短くなりますが、何がコンテキストを占めていたかは分からず、ツールの定義のように会話以外が原因なら、すぐにまた埋まります。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Claude Codeの/contextは、今のコンテキストの使用量を色分けした格子で表示するコマンドです。公式のコマンドの一覧によると、コンテキストを多く使うツールや記憶のファイルの肥大に対する最適化の提案と、容量の警告も示し、allを付けると項目ごとの内訳を展開できます。会話が長くなったときに、何がウィンドウを埋めているかを見るのが/context、要約して空けるのが/compactという使い分けです。\n\n本問の開発者は、MCPのツールの定義やCLAUDE.mdが原因ではないかと考えつつ、「何がどれだけ占めているかを確かめてから対処を決めたい」としています。項目ごとの内訳を一度に見られるのは/contextで、要約や記憶のファイルの編集は、原因が分かってから選ぶ対処です。\n\nコンテキストの問題では、まず内訳で原因の項目を特定し、それから削る・要約する・分けるのどれにするかを決めます。\n\n参考: https://code.claude.com/docs/en/commands",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題14",
+    "questionText": "ある法律事務所は、契約書のレビューの手順をClaude Codeのスキルにしました。.claude/skills/contract-review/SKILL.mdのfrontmatterのdescriptionは、事務所の契約審査の方針の成り立ち、対象とする法令の一覧、過去の改訂の経緯を説明する約2,000字の文章で、その最後に「契約書のリスクの洗い出しや条項のレビューを頼まれたときに使う」と書いています。when_to_useは使っていません。\n\n/contract-reviewと入力すれば期待どおりに動きますが、所員が「この業務委託契約のリスクを洗い出して」と依頼しても、Claudeはこのスキルを使わずに一般的な説明を返します。\n\n\n\n\nこのスキルが自動で使われない原因に最も直接的に対処する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "descriptionの先頭に用途と使う場面を書き、方針の経緯は本文に移す。",
+        "correct": true,
+        "explanation": "正解。スキルの一覧では、descriptionとwhen_to_useを合わせた文章が1,536字で切られるため、公式ドキュメントは主な用途を先に書くよう勧めています。約2,000字の最後にある用途は一覧に載っておらず、先頭に用途と使う場面を置けば、Claudeが依頼に合うスキルだと判断できます。"
+      },
+      {
+        "index": 1,
+        "text": "スキルを.claude/skillsから~/.claude/skillsに移す。",
+        "correct": false,
+        "explanation": "~/.claude/skillsは、自分のすべてのプロジェクトで使う個人のスキルの置き場です。置き場を変えても使える範囲が変わるだけで、スキルの一覧に載るdescriptionの中身は同じなので、用途の部分が切られる問題は残ります。"
+      },
+      {
+        "index": 2,
+        "text": "CLAUDE.mdに「契約の依頼ではcontract-reviewを使うこと」と書き足す。",
+        "correct": false,
+        "explanation": "CLAUDE.mdに書くと、そのスキルを使う割合は上がるかもしれませんが、毎回の会話に指示が読み込まれ、スキルを増やすたびに書き足す必要があります。スキルを使うかどうかの判断には本来descriptionが使われるので、そこを直すのが筋です。"
+      },
+      {
+        "index": 3,
+        "text": "descriptionの後半の文章をwhen_to_useに移し、2つの項目に分ける。",
+        "correct": false,
+        "explanation": "when_to_useは、起動の言い回しや依頼の例のような、いつ使うかの補足を書く項目です。一覧ではdescriptionの後ろに付け足され、合わせて1,536字の上限に数えられるので、同じ文章を分けて移しても用途の部分は切られたままです。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeは、スキルの名前とdescriptionを並べた一覧をコンテキストに入れ、Claudeはそれを読んで、どのスキルをいつ使うかを決めます。公式ドキュメントによると、一覧ではdescriptionとwhen_to_useを合わせた文章が1,536字で切られるため、主な用途を先に書くよう勧めています。スキルの本文は、スキルが使われたときに初めて読み込まれます。\n\n本問のdescriptionは約2,000字で、用途と使う場面が最後に書かれています。/contract-reviewで直接呼べば動くので、本文ではなく一覧に載る部分に原因があり、用途の部分が上限より後ろにあって切られていると分かります。方針の成り立ちや法令の一覧は使うときに読めばよい情報なので本文に移し、descriptionは用途から書き始めます。\n\nスキルが自動で使われないときは、一覧に実際に載る先頭の部分に、利用者が使う言葉と使う場面が入っているかを確かめます。\n\n参考: https://code.claude.com/docs/en/skills",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題19",
+    "questionText": "あなたのチームは、保険金の請求のファイルを数百件読み、不備の傾向をまとめるclaims-auditのスキルを作りました。スキルの手順は、それだけで完結するように書かれています。\n\nこのスキルをメインの会話で使うと、読んだファイルの中身でコンテキストが埋まり、それまでに話し合っていた方針が会話から抜け落ちてしまいます。チームは、スキルを別のコンテキストで実行させ、まとめの結果だけをメインの会話で受け取りたいと考えています。\n\n\n\n\nこの要件に最も適したスキルの設定はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "SKILL.mdのfrontmatterにcontext: forkを書く。",
+        "correct": true,
+        "explanation": "正解。frontmatterにcontext: forkを書くと、Claude Codeは新しいサブエージェントを起動し、スキルの内容をそのプロンプトとして渡します。ファイルの読み込みはサブエージェントのコンテキストで行われるので、メインの会話はまとめの結果を受け取るだけで済みます。"
+      },
+      {
+        "index": 1,
+        "text": "スキルを呼ぶ前に/compactで会話を短くしておく。",
+        "correct": false,
+        "explanation": "/compactで先に会話を短くしても、スキルを実行すれば同じようにファイルの中身でコンテキストが埋まります。要約の時点で話し合いの細部が失われるおそれもあり、要件を満たしません。"
+      },
+      {
+        "index": 2,
+        "text": "frontmatterのallowed-toolsでReadだけを許し、読むファイルを減らす。",
+        "correct": false,
+        "explanation": "allowed-toolsは、スキルの実行中に確認なしで使えるツールを決める設定です。使えるツールを絞っても、読むファイルの数は変わらず、読んだ中身がメインの会話のコンテキストに積み上がることも変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "本文に、ファイルを読むたびに要約してから次へ進むよう書き加える。",
+        "correct": false,
+        "explanation": "要約しながら進めると積み上がる量は減るかもしれませんが、読んだファイルの中身はいったんメインの会話に入ります。数百件のファイルでは要約も積み上がり、方針が抜け落ちる問題は残ります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeのスキルは、frontmatterのcontextをforkにすると、サブエージェントの別のコンテキストで実行されます。公式ドキュメントによると、agentの項目で指定した種類のサブエージェント（省略時はgeneral-purpose）が起動し、スキルの内容をプロンプトとして受け取ります。サブエージェントは会話の履歴を見ないので、スキルの手順はそれだけで完結している必要があります。\n\n本問では「読んだファイルの中身でメインの会話のコンテキストが埋まる」ことが問題で、「別のコンテキストで実行させ、結果だけを受け取りたい」という要件があります。手順がそれだけで完結するように書かれているという条件も、forkの前提を満たしています。\n\nスキルの設定を選ぶ問題では、読み込む量を減らしたいのか、読み込む場所を分けたいのかを見分けます。\n\n参考: https://code.claude.com/docs/en/skills",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題23",
+    "questionText": "あなたのチームのリポジトリには、次の3つのCLAUDE.mdがあります。editorialのCLAUDE.mdには、記事のデータを扱うときの表記の規則が書かれています。\n\n\n\n\n/repo/CLAUDE.md\n/repo/apps/web/CLAUDE.md\n/repo/apps/web/editorial/CLAUDE.md\n\n\n\n\nあなたは/repo/apps/webでclaudeを起動して作業を始めました。\n\n\n\n\nこのときのCLAUDE.mdの読み込みについて正しい説明はどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "editorialのCLAUDE.mdも起動時に読み込まれ、/contextのMemory filesに並ぶ。",
+        "correct": false,
+        "explanation": "サブディレクトリのCLAUDE.mdは必要になったときに読み込まれるため、起動時の/contextのMemory filesには表示されません。読み込まれたときに、そのパスを示す行が表示されます。"
+      },
+      {
+        "index": 1,
+        "text": "/repo/CLAUDE.mdは読み込まれず、apps/web以下のCLAUDE.mdだけが使われる。",
+        "correct": false,
+        "explanation": "起動したディレクトリより上にあるCLAUDE.mdも読み込みの対象です。モノレポの共通の規則をルートのCLAUDE.mdに書いておけば、サブディレクトリで起動しても使われます。読み込ませたくない場合は、claudeMdExcludesの設定で除外します。"
+      },
+      {
+        "index": 2,
+        "text": "editorialのCLAUDE.mdは、apps/webのCLAUDE.mdから@で読み込んだときだけ使われる。",
+        "correct": false,
+        "explanation": "@の読み込みは、CLAUDE.mdから別のファイルを取り込むための書き方です。サブディレクトリのCLAUDE.mdは、@で取り込まなくても、そのディレクトリのファイルを扱ったときに自動で読み込まれます。"
+      },
+      {
+        "index": 3,
+        "text": "/repo/CLAUDE.mdは起動時に読み込まれる。",
+        "correct": true,
+        "explanation": "正解。Claude Codeは、起動したディレクトリから上の階層をたどり、その途中にあるCLAUDE.mdを起動時に読み込みます。/repo/CLAUDE.mdは/repo/apps/webより上にあるので、/repo/apps/web/CLAUDE.mdと一緒に読み込まれます。"
+      },
+      {
+        "index": 4,
+        "text": "editorialのCLAUDE.mdは、その中のファイルを扱ったときに読み込まれる。",
+        "correct": true,
+        "explanation": "正解。起動したディレクトリより下にあるCLAUDE.mdは、起動時には読み込まれません。Claudeがそのサブディレクトリのファイルを読む、書く、編集するときに、そのディレクトリのCLAUDE.mdが読み込まれます。"
+      }
+    ],
+    "correctIndexes": [
+      3,
+      4
+    ],
+    "overallExplanation": "Claude Codeは、起動したディレクトリより上の階層にあるCLAUDE.mdとCLAUDE.local.mdを起動時に読み込み、サブディレクトリにあるものは必要になったときに読み込みます。公式ドキュメントによると、サブディレクトリのCLAUDE.mdは、Claudeがそのサブディレクトリの別のファイルを読む、書く、編集するときに1回読み込まれます。見つかったファイルは互いに置き換わらず、ルートから作業ディレクトリへ向かう順に並べてコンテキストに入ります。\n\n本問では/repo/apps/webで起動しているので、上にある/repo/CLAUDE.mdと、起動したディレクトリの/repo/apps/web/CLAUDE.mdは起動時に読み込まれます。editorialのCLAUDE.mdは下の階層にあるため、記事のデータのファイルを扱ったときに初めて読み込まれます。\n\n階層の問題では、起動したディレクトリを基準に、各ファイルが上にあるか下にあるかを最初に見分けます。\n\n参考: https://code.claude.com/docs/en/memory",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題63",
+    "questionText": "あなたは、ケアプランの下書きを作る手順をClaude Codeのスキルにしています。SKILL.mdは約1,800行あり、介護の規程の全文と、40件の記入の例がすべて本文に入っています。\n\nこのスキルを使うたびに大量の内容がコンテキストに読み込まれますが、実際の依頼で必要になるのは、規程のうち数項目と、似た事例の例が数件だけです。\n\n\n\n\nこの要件に最も適したスキルの作り方はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "frontmatterにcontext: forkを書き、別のコンテキストで実行させる。",
+        "correct": false,
+        "explanation": "context: forkは、スキルをサブエージェントの別のコンテキストで実行し、メインの会話を汚さないようにする設定です。サブエージェントにはスキルの本文がすべて渡るので、1回の実行で読み込む量は減りません。"
+      },
+      {
+        "index": 1,
+        "text": "規程の全文をCLAUDE.mdに移し、毎回の会話の最初に読み込ませる。",
+        "correct": false,
+        "explanation": "CLAUDE.mdの内容は、スキルを使うかどうかにかかわらず、毎回の会話の最初に読み込まれます。スキルを使わない会話にまで規程の全文が入ることになり、読み込む量はかえって増えます。"
+      },
+      {
+        "index": 2,
+        "text": "例の数だけスキルを分け、どれにも同じdescriptionを付ける。",
+        "correct": false,
+        "explanation": "同じdescriptionのスキルが並ぶと、Claudeはどれを使えばよいかを判断できません。スキルの一覧も長くなり、規程の全文を毎回読み込む問題も解決しません。"
+      },
+      {
+        "index": 3,
+        "text": "規程と例を別のファイルに分け、SKILL.mdから読む場面を書いて参照する。",
+        "correct": true,
+        "explanation": "正解。公式ドキュメントは、SKILL.mdを500行以内に保ち、詳しい資料は別のファイルに移すよう勧めています。SKILL.mdから、各ファイルに何が書かれ、どの場面で読むかを示しておけば、Claudeは必要なファイルだけを読み込みます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "スキルは、使われるときに本文が読み込まれる仕組みで、長い資料も使うまではほとんどコンテキストを使いません。ただし本文に入れた内容は、スキルを使うたびにすべて読み込まれます。公式ドキュメントは、SKILL.mdを500行以内に保ち、詳しい参照の資料は別のファイルに移して、SKILL.mdからそれぞれのファイルの内容と読む場面を示すよう勧めています。こうすると、大きな資料は必要なときだけ読み込まれます。\n\n本問の決め手は「使うたびに大量の内容が読み込まれる」一方で「必要なのは規程の数項目と例の数件だけ」という条件です。規程と例を補助のファイルに分けて参照すれば、依頼に必要な分だけが読み込まれます。\n\nスキルの作り方の問題では、毎回読み込まれる本文と、必要なときに読む補助のファイルの分け方を確かめます。\n\n参考: https://code.claude.com/docs/en/skills",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題70",
+    "questionText": "開発チームが、パッケージの管理をnpmからpnpmに移し、プロジェクトのCLAUDE.mdにも「パッケージはpnpmで入れる」と書きました。ところがある開発者のClaude Codeは、今もnpmでコマンドを実行しようとします。\n\n調べると、以前の作業でこの開発者が「このリポジトリではnpmを使って」と伝えた内容が、自動メモリに保存されていました。開発者は、どの記憶のファイルが使われているかを確かめ、古いメモを直したいと考えています。\n\n\n\n\nこの開発者が行う操作として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "/memoryで自動メモリのフォルダを開き、古いメモを消す。",
+        "correct": true,
+        "explanation": "正解。/memoryは、ユーザーとプロジェクトのCLAUDE.mdやCLAUDE.local.mdなどの記憶のファイルを一覧で示し、選んだファイルをエディタで開けるコマンドです。自動メモリの有効と無効の切り替えや、自動メモリのフォルダを開くこともでき、保存されたメモは普通のMarkdownとして直したり消したりできます。"
+      },
+      {
+        "index": 1,
+        "text": "/clearで会話を空にし、自動メモリの内容もあわせて消しておく。",
+        "correct": false,
+        "explanation": "/clearは、新しい作業のために会話のコンテキストを空にするコマンドで、プロジェクトの記憶は残ります。自動メモリのメモは消えないため、次の会話でも同じ古い指示が読み込まれます。"
+      },
+      {
+        "index": 2,
+        "text": "/contextを実行し、表示されたメモリのファイルをその画面で書き換える。",
+        "correct": false,
+        "explanation": "/contextは、コンテキストの使用量を内訳とともに表示し、どの記憶のファイルが読み込まれているかも確かめられるコマンドです。しかしファイルを編集する機能はなく、古いメモを直すことはできません。"
+      },
+      {
+        "index": 3,
+        "text": "/initでCLAUDE.mdを作り直し、pnpmを使う指示で上書きする。",
+        "correct": false,
+        "explanation": "/initは、新しいリポジトリでCLAUDE.mdの下書きを作るためのコマンドです。CLAUDE.mdにはすでにpnpmと書かれており、作り直しても自動メモリに残った古いメモは消えず、指示の食い違いも残ります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeには、開発者が書くCLAUDE.mdと、Claudeが修正や好みから自分で書き留める自動メモリの2つの記憶の仕組みがあり、どちらも会話の開始時に読み込まれます。/memoryは、ユーザーとプロジェクトのCLAUDE.md、CLAUDE.local.mdなどの記憶のファイルの場所を一覧で示し、選んだファイルをエディタで開けます。自動メモリの切り替えと、そのフォルダを開く操作もここから行えます。\n\n本問では、CLAUDE.mdのpnpmの指示と、自動メモリに残ったnpmの指示が食い違っています。公式ドキュメントは、指示が互いに矛盾すると、Claudeがどちらかを任意に選ぶことがあるとしています。原因は自動メモリの古いメモなので、/memoryから自動メモリのフォルダを開いて消すのが直接の対処です。\n\n記憶の問題では、どのファイルが読み込まれているかの確認は/contextや/memoryで、ファイルの編集は/memoryで行うと覚えておきます。\n\n参考: https://code.claude.com/docs/en/memory",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題9",
+    "questionText": "ある通信会社のネットワーク運用チームは、障害の切り分けの手順をClaude Codeのスキルにしました。調べるだけで設定は変えさせないつもりで、SKILL.mdのfrontmatterを次のように書いています。\n\n\n\n\n---\nname: network-diagnosis\ndescription: 通信障害の切り分けを頼まれたときに使う\nallowed-tools: Read Grep Bash(ping *) Bash(traceroute *)\n---\n\n\n\n\nところが、このスキルで切り分けをしている途中に、Claudeがルーターの設定ファイルの誤りを見つけ、Editで書き換えようとしました。確認の画面が出たため担当者が止めましたが、チームはallowed-toolsに書いたツール以外は使えないと考えていました。\n\n\n\n\nこの動作とallowed-toolsの仕様についての説明として、正しいものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Editのような組み込みのツールはallowed-toolsの対象外で、スキルの中でも常に確認を求める。",
+        "correct": false,
+        "explanation": "組み込みのツールが対象外になるという決まりはありません。allowed-toolsにEditを挙げれば、スキルを呼び出したターンのあいだEditも確認なしで使えます。本問でEditに確認が出たのは、一覧に挙げていなかったからです。"
+      },
+      {
+        "index": 1,
+        "text": "allowed-toolsは、挙げたツールを確認なしで使えるようにするだけで、ほかのツールは制限しない。",
+        "correct": true,
+        "explanation": "正解。allowed-toolsは、スキルを呼び出したターンのあいだ、挙げたツールを確認なしで使えるようにする事前の承認です。ドキュメントは、どのツールが使えるかは制限せず、挙げていないツールは権限の設定に従うと明記しています。そのためEditは使える状態のままで、権限の設定に従って確認の画面が出ました。"
+      },
+      {
+        "index": 2,
+        "text": "allowed-toolsに挙げなかったツールは、スキルが有効なあいだ確認を求めずに拒否される。",
+        "correct": false,
+        "explanation": "挙げなかったツールが拒否されるなら、確認の画面は出ずにEditは止まっていたはずです。実際には挙げていないツールも呼び出せる状態のまま、通常の権限の設定に従って確認を求められています。スキルの実行中にツールを取り除くのは、disallowed-toolsという別の項目です。"
+      },
+      {
+        "index": 3,
+        "text": "allowed-toolsによる承認はスキルを呼び出したターンのあいだだけ効き、次のメッセージを送ると外れる。",
+        "correct": true,
+        "explanation": "正解。ドキュメントは、allowed-toolsの承認はスキルを呼び出したターンのあいだだけ有効で、次のメッセージを送ると外れ、スキルを呼び出し直すとそのターンにまた適用されると説明しています。セッション全体で事前に承認したいときは、権限の設定のallowのルールに書きます。"
+      },
+      {
+        "index": 4,
+        "text": "allowed-toolsを空白で区切って書いたため一覧が読まれず、どのツールも事前に承認されていない。",
+        "correct": false,
+        "explanation": "allowed-toolsは、空白やカンマで区切った文字列でも、YAMLのリストでも書けます。本問の書き方で一覧は読まれており、Readなどは確認なしで使えます。Editで確認の画面が出たのは、書き方の問題ではありません。"
+      }
+    ],
+    "correctIndexes": [
+      1,
+      3
+    ],
+    "overallExplanation": "Claude Codeのスキルのfrontmatterには、ツールについてallowed-toolsとdisallowed-toolsの2つの項目があります。ドキュメントによれば、allowed-toolsは、スキルを呼び出したターンのあいだ挙げたツールを確認なしで使えるようにする事前の承認で、使えるツールを制限するものではありません。挙げていないツールも呼び出せる状態のまま残り、権限の設定に従って扱われます。承認は次のメッセージを送ると外れ、スキルを呼び出し直すとそのターンにまた適用されます。\n\n本問のチームは、allowed-toolsを「使えるツールの一覧」だと考えていましたが、実際には挙げたツールの確認を省くだけでした。Editは一覧に無いので確認を省く対象にならず、権限の設定に従って確認の画面が出ています。スキルの実行中にツールを使わせないようにするにはdisallowed-toolsに挙げ、すべてのスキルとプロンプトで止めたいときは権限の設定の拒否のルールを使います。\n\nスキルやコマンドの設定で「allowed」という名前の項目を見たら、それが使えるツールを絞るのか確認を省くだけなのかと、いつまで効くのかを確かめます。\n\n参考: https://code.claude.com/docs/en/skills",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題43",
+    "questionText": "あなたは、Claude Codeで予約サイトの改修をしています。npm run test:e2eを実行するたびに確認が出る一方で、以前は確認が出ていたnpm run lintは確認なしで実行されるようになっており、どの設定ファイルにどのルールがあるのか分からなくなっています。\n\n今のセッションで有効な許可と拒否のルールを、それぞれがどの設定ファイルから来ているかと合わせて確かめ、そのうえでnpm run test *を許可するルールを加えたいと考えています。\n\n\n\n\nこの要件に最も適した操作はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "/permissionsを開き、ルールとその出どころを確かめてから許可のルールを加える。",
+        "correct": true,
+        "explanation": "正解。/permissionsは、すべての権限のルールと、それぞれのルールがどのsettings.jsonから来ているかを一覧できる画面で、そこからルールを加えたり消したりできます。加えたルールは、保存する設定ファイルに応じて効く範囲が決まります。"
+      },
+      {
+        "index": 1,
+        "text": "/configを開き、権限の項目で許可を加える。",
+        "correct": false,
+        "explanation": "/configのConfigのタブは、テーマやエディタのモードなど、個人向けの限られた項目を変える画面で、すべての設定キーや権限のルールを一覧するものではありません。ルールの出どころも確かめられません。"
+      },
+      {
+        "index": 2,
+        "text": "/memoryを開き、CLAUDE.mdに確認なしで実行してよいコマンドを書く。",
+        "correct": false,
+        "explanation": "/memoryは、読み込まれているCLAUDE.mdを確かめて編集するためのコマンドです。CLAUDE.mdの指示はClaudeが何をしようとするかに働きかけるだけで、Claude Codeが何を許可するかという権限のルールは変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "/statusを開き、各ルールがどの設定ファイルから来ているかを確かめる。",
+        "correct": false,
+        "explanation": "/statusのSetting sourcesの行は、セッションがどの設定ファイルを読み込んだかを示します。ただし、どのファイルがどのキーやルールを与えたかまでは示さないため、ルールごとの出どころは分からず、ルールを加えることもできません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeの権限のルール（allow・ask・deny）は、ユーザー・プロジェクト・ローカル・管理者などの複数の設定ファイルに書かれ、まとめて評価されます。ドキュメントは、/permissionsで権限のルールをすべて一覧し、それぞれのルールがどのsettings.jsonから来ているかを確かめられること、その画面からルールを加えたり消したりでき、Claudeの作業中に加えた変更は次のツールの呼び出しから効くことを説明しています。\n\n本問の開発者は、確認が出たり出なかったりする理由が分からず、ルールの出どころを確かめてからルールを加えたいと考えています。ルールごとの出どころと追加の両方ができるのは/permissionsです。/statusは読み込まれた設定ファイルの一覧までで、/configは個人向けの一部の項目、/memoryはCLAUDE.mdの編集のためのもので、どれも権限のルールを扱いません。\n\n権限の動きが予想と違うときは、プロンプトの指示を疑う前に、/permissionsでどのルールがどこから効いているかを確かめます。\n\n参考: https://code.claude.com/docs/en/permissions",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題55",
+    "questionText": "あなたのチームは、助成金の申請書をClaude Codeで点検しています。点検の項目はチームのスキル.claude/skills/grant-checklist/SKILL.mdにまとめてあり、点検はサブエージェント.claude/agents/grant-reviewer.mdに任せています。\n\n\n\n\n---\nname: grant-reviewer\ndescription: 助成金の申請書の点検を頼まれたときに使う\ntools: Read, Grep\n---\n申請書を読み、不備を一覧にして返す。\n\n\n\n\nメインの会話で/grant-checklistを実行してから点検を頼んでも、grant-reviewerの点検結果には、チェックリストにある「予算の内訳と事業計画の対応」などの項目が入っていません。トレースでは、grant-reviewerはスキルを一度も読み込んでいませんでした。\n\n\n\n\nこの動作を最も確実に修正できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "定義のskillsにgrant-checklistを挙げ、起動時に読み込ませる。",
+        "correct": true,
+        "explanation": "正解。サブエージェントの定義のskillsに挙げたスキルは、起動時にその全文がサブエージェントのコンテキストに読み込まれます。サブエージェントは親の会話で呼んだスキルを受け継がないため、点検に必ず使わせたいスキルは、定義の側で事前に読み込ませるのが確実です。"
+      },
+      {
+        "index": 1,
+        "text": "grant-reviewerのdescriptionに、チェックリストの項目に沿って点検すると書く。",
+        "correct": false,
+        "explanation": "descriptionは、メインの会話のClaudeがいつこのサブエージェントに任せるかを判断するための説明です。起動されたサブエージェントのコンテキストにチェックリストの中身を入れるものではないため、点検の項目は相変わらず読み込まれません。"
+      },
+      {
+        "index": 2,
+        "text": "メインの会話で/grant-checklistを実行し直してから、もう一度点検を任せる。",
+        "correct": false,
+        "explanation": "メインの会話で呼んだスキルの内容は、メインの会話のコンテキストに入るだけです。サブエージェントは新しいコンテキストで始まり、親がすでに呼んだスキルは初めのコンテキストに含まれないため、何度実行し直しても点検の項目は届きません。"
+      },
+      {
+        "index": 3,
+        "text": "CLAUDE.mdに、チェックリストのスキルのファイルの場所を文章で書いておく。",
+        "correct": false,
+        "explanation": "場所を文章で書くと、サブエージェントがそのファイルを開くかどうかは、その時のClaudeの判断に任されます。開かなかった点検では項目が使われず、毎回必ずチェックリストに沿わせたいという目的には届きません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeのサブエージェントは、メインの会話とは別の新しいコンテキストで始まります。ドキュメントは、サブエージェントの初めのコンテキストには、メインの会話ですでに呼んだスキルが含まれないこと、スキルがサブエージェントに届くのは、定義のskillsで事前に読み込ませるか、Skillツールで呼ぶかのどちらかであることを説明しています。skillsに挙げたスキルは、説明だけでなく全文が起動時に読み込まれます。\n\n本問では、メインの会話で/grant-checklistを実行しても、点検を任されたgrant-reviewerはそのスキルを受け継いでいませんでした。toolsはReadとGrepだけなので、サブエージェントが自分でスキルを呼ぶこともありません。点検に毎回チェックリストを使わせたいなら、定義のfrontmatterのskillsにgrant-checklistを挙げ、起動時に読み込ませるのが確実です。\n\nサブエージェントの結果がチームの手順に沿わないときは、その手順がサブエージェントのコンテキストに入る経路があるかを、定義のfrontmatterから確かめます。\n\n参考: https://code.claude.com/docs/en/sub-agents",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題56",
+    "questionText": "あなたは、試合データの分析に使うスキル・サブエージェント・フックを1つのプラグインにまとめ、社内に配ろうとしています。プラグインのディレクトリは次のとおりです。\n\n\n\n\nmatch-analytics/\n└── .claude-plugin/\n    ├── plugin.json\n    ├── skills/\n    │   └── scouting-report/SKILL.md\n    ├── agents/\n    │   └── stats-checker.md\n    └── hooks/\n        └── hooks.json\n\n\n\n\nclaude --plugin-dir ./match-analyticsで試すと、/pluginの画面にプラグインは表示されますが、/match-analytics:scouting-reportは見つからず、サブエージェントもフックも動きません。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "hooks/hooks.jsonの中身を、各開発者の.claude/settings.jsonに写して配る。",
+        "correct": false,
+        "explanation": "フックを各自の設定に写せばフックだけは動きますが、1つのプラグインにまとめて配るという目的から外れ、スキルとサブエージェントが読み込まれない問題も残ります。改訂のたびに全員の設定を直すことにもなります。"
+      },
+      {
+        "index": 1,
+        "text": "plugin.jsonのnameをディレクトリ名と同じmatch-analyticsにそろえる。",
+        "correct": false,
+        "explanation": "nameはプラグインの識別子で、スキルやエージェントの名前の接頭辞になります。画面にプラグインが表示されているので名前は読み込めており、スキルが見つからない原因ではありません。ディレクトリ名と一致させる決まりもありません。"
+      },
+      {
+        "index": 2,
+        "text": "3つのディレクトリをルートに移し、.claude-plugin/にはplugin.jsonだけを残す。",
+        "correct": true,
+        "explanation": "正解。プラグインのマニフェストは.claude-plugin/plugin.jsonに置き、スキル・エージェント・フックなどのほかのファイルはすべてプラグインのルートに置きます。.claude-plugin/の中に置いたコンポーネントは読み込まれないため、名前は表示されても中身が使えない状態になっていました。"
+      },
+      {
+        "index": 3,
+        "text": "plugin.jsonに\"skills\": \"skills/\"と書き、スキルの場所を指定する。",
+        "correct": false,
+        "explanation": "マニフェストのコンポーネントのパスはプラグインのルートからの相対パスで、./から始める必要があります。skills/のように書くと検証で誤りになり、ルートから見ればそこにスキルのディレクトリもありません。エージェントとフックが読み込まれない問題も残ります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claude Codeのプラグインは、スキル・エージェント・フック・MCPサーバーなどのコンポーネントを1つの単位として配る仕組みです。マニフェストのリファレンスは、マニフェストを.claude-plugin/plugin.jsonに置き、skills/・commands/・hooks/などのほかのファイルはすべて.claude-plugin/の中ではなくプラグインのルートに置くよう求めています。標準の配置では、スキルはskills/の下に1つずつ、エージェントはagents/、フックはhooks/hooks.json、MCPサーバーは.mcp.jsonです。\n\n本問のディレクトリでは、plugin.jsonの横の.claude-plugin/の中に、skills/・agents/・hooks/が置かれていました。マニフェストは正しい場所にあるのでプラグインの名前は表示されますが、コンポーネントは読み込まれる場所にないため、スキルもサブエージェントもフックも使えませんでした。ルートに移せば、スキルは/match-analytics:scouting-reportとして使えるようになります。\n\nプラグインを作ったら、配る前にclaude plugin validateで構成を確かめると、置き場所の誤りに早く気づけます。\n\n参考: https://code.claude.com/docs/en/plugins/manifest-reference",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題66",
+    "questionText": "あなたは、Claude CodeのCLIで、施工管理アプリの画面の文言を数十のファイルにわたって直しています。Claudeがファイルを編集するたびに承認の確認が出るため、そのつど作業が止まっています。\n\n作業ディレクトリの中のファイルの編集は確認なしで進めてほしい一方で、デプロイのスクリプトのようなほかのシェルのコマンドを実行するときは、これまでどおり確認してから許可したいと考えています。\n\n\n\n\nこの要件に最も適した操作はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "--permission-mode bypassPermissionsを付けて起動し直す。",
+        "correct": false,
+        "explanation": "bypassPermissionsは、確認なしでほぼすべての操作を承認するモードで、隔離されたコンテナや仮想マシンでだけ使うものです。ファイルの編集だけでなくデプロイのスクリプトも確認なしで実行されるため、ほかのコマンドは確認したいという要件に反します。"
+      },
+      {
+        "index": 1,
+        "text": "--permission-mode dontAskを付けて起動し直す。",
+        "correct": false,
+        "explanation": "dontAskは、確認が必要になる操作を確認せずに拒否するモードで、事前に許可したツールだけで動かすCIやスクリプトに向きます。許可のルールが無いファイルの編集は拒否され、確認したかったコマンドも確認の画面が出ずに拒否されます。"
+      },
+      {
+        "index": 2,
+        "text": "Shift+Tabで権限モードを切り替え、planにする。",
+        "correct": false,
+        "explanation": "planは、コードを変更する前に調査と計画だけをさせたいときのモードです。ファイルの編集は確認なしでは進まないため、文言を直す作業そのものが進まず、要件と逆の動きになります。"
+      },
+      {
+        "index": 3,
+        "text": "Shift+Tabで権限モードを切り替え、acceptEditsにする。",
+        "correct": true,
+        "explanation": "正解。acceptEditsは、作業ディレクトリの中のファイルの作成と編集、mkdirやmvなどの一般的なファイル操作のコマンドを確認なしで承認するモードです。それ以外のシェルのコマンドはこれまでどおり確認が出るため、デプロイのスクリプトは許可してから実行できます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Claude Codeの権限モードは、何を確認なしで実行させるかを決めます。ドキュメントによれば、defaultは読み取りだけ、acceptEditsは読み取りに加えてファイルの編集と一般的なファイル操作のコマンド、planは読み取りと調査、dontAskは事前に許可したもの以外を拒否、bypassPermissionsはすべてを確認なしで実行します。CLIではShift+Tabでモードを切り替えられ、起動時には--permission-modeで指定できます。\n\n本問の要件は、作業ディレクトリの中のファイルの編集だけを確認なしにし、ほかのシェルのコマンドは確認を残すことです。acceptEditsはちょうどこの範囲を自動で承認し、作業ディレクトリの外のパスや、ファイル操作以外のコマンドは確認に回します。bypassPermissionsは範囲が広すぎ、planとdontAskは編集そのものを止めてしまいます。\n\n権限モードを選ぶときは、「確認なしにしたい操作」と「確認を残したい操作」を書き出し、その境界がどのモードと一致するかで決めます。\n\n参考: https://code.claude.com/docs/en/permission-modes",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題69",
+    "questionText": "開発者が、Claude Codeに車両の故障コードの表を更新する作業を頼みました。ClaudeはEditでsrc/dtc/table.tsを書き換えた後、Bashでnpm run codegenを実行し、src/generated/の下の40のファイルを作り直しました。src/generated/のファイルもリポジトリにコミットされており、Claudeは編集のツールでこれらのファイルに触れていません。\n\n確かめると、table.tsの変更は正しい一方で、生成のスクリプトは別の版の設定を読んでおり、作り直された40のファイルは誤っていました。開発者は、table.tsの変更とここまでの会話は残したまま、40のファイルだけを作り直す前の状態に戻したいと考えています。\n\n\n\n\nこの要件を満たす操作として、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "git restore src/で、src/の下を最後のコミットの状態に戻す。",
+        "correct": false,
+        "explanation": "git restoreでディレクトリをまとめて戻す方法は、作業ツリーの変更をすべて捨てたいときに使えます。ただしsrc/を対象にすると、コミットしていないtable.tsの正しい変更まで最後のコミットの状態に戻り、残したい変更が失われます。"
+      },
+      {
+        "index": 1,
+        "text": "/rewindでこの指示を選び、「Restore code and conversation」で両方を戻す。",
+        "correct": false,
+        "explanation": "Restore code and conversationは、コードと会話の両方を選んだ時点に戻す操作です。会話を残したいという要件に反するうえ、追跡されていない40のファイルは戻らず、table.tsの正しい変更まで取り消されます。"
+      },
+      {
+        "index": 2,
+        "text": "git restore src/generated/で、40のファイルを最後のコミットの状態に戻す。",
+        "correct": true,
+        "explanation": "正解。チェックポイントは、Bashのコマンドだけが変えたファイルを追跡しないため、/rewindでは戻せません。40のファイルはリポジトリにコミットされているので、Gitでそのディレクトリだけを戻せば、table.tsの変更と会話はそのまま残ります。"
+      },
+      {
+        "index": 3,
+        "text": "/rewindでこの指示を選び、「Restore code」で作り直す前のファイルに戻す。",
+        "correct": false,
+        "explanation": "Restore codeは、会話を残したまま、Claudeの編集のツールで変わったファイルを選んだ時点に戻す操作です。Bashのコマンドだけが変えたファイルは追跡されないため40のファイルは戻らず、残したいtable.tsの変更のほうが戻ってしまいます。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claude Codeは、ターンを始める指示を送るたびに、Claudeの編集のツールによる変更をチェックポイントとして記録し、/rewind（入力が空のときにEscを2回押しても開ける）で選んだ時点に戻せます。公式ドキュメントは制限として、Bashのコマンドだけが変えたファイルは追跡されず、そのまま残るので、Gitなどのバージョン管理で戻すよう明記しています。Claudeが編集のツールで一度触れたファイルなら、その後のBashによる変更も/rewindで戻ります。\n\n本問の40のファイルは、Bashで実行した生成のスクリプトだけが作り直し、Claudeは編集のツールで触れていません。そのためチェックポイントからは戻せません。40のファイルはコミットされているので、Gitで生成されたディレクトリだけを戻すのが要件に合います。\n\nClaudeの変更を取り消すときは、取り消したいファイルが編集のツールで変わったのか、Bashのコマンドだけで変わったのかを先に確かめます。\n\n参考: https://code.claude.com/docs/en/checkpointing",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題14",
+    "questionText": "開発者が、CLAUDE.mdの無い新しいデータ処理のリポジトリでClaude Codeを使い始めました。セッションのたびに、Claudeがテストの実行方法やビルドのコマンドをコードから探し直し、同じ質問を開発者にくり返します。\n\n開発者は、ビルドとテストのコマンドやプロジェクトの規約をまとめた最初のCLAUDE.mdを、手早く用意したいと考えています。\n\n\n\n\nこの要件に最も適した操作はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "~/.claude/CLAUDE.mdに、このリポジトリのビルドとテストの手順を書く。",
+        "correct": false,
+        "explanation": "~/.claude/CLAUDE.mdは、自分のすべてのプロジェクトに効く個人の指示を置くファイルです。このリポジトリだけの手順を書くと、ほかのプロジェクトでも読み込まれ、チームのほかのメンバーには届きません。"
+      },
+      {
+        "index": 1,
+        "text": "リポジトリで/initを実行し、作られたCLAUDE.mdを見直してコミットする。",
+        "correct": true,
+        "explanation": "正解。/initを実行すると、Claudeがコードベースを調べ、見つけたビルドのコマンド、テストの方法、プロジェクトの規約を書いたCLAUDE.mdを作ります。その下書きに、Claudeが自分では見つけられない指示を足して見直し、コミットすれば、チームの全員のセッションで最初から使われます。"
+      },
+      {
+        "index": 2,
+        "text": "/compactでこれまでの会話を要約し、その要約をCLAUDE.mdとして保存する。",
+        "correct": false,
+        "explanation": "/compactは、会話を要約してコンテキストを空けるためのコマンドです。要約は今の会話の流れをまとめたもので、プロジェクトの規約やコマンドを整理した指示にはなりません。そのまま保存すると、関係のないやり取りまで毎回読み込まれます。"
+      },
+      {
+        "index": 3,
+        "text": "/memoryを実行し、読み込まれているCLAUDE.mdの一覧から新しいファイルを選ぶ。",
+        "correct": false,
+        "explanation": "/memoryは、今のセッションで読み込まれているCLAUDE.mdなどのメモリのファイルを確かめ、エディタで開いて直すためのコマンドです。中身を書くのは開発者で、コードベースを調べてビルドやテストのコマンドを書き出してはくれません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "CLAUDE.mdは、セッションのたびにClaude Codeが読み込む指示のファイルで、プロジェクトのCLAUDE.mdはリポジトリに置いてチームで共有します。公式ドキュメントによると、/initを実行すると、Claudeがコードベースを調べてビルドのコマンド、テストの方法、見つけた規約を書いたCLAUDE.mdを作り、すでにある場合は上書きせずに改善を提案します。その後、Claudeが自分では見つけられない指示を足して仕上げます。\n\nCLAUDE.mdが無いために、毎回同じ情報を探し直していることと、最初の版を手早く用意したいことが、正解を分ける条件です。/initで下書きを作らせて見直せば、手で一から書くより早く、コードの実態に合ったCLAUDE.mdを用意できます。\n\n新しいリポジトリでClaude Codeを使い始めるときは、最初に/initで土台を作り、使いながら足していく流れが効率的です。\n\n参考: https://code.claude.com/docs/en/memory",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題16",
+    "questionText": "開発基盤のチームが、社内のマーケットプレイスでプラグインmarket-toolsを配っています。プラグインのスキルは、社内の相場データを返すMCPサーバー（プラグインに同梱したserver.js）のツールを使います。\n\n今はREADMEで、プラグインを入れた後に各自がclaude mcp addでサーバーを追加するよう案内しています。追加していない開発者の環境では、スキルを使うとツールが見つからずに失敗します。チームは、プラグインを入れるだけでサーバーも使える状態にしたいと考えています。\n\n\n\n\nこの要件に最も適したプラグインの作り方はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": ".mcp.jsonで、server.jsを${CLAUDE_PLUGIN_ROOT}からのパスで起動させる。",
+        "correct": true,
+        "explanation": "正解。プラグインはルートの.mcp.jsonでMCPサーバーを宣言でき、プラグインが有効な間、そのサーバーはセッションと一緒に動きます。${CLAUDE_PLUGIN_ROOT}はプラグインが入ったディレクトリに置き換わるため、同梱したserver.jsをどの環境でも同じ書き方で起動でき、各自がclaude mcp addをする必要がなくなります。"
+      },
+      {
+        "index": 1,
+        "text": "スキルのSKILL.mdにclaude mcp addの手順を書き、最初に実行させる。",
+        "correct": false,
+        "explanation": "スキルの本文に手順を書くと、Claudeが手順を実行して追加することはありえます。しかし実行されるかはClaudeの判断と権限の確認に左右され、追加の設定も各開発者の手元に別々に残ります。プラグインを入れるだけで使える状態にはなりません。"
+      },
+      {
+        "index": 2,
+        "text": "プラグインのルートに.mcp.jsonを置き、起動の引数を作成者のマシンでのパスで書く。",
+        "correct": false,
+        "explanation": ".mcp.jsonをプラグインのルートに置くのは正しい場所です。しかしプラグインがどこに入るかは事前に分からず、版ごとにキャッシュのディレクトリも変わるため、作った人の手元のパスでは、ほかの開発者の環境でサーバーが起動しません。"
+      },
+      {
+        "index": 3,
+        "text": "プラグインのagents/の定義のfrontmatterにmcpServersを書き、サーバーを起動させる。",
+        "correct": false,
+        "explanation": "プラグインのagents/に置くサブエージェントの定義では、mcpServersのフィールドは無視されます。公式ドキュメントは、エージェントの定義だけではフックやMCPサーバーを追加できないため、プラグインのMCPサーバーとして追加するよう求めています。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeのプラグインは、スキル・サブエージェント・フック・MCPサーバーなどを1つにまとめて配る仕組みです。公式ドキュメントによると、MCPサーバーはプラグインのルートの.mcp.jsonで、プロジェクトの.mcp.jsonと同じ形で宣言し、プラグインが有効な間はそのサーバーがセッションと一緒に動きます。プラグインが入る場所は事前に分からないため、同梱したファイルは${CLAUDE_PLUGIN_ROOT}のような変数で参照します。\n\nスキルが前提とするサーバーを、各自の手作業の追加に任せていることが問題です。サーバーの宣言をプラグインに含め、パスを変数で書けば、プラグインを入れた全員の環境で同じサーバーが起動し、スキルとツールがそろって届きます。\n\n配るものが互いに依存しているときは、依存している部品も同じプラグインに入れ、手作業の手順を残さないようにしましょう。\n\n参考: https://code.claude.com/docs/en/plugins/components",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題33",
+    "questionText": "ある人材紹介会社の開発チームは、2人の候補者の職務経歴を比べるスキルを.claude/skills/compare-candidates/SKILL.mdに作りました。本文は次のとおりです。\n\n\n\n\n---\nname: compare-candidates\ndescription: 2人の候補者の職務経歴を比べる\n---\n \n候補者 $1 と候補者 $2 の職務経歴書を読み、\n求人票の必須の条件ごとに2人を比べて表にしてください。\n\n\n\n\n/compare-candidates C-1024 C-2048と実行すると、表にはC-2048だけが1人目として載り、2人目の欄は空になります。C-1024の職務経歴書は読まれていません。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "本文の$1と$2を$ARGUMENTS[1]と$ARGUMENTS[2]に書き換える。",
+        "correct": false,
+        "explanation": "$ARGUMENTS[N]も0から数えるため、$ARGUMENTS[1]は2つ目、$ARGUMENTS[2]は3つ目の引数を指します。書き方が変わるだけで、1つ目の引数が使われない不具合は同じように残ります。"
+      },
+      {
+        "index": 1,
+        "text": "frontmatterにargument-hint: [候補者1] [候補者2]を加える。",
+        "correct": false,
+        "explanation": "argument-hintは、スキルを入力するときの補完に、どんな引数を渡すかの目安を表示する項目です。利用者への案内にはなりますが、本文で引数がどの位置に入るかは変わりません。"
+      },
+      {
+        "index": 2,
+        "text": "本文の$1と$2を$0と$1に書き換える。",
+        "correct": true,
+        "explanation": "正解。スキルの本文の$Nは$ARGUMENTS[N]の略で、引数を0から数えます。$0が1つ目、$1が2つ目の引数です。本文が$1と$2を使っているため、1つ目のC-1024はどこにも入らず、$1にC-2048が入り、$2は空になっていました。$0と$1にすれば、2つのIDがそれぞれの位置に入ります。"
+      },
+      {
+        "index": 3,
+        "text": "呼び出すときに2つのIDを引用符で囲み、1つの引数にまとめて渡す。",
+        "correct": false,
+        "explanation": "引用符で囲むと、2つのIDは1つの引数として$0に入ります。本文は$1と$2を使っているため、どちらにも何も入らず、両方の候補者が表から消えます。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "スキルには、呼び出すときに引数を渡せます。公式ドキュメントによると、本文の$ARGUMENTSには渡したすべての引数が入り、特定の引数は0から数える$ARGUMENTS[N]、またはその略の$Nで取り出せます。$0が1つ目、$1が2つ目です。どの置き換えの位置にも引数が入らなかった場合は、本文の末尾に「ARGUMENTS: 入力」の形で足されます。\n\n表に2つ目のC-2048だけが1人目として載り、2人目の欄が空だったという観察から、引数の位置が1つずれていると分かります。本文が1から数えた$1と$2を使っているため、1つ目の引数は使われず、2つ目が$1に入っています。$0と$1にすれば、呼び出しの順番どおりに2人の候補者が入ります。\n\nスキルの引数で値がずれるときは、$Nと$ARGUMENTS[N]が0から数えることを最初に確かめてください。\n\n参考: https://code.claude.com/docs/en/skills",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題36",
+    "questionText": "あなたは、注文システムのリポジトリで、互いに関係のない3つの修正をClaude Codeに任せようとしています。不安定なテストの修正、APIの説明文書の更新、ログの出力の整形で、どれも1〜2時間かかる見込みです。作業用のブランチはGitHubにpushしてあります。\n\nあなたは手元のノートPCで別の作業を続けるため、3つの修正のビルドやテストを手元で動かしたくありません。3つは同時に進めたいと考えています。また、ログの出力の整形だけは、最後に手元から店舗の端末につないで動作を確かめてから仕上げるつもりです。\n\n\n\n\nこの要件に合う操作はどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "仕上げるセッションは、終わってからclaude --teleportで手元のターミナルに取り込む。",
+        "correct": true,
+        "explanation": "正解。claude --teleportは、クラウドのセッションを手元のターミナルに取り込むコマンドで、セッションのブランチを取得してチェックアウトし、会話も読み込みます。ログの整形のセッションだけを取り込めば、それまでの経緯を引き継いだまま、店舗の端末での確認と仕上げを手元で進められます。"
+      },
+      {
+        "index": 1,
+        "text": "claude -p --cloudにセッションのIDを付け、1つのクラウドのセッションに3つの依頼を送る。",
+        "correct": false,
+        "explanation": "claude -pに--cloudとセッションのIDを付けると、すでにあるクラウドのセッションにメッセージを入れられ、長い作業の次の手順を順番待ちにするのに使えます。しかし入れた依頼は同じセッションの中で順に処理されるので、3つの修正を同時には進められません。"
+      },
+      {
+        "index": 2,
+        "text": "3つのローカルのセッションを--remote-controlで始め、ブラウザから見守る。",
+        "correct": false,
+        "explanation": "Remote Controlは、手元のマシンで動いているセッションを、ブラウザやClaudeのアプリから見たり操作したりする機能です。見守る場所は手元から離れますが、セッションとビルドやテストは手元のマシンで動き続けるため、手元で動かしたくないという要件に反します。"
+      },
+      {
+        "index": 3,
+        "text": "1つのローカルのセッションで、3つの修正を順に依頼して進める。",
+        "correct": false,
+        "explanation": "1つのセッションで順に依頼するのは、手元で作業を進める普通の使い方です。しかしこのセッションは手元のマシンで動くため、ビルドやテストも手元で走り、3つを同時に進めることもできません。"
+      },
+      {
+        "index": 4,
+        "text": "修正ごとにclaude --cloudを実行し、別々のクラウドのセッションとして始める。",
+        "correct": true,
+        "explanation": "正解。claude --cloudは、今のリポジトリのGitHubのリモートを今のブランチで取り込み、Anthropicが管理する隔離された仮想マシンで新しいクラウドのセッションを始めます。コマンドごとに独立したセッションができるので、3つの修正を同時に進められ、ビルドやテストも手元のマシンでは動きません。"
+      }
+    ],
+    "correctIndexes": [
+      0,
+      4
+    ],
+    "overallExplanation": "クラウドのセッションは、手元のマシンではなく、Anthropicが管理する隔離された仮想マシンで動くClaude Codeのセッションです。ターミナルからはclaude --cloudで始められ、クラウドの環境はGitHubのリモートの今のブランチを取り込みます。公式ドキュメントは、--cloudのコマンドごとに独立したセッションができ、複数の作業を同時に走らせられること、終わったセッションはプルリクエストにするか、手元のターミナルにteleportして続けられることを示しています。\n\n手元でビルドやテストを動かさずに3つを同時に進めることと、1つだけは手元で仕上げることの2つが、正解を分けます。teleportするときは、同じリポジトリのチェックアウトから実行する必要があり、手元に未コミットの変更があれば先にstashを求められます。\n\n参考: https://code.claude.com/docs/en/claude-code-on-the-web",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題49",
+    "questionText": "あなたは、エディタとは別のターミナルでClaude CodeのCLIを使っています。依頼のたびにエディタで直したい関数を選んでコピーし、プロンプトに貼り付けています。Claudeが変更した後はgit diffで確かめていますが、見落として、頼んでいない部分の変更まで取り込んでしまうことがありました。\n\nあなたは、エディタで選んだ範囲をそのままClaudeに渡し、提案された変更を反映の前に1つずつ確かめたいと考えています。\n\n\n\n\nこの要件に最も適した使い方はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Claude Codeのweb版でクラウドのセッションを開き、選んだ範囲をチャットに貼り付ける。",
+        "correct": false,
+        "explanation": "web版のクラウドのセッションは、手元のマシンを離れても長い作業を続けさせたいときに向きます。エディタの選択は自動では渡らず、貼り付けの手間は今と同じです。変更もGitHubの上のブランチに対して行われ、手元のエディタで反映の前に確かめる使い方にはなりません。"
+      },
+      {
+        "index": 1,
+        "text": "CLIをacceptEditsのモードで動かし、変更の後にgit diffで確かめる。",
+        "correct": false,
+        "explanation": "acceptEditsは、ファイルの編集を確認なしで自動で承認するモードで、変更を信頼して速く進めたいときに向きます。反映の前に1つずつ確かめるという要件とは逆で、今の見落としの起きやすさも変わりません。"
+      },
+      {
+        "index": 2,
+        "text": "VS Codeの拡張機能で範囲を選んで渡し、提案の差分を1つずつ受け入れるか選ぶ。",
+        "correct": true,
+        "explanation": "正解。VS Codeの拡張機能では、エディタで選んだ範囲や開いているファイルが自動でClaudeに渡り、Option+K（WindowsやLinuxではAlt+K）でファイルのパスと行番号の参照も入れられます。Claudeがファイルを編集するときは元と変更後を並べた差分を見せて確認を求め、変更ごとに受け入れるか戻すかを選べます。"
+      },
+      {
+        "index": 3,
+        "text": "CLIでclaude -pにファイルのパスと行番号を渡し、返ってきた変更を一度に適用する。",
+        "correct": false,
+        "explanation": "claude -pは、対話なしで1回の依頼を実行するヘッドレスのモードで、スクリプトやCIでの自動化に向きます。範囲は指定できますが、変更を1つずつ確かめる手段がなく、頼んでいない変更を取り込む問題はかえって起きやすくなります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claude Codeは、CLI・デスクトップ・IDE・web・モバイルのサーフェスで使えます。公式ドキュメントによると、VS Codeの拡張機能では、エディタで選んだ範囲と開いているファイルがClaudeに自動で見え、Option+K（WindowsやLinuxではAlt+K）でファイルのパスと行番号の参照を入れられます。編集の提案は元の内容と並べた差分で表示され、変更ごとに受け入れるか戻すかを選べます。\n\n選んだ範囲をそのまま渡したいことと、反映の前に1つずつ確かめたいことが決め手です。別のターミナルのCLIでは、範囲の受け渡しも変更の確認もエディタの外で行うことになります。エディタの中で選択と差分の確認が完結するIDEの拡張機能が、この2つの要件に最も合います。\n\n参考: https://code.claude.com/docs/en/vs-code",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題53",
+    "questionText": "あなたのチームは、リリースの確認の手順をスキルrelease-checklistにまとめ、リポジトリの.claude/skills/に置いてコミットしています。先週、チームはこのスキルに「部品表の版を確かめる」手順を足して、mainにマージしました。\n\nほとんどのメンバーのセッションでは新しい手順が使われていますが、開発者の1人のセッションで/release-checklistを実行すると、足す前の古い手順のままです。この開発者は、半年前にスキルを試したとき、同じ内容を自分の~/.claude/skills/release-checklist/にも置いていました。\n\n\n\n\nこの開発者のセッションで新しい手順を使わせる変更として、最も適したものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "自分の~/.claude/skills/にある同じ名前の古いスキルを、削除するか名前を変える。",
+        "correct": true,
+        "explanation": "正解。同じ名前のスキルが個人の場所とプロジェクトの両方にあると、個人のスキルが優先されます。この開発者のセッションでは、~/.claude/skills/にある古い版が動いています。個人の方を削除するか別の名前にすれば、リポジトリの新しい版が使われます。"
+      },
+      {
+        "index": 1,
+        "text": "新しい手順をリポジトリのCLAUDE.mdにも書き、毎回のセッションで読み込ませる。",
+        "correct": false,
+        "explanation": "CLAUDE.mdに書いた内容は、セッションのたびに読み込まれます。しかしリリースのときにしか使わない手順で毎回のコンテキストを使ううえ、/release-checklistを実行すると個人の古いスキルが動くことは変わらず、食い違う2つの手順が読まれます。"
+      },
+      {
+        "index": 2,
+        "text": "リポジトリのスキルのdescriptionに、新しい手順を使う場面を書き足す。",
+        "correct": false,
+        "explanation": "descriptionは、Claudeがどのスキルを自動で使うかを決めるための説明で、スキルが使われない原因が説明の不足にあるときに直します。本問では/release-checklistで名前を指定して実行しており、同じ名前のスキルのどちらが動くかは説明では変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "Claude Codeを起動し直し、リポジトリのスキルを読み込み直させる。",
+        "correct": false,
+        "explanation": "スキルのファイルの変更は、起動し直さなくても今のセッションで検出されます。起動し直しても、同じ名前のスキルがどちらの場所から読まれるかの決まりは変わらず、個人の古い版が動き続けます。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeのスキルは、置く場所によって使える範囲が決まります。~/.claude/skills/のスキルは自分のマシンのすべてのプロジェクトで使える個人のスキルで、リポジトリの.claude/skills/のスキルはそのリポジトリのセッションで使え、コミットすればチームにも届きます。公式ドキュメントによると、同じ名前のスキルが複数の場所にあるときは、組織が配るものが個人より、個人がプロジェクトより優先されます。\n\nこの開発者だけが古い手順のままであることと、同じ名前のスキルを個人の場所にも置いていたことが決め手です。チームの更新はリポジトリには届いていますが、この開発者のセッションでは、優先される個人の古い版が動いています。どのスキルが読み込まれているかは/skillsで確かめられます。\n\n参考: https://code.claude.com/docs/en/skills",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題29",
+    "questionText": "Claude Codeを使う開発者が、社内の応募者管理システムのリモートのMCPサーバーを、プロジェクトの.mcp.jsonに追加しました。このサーバーはOAuthによる認証を必要とします。\n\nClaude Codeを起動して応募者の情報を調べるよう頼んでも、Claudeはこのサーバーのツールを使わず、ツールが見当たらないと答えます。.mcp.jsonの書き方は、チームのほかのサーバーと同じ形で、誤りは見つかりません。\n\n\n\n\n次に行う操作として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": ".mcp.jsonのheadersに、開発者個人のログインのパスワードを書き込む。",
+        "correct": false,
+        "explanation": ".mcp.jsonはコミットしてチームで共有するファイルで、個人のパスワードを書くと漏えいにつながります。OAuthで認証するサーバーには、パスワードを書く代わりに認証の手順を行います。"
+      },
+      {
+        "index": 1,
+        "text": "claude --continueで、前のセッションを再開してから同じ依頼をする。",
+        "correct": false,
+        "explanation": "--continueは、そのディレクトリの直近の会話を続けるときに使います。セッションを再開しても、サーバーに認証していない状態は変わらないので、ツールは使えないままです。"
+      },
+      {
+        "index": 2,
+        "text": "/permissionsを開き、このサーバーのツールを許可のルールに加える。",
+        "correct": false,
+        "explanation": "許可のルールは、ツールを確認なしで使わせるための設定です。本問では、サーバーにまだ認証していないためにツールそのものが使えない状態で、許可のルールを足してもサーバーにはつながりません。"
+      },
+      {
+        "index": 3,
+        "text": "/mcpを開き、このサーバーを選んでブラウザで認証する。",
+        "correct": true,
+        "explanation": "正解。/mcpは、接続しているMCPサーバーの状態を確かめ、OAuth 2.0の認証が必要なリモートのサーバーに認証する操作です。表示に従ってブラウザでログインすれば、トークンが安全に保存され、以後はそのサーバーのツールを使えます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Claude Codeの組み込みのコマンド/mcpは、MCPサーバーを扱う画面を開きます。各サーバーの接続の状態を確かめられるほか、認証が必要なリモートのサーバーへのOAuth 2.0の認証、再接続、一時的な無効化、認証の取り消しを行えます。認証のトークンは安全に保存され、自動で更新されます。\n\n本問のサーバーは、OAuthによる認証が必要なリモートのサーバーで、.mcp.jsonの書き方に誤りはありません。追加しただけでは認証が済んでいないので、Claudeからツールが使えない状態です。/mcpでサーバーの状態を確かめ、ブラウザでログインすれば、ツールが使えるようになります。シェルからはclaude mcp loginでも同じ認証ができます。なお、claude -pやAgent SDKの実行では認証の画面を出せないので、先に対話のセッションで認証を済ませておきます。\n\n「OAuthによる認証を必要とする」「設定に誤りはない」という2つの条件から、残っている手順が認証だと分かります。本番では、MCPのツールが使えないときに、まず/mcpで接続と認証の状態を見ることを覚えておきましょう。\n\n参考: https://code.claude.com/docs/en/mcp",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題48",
+    "questionText": "あなたのチームは、社内のGitHubのリポジトリfactory-tools/claude-pluginsに、社内のプラグインのマーケットプレイスを作りました。新しく入ったメンバーは、Wikiを見て次のコマンドを手で実行しており、忘れると社内のプラグインが見つかりません。\n\n\n\n\n/plugin marketplace add factory-tools/claude-plugins\n\n\n\n\nチームは、製品のリポジトリを信頼して開いたメンバーには、追加の手順なしでこのマーケットプレイスが使えるようにしたいと考えています。どのプラグインを入れるかは、これまでどおり各メンバーが選びます。\n\n\n\n\nこの要件に最も適した設定はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "各メンバーの.claude/settings.local.jsonに、マーケットプレイスを書いてもらうよう案内する。",
+        "correct": false,
+        "explanation": ".claude/settings.local.jsonは、そのプロジェクトでの自分だけの設定を書くファイルで、コミットされません。各自の手作業に頼ることは今と変わらず、追加の手順なしという要件を満たせません。"
+      },
+      {
+        "index": 1,
+        "text": "製品のリポジトリの設定で、extraKnownMarketplacesにこのマーケットプレイスを宣言する。",
+        "correct": true,
+        "explanation": "正解。extraKnownMarketplacesは、使うべきマーケットプレイスを設定ファイルで宣言するキーで、どのプラグインを有効にするかは決めません。プロジェクトの.claude/settings.jsonに書いてコミットすると、リポジトリを信頼したメンバーの端末で、まだ追加されていないマーケットプレイスが自動で取得され、各自がそこから必要なプラグインを選べます。"
+      },
+      {
+        "index": 2,
+        "text": "製品のリポジトリの設定で、enabledPluginsに社内のプラグインをすべて書く。",
+        "correct": false,
+        "explanation": "enabledPluginsは、どのプラグインを有効にするかを宣言するキーです。社内のプラグインをすべて書くと、各メンバーが選ぶという運用に反します。また、マーケットプレイスがまだ追加されていないメンバーの端末では、プラグインをどこから取得するかも分かりません。"
+      },
+      {
+        "index": 3,
+        "text": "製品のリポジトリの.claude/plugins/に、社内のプラグインのファイルをコピーしてコミットする。",
+        "correct": false,
+        "explanation": "Claude Codeは、プロジェクトの.claude/plugins/のディレクトリを探しません。プラグインのファイルを置いても読み込まれず、マーケットプレイスの更新もメンバーに届かなくなります。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Claude Codeのプラグインは、マーケットプレイス（プラグインの一覧と取得先を書いたmarketplace.jsonを持つリポジトリ）から入れます。設定ファイルのextraKnownMarketplacesは、どのマーケットプレイスがあるべきかを宣言するキーで、enabledPluginsはどのプラグインを有効にするかを宣言するキーです。\n\n公式のドキュメントによると、設定で宣言されているのに手元にないマーケットプレイスは、セッションの開始後にClaude Codeが自動で取得します。プロジェクトの.claude/settings.jsonに書いたextraKnownMarketplacesは、各メンバーがフォルダーを信頼した後に効きます。なお、クラウドのセッションでは信頼の確認の画面が出ないので、この宣言からマーケットプレイスは追加されません。\n\n本問の要件は「リポジトリを信頼して開いたメンバーには追加の手順なし」と「どのプラグインを入れるかは各自が選ぶ」の2つで、マーケットプレイスだけを宣言するextraKnownMarketplacesがこれにそのまま対応します。使うプラグインまでチームで決めるときは、同じファイルのenabledPluginsを使います。チームに配りたいマーケットプレイスやプラグインが、各自の手作業やWikiの案内に頼っていないかを確かめます。\n\n参考: https://code.claude.com/docs/en/plugins/loading",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題56",
+    "questionText": "あなたは、税務の作業用のtax-toolsと監査の作業用のaudit-toolsの2つのプラグインを入れました。どちらのプラグインにもreviewという名前のスキルがあります。さらに、担当するリポジトリの.claude/skills/にも、チームが作ったreviewスキルがあります。\n\nあなたは、名前が重なっているので、どれかのスキルが使えなくなるのではないかと心配しています。\n\n\n\n\nこの状況の説明として正しいものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "後から入れたプラグインのreviewが、先に入れたプラグインのreviewを上書きする。",
+        "correct": false,
+        "explanation": "プラグインのスキルはプラグインの名前で区別されるので、入れた順番で上書きし合うことはありません。2つのプラグインのreviewは、どちらも読み込まれます。"
+      },
+      {
+        "index": 1,
+        "text": "プラグインのreviewは、プロジェクトのreviewスキルとも名前が衝突せず、両方とも読み込まれる。",
+        "correct": true,
+        "explanation": "正解。プラグインのスキルはプラグイン名を前に付けた名前空間を持つので、プロジェクトや個人のスキルと同じ名前でも衝突しません。プロジェクトのreviewは/review、プラグインのものは名前空間付きで呼べます。"
+      },
+      {
+        "index": 2,
+        "text": "プロジェクトのreviewスキルが優先され、2つのプラグインのreviewは読み込まれない。",
+        "correct": false,
+        "explanation": "名前が重なったときに優先の順位で片方だけが使われるのは、企業・個人・プロジェクトのスキルどうしの場合です。プラグインのスキルは名前空間で区別されるので、この優先の順位の対象にならず、プロジェクトのスキルと一緒に読み込まれます。"
+      },
+      {
+        "index": 3,
+        "text": "2つのプラグインのreviewは、/プラグイン名:reviewの形で呼び分けられる。",
+        "correct": true,
+        "explanation": "正解。プラグインに入っているスキルは、スキル名の前にプラグイン名を付けた形で呼びます。2つのプラグインに同じ名前のスキルがあっても、プラグインの名前が付くので、それぞれを区別して使えます。"
+      },
+      {
+        "index": 4,
+        "text": "名前が重なっているので、どちらかのプラグインのスキルの名前を書き換えて入れ直す必要がある。",
+        "correct": false,
+        "explanation": "スキルの名前を変える必要があるのは、名前空間のない場所どうしで名前が重なり、どちらかを使えなくしたくない場合です。プラグインのスキルは名前空間で区別されるので、書き換えずにそのまま使えます。"
+      }
+    ],
+    "correctIndexes": [
+      1,
+      3
+    ],
+    "overallExplanation": "Claude Codeのスキルは、置く場所によって効く範囲が決まります。企業（管理者が配るもの）、個人（~/.claude/skills/）、プロジェクト（.claude/skills/）、プラグインの4つです。企業・個人・プロジェクトのスキルの名前が重なったときは、企業、個人、プロジェクトの順に優先され、1つだけが使われます。\n\n一方、プラグインのスキルはプラグイン名を前に付けた名前空間を持ちます。公式のドキュメントは、プラグインのスキルとほかの場所のスキルの名前が重なっても、名前空間で区別されるので両方とも読み込まれるとしています。本問の3つのreviewは、/tax-tools:review・/audit-tools:review・/reviewとして、それぞれ使えます。\n\n名前空間があるおかげで、別々のチームが作ったプラグインを組み合わせても、スキルの名前を調整し合う必要がありません。本番では、スキルの名前が重なる場面を見たら、それぞれがプラグインのスキルか、名前空間のない場所のスキルかを先に確かめます。\n\n参考: https://code.claude.com/docs/en/skills",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題58",
+    "questionText": "ある研究機関の開発チームは、所内のデータ基盤を調べるMCPサーバーをプラグインにまとめ、研究者のClaude Codeに配っています。データ基盤のAPIは、研究者ごとに発行したトークンで呼ぶ決まりです。プラグインの.mcp.jsonは次のとおりです。\n\n\n\n\n{\n  \"mcpServers\": {\n    \"labdata\": {\n      \"command\": \"node\",\n      \"args\": [\"${CLAUDE_PLUGIN_ROOT}/server/index.js\"],\n      \"env\": {\"LABDATA_TOKEN\": \"${LABDATA_TOKEN}\"}\n    }\n  }\n}\n\n\n\n\n今は手順書で、各自がシェルの設定ファイルに環境変数LABDATA_TOKENを書くよう案内していますが、書き忘れてサーバーが認証に失敗する人や、トークンを平文のままファイルに残す人が出ています。チームは、プラグインを有効にするときに各自のトークンを尋ね、安全に保存したいと考えています。\n\n\n\n\nこの要件に最も適したプラグインの変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "plugin.jsonのuserConfigでトークンをsensitiveの項目として宣言し、envから参照する。",
+        "correct": true,
+        "explanation": "正解。plugin.jsonのuserConfigに宣言した項目は、プラグインを有効にするときにClaude Codeが利用者に尋ねます。sensitiveをtrueにした値は入力が伏せられ、settings.jsonではなくOSの安全な資格情報の保管場所に保存されます。.mcp.jsonのenvで${user_config.キー}と書けば、保存した値がサーバーに渡ります。"
+      },
+      {
+        "index": 1,
+        "text": "トークンを~/.claude/settings.jsonのenvに書くよう、手順書の案内を書き換える。",
+        "correct": false,
+        "explanation": "settings.jsonのenvに書けば、シェルの設定より忘れにくくなるかもしれません。しかしトークンは平文のまま設定ファイルに残り、入力も各自の手作業に頼ったままで、有効にするときに尋ねて安全に保存するという要件を満たしません。"
+      },
+      {
+        "index": 2,
+        "text": "研究者ごとのトークンを.mcp.jsonのenvに書き込んだプラグインを、人数分作って配る。",
+        "correct": false,
+        "explanation": "研究者ごとにプラグインを作ると、配る物が人数分に増えて更新のたびに作り直しが要るうえ、トークンが平文のままファイルに残ります。安全に保存したいという要件にも、1つのプラグインを配る運用にも合いません。"
+      },
+      {
+        "index": 3,
+        "text": "SessionStartのフックでLABDATA_TOKENの有無を確かめ、無ければ設定の手順を表示する。",
+        "correct": false,
+        "explanation": "SessionStartのフックは、セッションの開始時に状態を確かめたり情報を足したりするのに使えます。しかし未設定を知らせるだけでは、トークンの入力と保存は各自の手作業のままで、平文のファイルに残る問題も変わりません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeのプラグインは、userConfigで利用者ごとに異なる値を扱えます。plugin.jsonのuserConfigに宣言した項目は、プラグインを有効にするときにClaude Codeが入力を求めるので、利用者がsettings.jsonを自分で編集する必要がありません。各項目にはtype・title・descriptionを書き、sensitiveをtrueにすると入力が伏せられ、値はsettings.jsonではなくOSの安全な資格情報の保管場所に保存されます。\n\n保存した値は、MCPサーバーやLSPサーバーの設定、exec形式のフックの引数などで${user_config.キー}として参照でき、フックのプロセスにはCLAUDE_PLUGIN_OPTION_キーの環境変数としても渡ります。本問の要件は、研究者ごとのトークンを有効にするときに尋ねて安全に保存することなので、トークンをsensitiveの項目として宣言し、.mcp.jsonのenvから参照するのが合う変更です。\n\nプラグインが利用者ごとの値を必要とするときは、手順書での案内に頼らず、プラグイン自体に入力と保存の仕組みを持たせられないかを考えます。\n\n参考: https://code.claude.com/docs/en/plugins-reference",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題62",
+    "questionText": "あなたのチームは、CIで次のコマンドを実行し、テストが失敗したときにClaude Codeに修正させています。\n\n\n\n\nclaude -p \"テストの失敗を直してください\" --output-format json\n\n\n\n\nある失敗では、Claudeが修正とテストの実行を延々とくり返し、ジョブがCIのタイムアウトの1時間まで終わりませんでした。チームは、1回の実行でClaudeが進めるターンの数に上限を設け、上限に達したら打ち切るようにしたいと考えています。\n\n\n\n\n最も適切な変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "CIのジョブのタイムアウトを1時間から3時間に延ばす。",
+        "correct": false,
+        "explanation": "タイムアウトを延ばせば、時間のかかる正常な修正は最後まで終わりやすくなります。しかし本問のように延々とくり返す実行は、延ばした時間まで動き続けてコストが増えるだけで、ターンの数に上限を設けるという要件にも合いません。"
+      },
+      {
+        "index": 1,
+        "text": "claude -pに--max-turnsを付け、エージェントのターンの数に上限を設ける。",
+        "correct": true,
+        "explanation": "正解。--max-turnsは、ヘッドレスモード（-p）でエージェントのターンの数を制限するオプションで、既定では上限がありません。上限を決めておけば、修正とテストをくり返し続ける実行も決めた回数で止まります。"
+      },
+      {
+        "index": 2,
+        "text": "--output-formatをstream-jsonにして、進み具合を1行ずつ受け取る。",
+        "correct": false,
+        "explanation": "stream-jsonは、実行中のイベントを1行ずつ受け取り、進み具合を表示したいときに使います。出力の形が変わるだけで、くり返しの回数には上限がかからないので、ジョブが終わらない問題は残ります。"
+      },
+      {
+        "index": 3,
+        "text": "--permission-mode planを付け、ファイルを変更せずに計画だけを作らせる。",
+        "correct": false,
+        "explanation": "planモードは、変更の前に調査と計画だけをさせたいときに使います。ファイルを変更できなくなるので、CIでテストの失敗を直させるという目的が果たせません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Claude Codeのヘッドレスモード（-p・--print）は、対話の画面を使わずに1回の依頼を実行して終わる使い方で、CIやスクリプトから呼ぶのに向いています。CLIのリファレンスによると、--max-turnsはヘッドレスモードだけで使えるオプションで、エージェントのターンの数を制限し、既定では上限がありません。\n\n本問のコマンドには上限の指定がないので、Claudeが修正とテストの実行をくり返す限り、実行はいつまでも続きます。--max-turnsで上限を決めれば、くり返しが決めた回数で止まり、CIのジョブの時間とコストを予測できます。費用で止めたいなら--max-budget-usdも使え、GitHub Actionsでもclaude_argsに--max-turnsを渡して同じように制限できます。\n\n「ターンの数に上限を設けたい」という要件と、「既定では上限がない」という仕様を結びつけられるかが問われています。本番では、CIでClaude Codeを動かす設定を見たら、上限の指定があるかを確かめましょう。\n\n参考: https://code.claude.com/docs/en/cli-reference",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題66",
+    "questionText": "開発者が、自分の~/.claude/CLAUDE.mdに「コミットメッセージは英語で書く」と書いています。担当するリポジトリのCLAUDE.mdには「コミットメッセージは日本語で書く」と書かれています。\n\n開発者は、プロジェクトのCLAUDE.mdがユーザーのCLAUDE.mdを上書きするので日本語の指示だけが効くと考えていましたが、このリポジトリでも英語のコミットメッセージが作られることがあります。\n\n\n\n\nこの動作の説明と対処として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "プロジェクトのCLAUDE.mdは読み込まれていないので、/initでファイルを作り直す。",
+        "correct": false,
+        "explanation": "/initは、新しいリポジトリでCLAUDE.mdの下書きを作るコマンドです。本問ではプロジェクトのCLAUDE.mdも読み込まれており、作り直してもユーザーのCLAUDE.mdの英語の指示は残ります。"
+      },
+      {
+        "index": 1,
+        "text": "CLAUDE.mdの指示は会話の途中で消えるので、毎回の依頼の最初にコミットメッセージの言語を書く。",
+        "correct": false,
+        "explanation": "依頼のたびに言語を書けば、その依頼では日本語になりやすくなります。しかし原因は2つのファイルの指示の矛盾で、毎回書き足す運用は手間が増えるうえ、書き忘れたときに同じことが起きます。"
+      },
+      {
+        "index": 2,
+        "text": "2つのファイルは上書きではなく両方とも読み込まれるので、片方の記述を直して指示の矛盾をなくす。",
+        "correct": true,
+        "explanation": "正解。見つかったCLAUDE.mdはすべて、上書きし合うのではなくつなげてコンテキストに読み込まれます。矛盾する指示があるとClaudeはどちらかを任意に選ぶことがあるので、どちらかの記述を直して矛盾をなくします。"
+      },
+      {
+        "index": 3,
+        "text": "ユーザーのCLAUDE.mdが優先されるので、プロジェクトのCLAUDE.mdの指示を太字で強調する。",
+        "correct": false,
+        "explanation": "CLAUDE.mdのファイルどうしに、片方が他方より優先される関係はありません。強調すると従われやすくなることはあっても、矛盾する2つの指示が両方とも読み込まれている状態は変わらず、どちらに従うかは定まりません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claude Codeは、ユーザーの~/.claude/CLAUDE.md、プロジェクトのCLAUDE.md、作業ディレクトリより上の階層のCLAUDE.mdなどを、セッションの開始時に読み込みます。公式のドキュメントは、見つかったファイルはすべて上書きし合うのではなくつなげてコンテキストに入ると説明しています。階層の順に並び、作業ディレクトリに近いものほど後に読まれますが、後のものが前のものを無効にするわけではありません。\n\nそのため、2つのファイルが矛盾する指示を含んでいると、Claudeはどちらかを任意に選ぶことがあります。公式のドキュメントも、CLAUDE.mdどうしの矛盾する指示を定期的に見直して取り除くよう勧めており、/doctor prompt-auditで矛盾を探すこともできます。\n\n本問の開発者は、プロジェクトのファイルがユーザーのファイルを上書きすると誤解していました。実際は両方が読み込まれているので、英語と日本語の指示がぶつかっています。ユーザーのファイルの記述をプロジェクトに任せる書き方に直すか、プロジェクト側に寄せて矛盾をなくすのが対処です。指示が守られないときに、別の階層のファイルに矛盾する指示がないかを確かめます。\n\n参考: https://code.claude.com/docs/en/memory",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題3",
+    "questionText": "あなたは昨日、採点の基準を実装する作業をClaude Codeで進め、そのセッションにgrading-rubricという名前を付けて終えました。今朝は同じリポジトリで別のセッションを開いて誤字を1か所直し、終了しました。\n\nこれから、昨日の採点の基準の作業を、そのときの会話の続きから再開します。\n\n\n\n\nこのとき行う操作として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "claude --resume grading-rubricで昨日のセッションを再開する。",
+        "correct": true,
+        "explanation": "正解。--resumeは、IDや名前を指定して特定のセッションを再開するか、一覧から選ぶ画面を開くオプションです。名前を付けたセッションは、その名前で再開できます。直近のセッションでなくても、昨日の会話の続きから作業を始められます。"
+      },
+      {
+        "index": 1,
+        "text": "新しいセッションを始め、昨日の作業の要点を自分でまとめて最初のプロンプトに貼り付ける。",
+        "correct": false,
+        "explanation": "要点を書いて新しいセッションを始める方法は、会話の履歴が残っていない場合や、古い履歴を持ち込みたくない場合に使えます。しかし昨日のセッションは名前付きで残っており、自分でまとめると、読んだファイルや試したことなどの細部が抜けます。"
+      },
+      {
+        "index": 2,
+        "text": "今のセッションで/rewindを実行し、会話を昨日の作業の時点まで巻き戻す。",
+        "correct": false,
+        "explanation": "/rewindは、今の会話とコードを、そのセッションの中の前の時点に戻すコマンドです。昨日の作業は別のセッションの会話で、今のセッションを巻き戻してもその会話には戻れません。"
+      },
+      {
+        "index": 3,
+        "text": "claude --continueで、このディレクトリの直近の会話を読み込んで再開する。",
+        "correct": false,
+        "explanation": "--continueは、今のディレクトリで最も新しい会話を読み込むオプションで、直前の作業をそのまま続けたいときに便利です。本問では今朝の誤字の修正のセッションのほうが新しいため、読み込まれるのは昨日のセッションではありません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeでは、過去のセッションを2つの方法で再開できます。公式のCLIリファレンスによると、--continue（-c）は今のディレクトリで最も新しい会話を読み込み、--resume（-r）はIDや名前を指定して特定のセッションを再開するか、一覧の画面から選びます。セッションの中で/renameを使って付けた名前は、--resumeで指定できます。\n\n本問の決め手は、再開したい昨日のセッションの後に、今朝の誤字の修正のセッションがあることです。最も新しい会話を読み込む--continueでは今朝のセッションが開き、目的の会話には戻れません。名前が分かっているので、--resumeに名前を渡すのが確実です。\n\n本番では、「直前の会話」に戻るのか「特定の会話」に戻るのかを見分けて、2つのオプションを使い分けましょう。\n\n参考: https://code.claude.com/docs/en/cli-reference",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題5",
+    "questionText": "開発基盤チームが、Claude Codeで使う次のものを作りました。\n\n設備の点検記録を扱う3つのSkill\n\n本番の設定ファイルの編集を止めるフック\n\n社内の設備台帳を検索できるMCPサーバー\n\nこれらを社内の約40のリポジトリと約200人の開発者に配りたいと考えています。配った後も改訂が続くため、利用者がまとめて入れられ、新しい版も届けられる方法を求めています。\n\n\n\n\nこの要件に最も適した配布の方法はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "管理者の設定で配る組織のCLAUDE.mdに、Skillとフックの内容とMCPサーバーの接続先を書く。",
+        "correct": false,
+        "explanation": "組織のCLAUDE.mdは、全社のコーディング規約やセキュリティの方針のような指示を配るためのもので、Claudeが読むコンテキストになります。CLAUDE.mdに書いた内容はSkillやフックやMCPサーバーとしては動かず、フックの決定論的な制御も得られません。"
+      },
+      {
+        "index": 1,
+        "text": "Skill、フック、MCPサーバーを1つのプラグインにまとめ、社内のマーケットプレイスで公開する。",
+        "correct": true,
+        "explanation": "正解。プラグインは、Skill、エージェント、フック、MCPサーバーなどを1つの単位としてインストールし読み込む仕組みです。マーケットプレイスはプラグインの一覧と取得先を示すカタログで、利用者は一度追加すれば名前でインストールでき、更新もマーケットプレイスから受け取れます。版を付けた公開もできます。"
+      },
+      {
+        "index": 2,
+        "text": "一式を.claude/のディレクトリにまとめ、スクリプトで40のリポジトリにコピーしてコミットする。",
+        "correct": false,
+        "explanation": "リポジトリの.claude/に置いてコミットする方法は、1つのプロジェクトの中でチームに設定を共有するには適しています。しかし40のリポジトリに写しを作ると、改訂のたびに全部を更新し直す必要があり、写しの間で内容がずれていきます。"
+      },
+      {
+        "index": 3,
+        "text": "手順書を社内のWikiに載せ、開発者それぞれに自分の~/.claude/へ置いてもらう。",
+        "correct": false,
+        "explanation": "~/.claude/に置いたSkillなどは、その開発者のすべてのプロジェクトで使えるため、個人で使う分には手軽です。しかし200人の手作業に頼ると、置き忘れや古い版が残り、新しい版を確実に届ける手段もありません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Claude Codeのプラグインは、Skill、エージェント、フック、MCPサーバーなどの部品を、Claude Codeが1つの単位としてインストールし読み込むディレクトリで、.claude-plugin/plugin.jsonのマニフェストで名前や版を定めます。公式ドキュメントは、複数のSkillやフックやMCPサーバーを1つにまとめたいとき、自分の設定をチームに配りたいとき、多くのプロジェクトに入れたいとき、版を付けて公開したいときにプラグインを使うよう案内しています。配布の中心はマーケットプレイスで、組織が独自のマーケットプレイスを用意して社内に公開できます。\n\n本問の決め手は、種類の違う3つの部品をまとめて、多くのリポジトリと開発者に配り、改訂を届け続ける必要があることです。コピーや手作業の配布は、改訂のたびに写しがずれていきます。\n\n本番では、配る範囲が1つのリポジトリを超え、更新を続けるものはプラグインにすることを考えましょう。\n\n参考: https://code.claude.com/docs/en/plugins",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題14",
+    "questionText": "ある市役所の情報システム課は、業務システムのリポジトリでClaude Codeを使っています。月に2回ほど行う議会の答弁資料の下書きの作り方を、約200行の手順としてリポジトリのCLAUDE.mdに書いています。\n\n手順は答弁資料を作るときにはよく守られています。しかし、関係のない不具合の修正をするセッションでも毎回この手順が読み込まれ、コンテキストと利用量を使っていることが分かりました。手順はチームの全員で使い、今後も改訂していきます。\n\n\n\n\nこの手順の置き場所として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "手順を.claude/skills/の下のSkillにし、いつ使うかを説明に書いてコミットする。",
+        "correct": true,
+        "explanation": "正解。Skillは、SKILL.mdに書いた手順をClaudeが必要なときに使う拡張です。通常のセッションでは名前と説明だけがコンテキストにあり、手順の本文は呼び出されたときにだけ読み込まれます。プロジェクトの.claude/skills/に置いてコミットすれば、チームで共有し、改訂の履歴も残せます。"
+      },
+      {
+        "index": 1,
+        "text": "手順を.claude/rules/の下のファイルに移し、CLAUDE.mdから切り離して管理する。",
+        "correct": false,
+        "explanation": ".claude/rules/は、指示を複数のファイルに分けて管理しやすくする仕組みで、pathsを指定すると特定のファイルを扱うときだけ読み込まれます。しかし答弁資料の手順は特定のファイルに結び付かず、pathsの無いルールは.claude/CLAUDE.mdと同じく起動時に毎回読み込まれます。"
+      },
+      {
+        "index": 2,
+        "text": "手順をCLAUDE.local.mdに移し、答弁資料を作る担当者の手元にだけ置く。",
+        "correct": false,
+        "explanation": "CLAUDE.local.mdは、個人のプロジェクト固有の好みをバージョン管理に入れずに書く場所です。チームの全員で使い改訂していくという要件に合わず、担当者のセッションでは関係のない作業でも毎回読み込まれる点も変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "プロンプトを送るたびに動くUserPromptSubmitフックで、手順を追加のコンテキストとして入れる。",
+        "correct": false,
+        "explanation": "UserPromptSubmitフックは、プロンプトを送るたびに追加のコンテキストを入れたり、送信を止めたりする用途に使います。毎回のプロンプトに手順を入れると、関係のない作業でも読み込まれる問題はかえって悪くなります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude CodeのSkillは、SKILL.mdに指示を書き、Claudeが関係のある場面で使う拡張です。公式ドキュメントは、通常のセッションではSkillの説明だけがコンテキストに読み込まれ、本文は呼び出されたときにだけ読み込まれると説明しています。同じ手順や手続きを何度も貼り付けている場合や、CLAUDE.mdの一部が事実ではなく手順に育った場合にSkillを作るよう勧め、CLAUDE.mdと違い、長い参考の内容も必要になるまでほとんど費用がかからないとしています。\n\nこの問題では、手順が月に2回ほどしか使われないのに、CLAUDE.mdにあるため毎回のセッションで読み込まれていることと、チームで共有して改訂していくことの2つに注目します。Skillの説明に「議会の答弁資料を作るとき」と使う場面を書けば、Claudeは必要なときだけ本文を読み込みます。\n\n本番では、CLAUDE.mdの中に「たまにしか使わない長い手順」があれば、Skillに切り出せないかを考えましょう。\n\n参考: https://code.claude.com/docs/en/skills",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題27",
+    "questionText": "Claude Codeを使うエンジニアが、1つのセッションで、料金計算のバッチの不具合を半日かけて調べ、修正をコミットし終えました。会話には、多くのログやファイルの読み込みが残っています。\n\nこれから、同じリポジトリで料金計算とは関係のない、問い合わせ画面の文言の修正を始めます。料金計算の調査の会話に戻る予定はなく、新しい作業に前の調査の履歴を持ち込みたくありません。\n\n\n\n\nこのエンジニアが行う操作として正しいものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "新しい作業を始める前に/clearを実行し、空のコンテキストで始める。",
+        "correct": true,
+        "explanation": "正解。/clearは、プロジェクトのメモリを保ったまま会話を空にして、新しい会話を始めるコマンドです。公式のベストプラクティスは、関係のない作業の間で/clearを使うよう勧めています。毎回のリクエストは会話の全体を送るため、前の調査の履歴を残したままだと、新しい作業のたびにその分を読み直すことになります。"
+      },
+      {
+        "index": 1,
+        "text": "今のセッションを終了し、新しくclaudeを起動して文言の修正を始める。",
+        "correct": true,
+        "explanation": "正解。新しく起動したセッションは、前の会話を引き継がず、CLAUDE.mdなどのプロジェクトの設定だけを読み込んで始まります。/clearと同じく前の履歴を持ち込まずに始められます。"
+      },
+      {
+        "index": 2,
+        "text": "claude --continueで直前の会話を開き、続けて文言の修正を依頼する。",
+        "correct": false,
+        "explanation": "--continueは、今のディレクトリで最も新しい会話を再開するオプションで、中断した作業を続けたいときに使います。開かれるのは料金計算の調査の会話そのもので、前の調査の履歴を持ち込みたくないという要件に反します。"
+      },
+      {
+        "index": 3,
+        "text": "文言の修正は/btwで依頼し、今の会話に履歴を加えずに進める。",
+        "correct": false,
+        "explanation": "/btwは、今のセッションについてのちょっとした質問を、会話に加えずに聞くためのコマンドです。ファイルの編集を伴う一連の作業を進める手段ではなく、前の調査の履歴を持ち込みたくないという要件にも合いません。"
+      },
+      {
+        "index": 4,
+        "text": "/compactを実行して前の調査を要約に置き換え、同じ会話のまま新しい作業を始める。",
+        "correct": false,
+        "explanation": "/compactは、同じ作業を続けながらコンテキストを空けたいときに、それまでの会話を要約に置き換えるコマンドです。関係のない作業を始める場面では、前の調査の要約が新しい作業の会話に残り続け、新しい作業とは関係のない内容を毎回読み直すことになります。"
+      }
+    ],
+    "correctIndexes": [
+      0,
+      1
+    ],
+    "overallExplanation": "Claude Codeでは、毎回のリクエストが会話の全体を送るため、関係のない作業が積み重なったセッションは、新しい作業のたびに前の作業の履歴まで読み直します。公式のベストプラクティスは、関係のない作業の間で/clearを使うよう勧め、次の作業が前の作業の履歴の分まで費用を払い続けないようにするためだと説明しています。/clearはプロジェクトのメモリを保ったまま会話を空にし、新しく起動したセッションも、前の会話を持たずに始まります。\n\nこの問題では、新しい作業が料金計算と関係がなく、調査の会話に戻る予定もないという2つの条件から、空のコンテキストで始める操作が正解になります。要約を残す/compactは、同じ作業を続けながらコンテキストを空けたいときのための操作です。\n\n本番では、作業の区切りで、この先の作業に今の履歴が必要かを考え、要らなければ会話を空にしてから始めましょう。\n\n参考: https://code.claude.com/docs/en/best-practices",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題30",
+    "questionText": "Claude Codeを使う開発者が、物件検索のAPIを1つのセッションで実装しています。会話は長くなり、コンテキストの残りが少なくなってきました。\n\n会話には、作業の初めに設計の参考として読んだ多くのファイルの内容が残っています。一方、この先も必要なのは、途中で決めたデータベースのスキーマと、今失敗している3つのテストの名前と実行のコマンドです。前に自動のコンパクションが起きたときには、テストの実行のコマンドが要約から抜けていました。\n\n\n\n\nこの状況で最も適切な操作はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "別の端末でclaude --continueを実行し、同じ会話を新しいセッションとして開き直す。",
+        "correct": false,
+        "explanation": "--continueは、最も新しい会話をそのまま読み込んで再開するオプションです。会話の履歴は丸ごと復元されるため、コンテキストの量は変わらず、参考に読んだファイルの内容も残ったままです。"
+      },
+      {
+        "index": 1,
+        "text": "/contextを実行して、どの内容がコンテキストを多く使っているかを確かめる。",
+        "correct": false,
+        "explanation": "/contextは、今のコンテキストの使われ方を色分けで表示し、最適化の提案を示すコマンドで、原因を調べる段階では役立ちます。しかし表示するだけで、コンテキストは空かないため、残りが少ないという今の問題は解決しません。"
+      },
+      {
+        "index": 2,
+        "text": "/clearで会話を空にし、スキーマとテストの状況を自分で説明し直してから続ける。",
+        "correct": false,
+        "explanation": "/clearは、関係のない作業の前に会話を空にして始めるときに向くコマンドです。同じ作業を続ける本問では、決めたスキーマやテストの状況などの経緯がすべて失われ、自分で説明し直すときに細部が抜けるおそれがあります。"
+      },
+      {
+        "index": 3,
+        "text": "/compactに、スキーマと失敗中のテストの名前とコマンドを残すよう指示を付けて実行する。",
+        "correct": true,
+        "explanation": "正解。/compactはそれまでの会話を要約してコンテキストを空けるコマンドで、引数に要約の焦点の指示を付けられます。残したい内容を名指しすれば、参考に読んだファイルの中身は要約で小さくなり、スキーマやテストの実行のコマンドのような、この先の作業に要る情報が要約に残りやすくなります。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Claude Codeの/compactは、それまでの会話を要約してコンテキストを空けるコマンドで、引数に要約の焦点の指示を付けられます。公式のベストプラクティスは、「APIの変更とテストのコマンドを残す」のように焦点を付けて/compactを使う例を示し、関係のない作業の間では/clearを使うよう勧めています。自動のコンパクションは何を残すかを細かく指定しないため、重要な情報が要約から抜けることがあります。\n\n本問の決め手は、同じ作業を続けること、捨ててよい内容と残したい内容がはっきりしていること、前の自動のコンパクションでテストのコマンドが抜けたことの3つです。焦点を付けた/compactなら、参考に読んだファイルを要約で小さくしながら、スキーマとテストの情報を残せます。\n\n本番では、コンテキストを空けるときに「この先の作業に何が要るか」を言葉にして、/compactの指示として渡しましょう。\n\n参考: https://code.claude.com/docs/en/best-practices",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題69",
+    "questionText": "フロントエンドの開発チームが、Claude Codeでコードを編集しています。チームの決まりでは、ファイルを編集したら毎回Prettierで整形する必要があります。\n\n今は、整形の手順をformat-codeというSkillにまとめ、CLAUDE.mdにも「ファイルを編集したら必ずformat-codeを使うこと」と書いています。それでも、整形されないままのファイルがコミットされ、CIの整形の検査で週に何度も失敗しています。\n\n\n\n\n編集のたびに確実に整形させる方法として、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "format-codeの説明に「ファイルを編集した後は毎回必ず使う」と書き、使う場面をはっきりさせる。",
+        "correct": false,
+        "explanation": "Skillの説明は、Claudeがいつそのスキルを使うかを判断するための情報で、使う場面を明確にすると呼び出されやすくなります。しかし、使うかどうかを決めるのはモデルのままで、毎回の実行は保証されません。すでに同じ趣旨の指示があっても抜けている本問では不十分です。"
+      },
+      {
+        "index": 1,
+        "text": "整形を行うスラッシュコマンド/formatを作り、開発者が作業の最後に実行するよう決める。",
+        "correct": false,
+        "explanation": "スラッシュコマンドは、人が決まった操作を手早く呼び出したいときに便利です。しかし、実行するかどうかが開発者の手順に移るだけで、実行を忘れたセッションでは整形されません。編集のたびに確実に整形するという要件を満たせません。"
+      },
+      {
+        "index": 2,
+        "text": "Edit|Writeに一致するPostToolUseフックで、編集したファイルを整形する。",
+        "correct": true,
+        "explanation": "正解。フックはClaude Codeが決まった時点で必ず実行するシェルコマンドで、LLMが実行を選ぶかどうかに頼りません。PostToolUseをEditとWriteに絞って登録すれば、ファイルを編集するたびに、編集されたファイルのパスを受け取ってPrettierを実行できます。プロジェクトの.claude/settings.jsonに置けば、チームで共有されます。"
+      },
+      {
+        "index": 3,
+        "text": "整形だけを担当するサブエージェントを定義し、作業の最後に整形を任せるよう指示する。",
+        "correct": false,
+        "explanation": "サブエージェントは、独立した作業を別のコンテキストで進めさせたいときに向く仕組みです。整形を任せるかどうかは親のモデルが判断するため、抜けは残ります。毎回の整形のために別のコンテキストを立ち上げる費用もかかります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claude Codeのフックは、ライフサイクルの決まった時点で実行されるシェルコマンドです。公式ドキュメントは、フックによって、LLMが実行を選ぶかどうかに頼らず特定の処理が必ず行われる、決定論的な制御が得られると説明しています。使用例として、PostToolUseのイベントをEdit|Writeのマッチャーで登録し、編集されたファイルのパスをjqで取り出してPrettierに渡す設定を、プロジェクトの.claude/settings.jsonに置く方法が示されています。\n\n本問の決め手は、整形が「毎回」必要で、Skillとその使用を求めるCLAUDE.mdの指示があっても抜けていることです。SkillやCLAUDE.mdは、モデルが読んで使うかどうかを決める仕組みで、手順を伝えるのには向いていても、毎回の実行の保証にはなりません。\n\n本番では、「必ず毎回」と言える処理はフックに、判断を伴う手順はSkillに、という分け方で拡張の手段を選びましょう。\n\n参考: https://code.claude.com/docs/en/hooks-guide",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題17",
+    "questionText": "ある医療機器メーカーのリポジトリでは、ルートのCLAUDE.mdに「HL7のメッセージを組み立てるコードでは、患者IDを必ず仮名化の関数に通す」という規則が書かれています。この規則が関係するのはsrc/hl7/の下のTypeScriptのファイルだけです。\n\nCLAUDE.mdは400行を超えるまで増えており、画面の改修のような関係のない作業でも毎回この規則が読み込まれています。チームは、この規則をHL7のファイルを扱うときだけ読み込ませたいと考えています。\n\n\n\n\nこの要件を満たす変更はどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "規則を~/.claude/rules/に置き、開発者がそれぞれのPCで読み込むようにする。",
+        "correct": false,
+        "explanation": "~/.claude/rules/は、すべてのプロジェクトに共通の個人の好みを置く場所です。pathsのない規則は起動時に毎回読み込まれ、開発者ごとに置くのでチームで共有もされません。プロジェクトの特定のファイルに限る規則には向きません。"
+      },
+      {
+        "index": 1,
+        "text": "規則を.claude/rules/に移し、pathsにsrc/hl7/**/*.tsを書く。",
+        "correct": true,
+        "explanation": "正解。.claude/rules/のファイルのフロントマターにpathsを書くと、その規則は、Claudeが一致するファイルを読んだり書いたりするときだけ読み込まれます。HL7のファイルに合うglobのパターンを書けば、関係のない作業では読み込まれず、CLAUDE.mdも短くなります。"
+      },
+      {
+        "index": 2,
+        "text": "ルートのCLAUDE.mdから@docs/hl7-rules.mdの形で規則のファイルを読み込む。",
+        "correct": false,
+        "explanation": "@pathの形の読み込みは、長いCLAUDE.mdを整理するのに役立ちます。しかし読み込まれたファイルは、読み込む側のCLAUDE.mdと一緒に毎回読み込まれるため、コンテキストの量は減らず、HL7のファイルを扱うときだけ読み込むという要件を満たせません。"
+      },
+      {
+        "index": 3,
+        "text": "規則のファイルのフロントマターにdescriptionを書き、HL7の作業でだけ使うよう説明する。",
+        "correct": false,
+        "explanation": "descriptionは、スキルやサブエージェントの定義で、いつ使うかをClaudeに伝える欄です。規則のファイルでClaude Codeが読むフロントマターの欄はpathsだけで、ほかの欄はエラーにならずに無視されます。説明を書いても読み込む範囲は変わりません。"
+      },
+      {
+        "index": 4,
+        "text": "ルートのCLAUDE.mdから、HL7の規則を削除する。",
+        "correct": true,
+        "explanation": "正解。ルートのCLAUDE.mdは毎回のセッションの開始時に読み込まれるため、規則が残っていると、関係のない作業でも読み込まれ続けます。paths付きの規則のファイルに移したら、同じ内容をCLAUDE.mdから削除して、二重に読み込まれないようにします。"
+      }
+    ],
+    "correctIndexes": [
+      1,
+      4
+    ],
+    "overallExplanation": "Claude Codeでは、.claude/rules/の下にトピックごとのMarkdownのファイルを置いて規則を分けられます。pathsのフロントマターがない規則は、.claude/CLAUDE.mdと同じく起動時に読み込まれます。pathsにglobのパターンを書いた規則は、Claudeがパターンに一致するファイルをRead・Write・Editのツールで扱うときだけ読み込まれます。\n\n公式ドキュメントは、CLAUDE.mdを1ファイル200行未満に保つことを勧め、コードの一部にしか関係しない指示はpaths付きの規則に移すよう案内しています。@pathの読み込みは整理には役立ちますが、読み込んだファイルも一緒に読み込まれるので、コンテキストの量は減りません。\n\n本問の決め手は、規則が関係するのはsrc/hl7/のTypeScriptのファイルだけで、それ以外の作業では読み込みたくないという要件です。規則をpaths付きのファイルに移すことと、ルートのCLAUDE.mdから同じ規則を除くことの両方がそろって、要件を満たせます。\n\nCLAUDE.mdが長くなったら、どの規則が毎回必要で、どの規則が特定のファイルにだけ必要かを分けてみましょう。\n\n参考: https://code.claude.com/docs/en/memory",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題20",
+    "questionText": "あなたのチームでは、Claude Codeで夜間のバッチの失敗を調べることがよくあります。調べ方は決まっており、ログのファイルを読んで、失敗したジョブの名前とエラーの行を一覧にするというものです。\n\n今はメインの会話のClaude Opus 5.5がこの調査をしており、1回ごとに時間と費用がかかっています。試したところ、この調査はClaude Haiku 5.5でも同じ一覧を作れました。この調査を安く速く回せる形にして、リポジトリで共有したいと考えています。調査の後の修正の作業は、今のままOpus 5.5で行います。\n\n\n\n\nこの要件に最も適した拡張手段はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "調査用のサブエージェントを.claude/agents/に定義し、modelをhaikuにする。",
+        "correct": true,
+        "explanation": "正解。サブエージェントの定義のフロントマターでは、modelで使うモデルを指定できます。調査をHaiku 5.5のサブエージェントに任せれば、メインの会話はOpus 5.5のまま、決まった調査を速く安く回せます。.claude/agents/に置いた定義はバージョン管理でチームと共有でき、toolsで読み取り用のツールに絞っておけば、調査の途中でファイルを変えることも防げます。"
+      },
+      {
+        "index": 1,
+        "text": "調査の手順をCLAUDE.mdに書き、毎回同じ手順で調べさせる。",
+        "correct": false,
+        "explanation": "CLAUDE.mdは、毎回のセッションに伝えたい手順や規則を書く場所です。手順はそろいますが、調査はメインの会話のOpus 5.5が続けるため、時間と費用は変わりません。毎回読み込まれる分のコンテキストも増えます。"
+      },
+      {
+        "index": 2,
+        "text": "各自のシェルでCLAUDE_CODE_SUBAGENT_MODELをhaikuにする。",
+        "correct": false,
+        "explanation": "CLAUDE_CODE_SUBAGENT_MODELは、定義でモデルを指定していないサブエージェントのモデルを決める環境変数です。各自のシェルに設定してもリポジトリでは共有されず、ほかのサブエージェントのモデルまで変わります。この調査に軽いモデルを割り当てるという要件に合いません。"
+      },
+      {
+        "index": 3,
+        "text": "調査の前に/model haikuで、メインの会話のモデルをHaikuにする。",
+        "correct": false,
+        "explanation": "/modelは、そのセッションのモデルを切り替えたいときに使います。しかし戻し忘れると修正の作業までHaiku 5.5で進み、毎回手で切り替える必要があります。チームで共有する仕組みにもなりません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeの拡張手段には、スキル・プラグイン・Rulesファイル・フック・サブエージェント・スラッシュコマンドがあり、作業に合わせて選びます。サブエージェントは、定義ごとにシステムプロンプト・使えるツール・モデルを決められるので、作業の性質に合ったモデルで動かす手段にもなります。\n\n公式ドキュメントによれば、サブエージェントの定義のフロントマターでは、modelにsonnet・opus・haikuなどを、toolsに使えるツールの一覧を書きます。Haikuのような速く費用の低いモデルに作業を回して費用を抑えることが、サブエージェントの利点の1つとして挙げられています。使うモデルは、呼び出しのときの指定、定義のmodel、環境変数のCLAUDE_CODE_SUBAGENT_MODEL、メインの会話のモデルの順に決まります。\n\n決め手は、調査の手順が決まっていてHaiku 5.5でも同じ結果になることと、修正の作業はOpus 5.5のまま続けたいことです。この調査に軽いモデルを割り当てる定義を作り、リポジトリで共有する形が要件に合います。\n\n本番では、繰り返す作業ごとに必要な能力を確かめ、軽いモデルで足りる作業はモデルを指定したサブエージェントに分けましょう。\n\n参考: https://code.claude.com/docs/en/sub-agents",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題27",
+    "questionText": "チームのリーダーが、料金表を本番の予約サイトに反映するClaude Codeのスキルpublish-faresを作りました。スキルを使うのは、担当者が/publish-faresと入力したときだけにするつもりでした。\n\nところが、開発者が料金の計算の方法について相談していただけのときに、Claudeが「反映の準備ができたようです」と言って、このスキルを自分から使おうとしました。リーダーは、モデルが自分の判断でこのスキルを使えないようにしたいと考えています。\n\n\n\n\nスキルの作り方として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "フロントマターにdisable-model-invocation: trueを書く。",
+        "correct": true,
+        "explanation": "正解。disable-model-invocation: trueを書いたスキルは、Claudeが自分の判断で使えなくなり、ユーザーが/publish-faresと入力したときだけ読み込まれます。スキルの説明もコンテキストに入らなくなります。公式ドキュメントは、デプロイのように副作用があり、実行のタイミングを人が決めたい作業にこの設定を勧めています。"
+      },
+      {
+        "index": 1,
+        "text": "フロントマターにuser-invocable: falseを書く。",
+        "correct": false,
+        "explanation": "user-invocable: falseは、ユーザーが/で呼ぶ意味のない背景の知識のスキルを、Claudeだけが使えるようにする設定です。本問とは逆で、/publish-faresでの呼び出しができなくなり、Claudeが自分の判断で使うことはそのまま残ります。"
+      },
+      {
+        "index": 2,
+        "text": "スキルのdescriptionに、ユーザーが明示的に頼んだときだけ使うと書く。",
+        "correct": false,
+        "explanation": "descriptionは、Claudeがスキルを使うかどうかを判断するための説明です。使う場面を書くことで判断の傾向は変えられますが、最終的に使うかどうかはモデルの判断に残ります。本番に反映するような操作を確実に止めることはできません。"
+      },
+      {
+        "index": 3,
+        "text": "スキルの手順の最初に、実行してよいかをユーザーに確かめる文を加える。",
+        "correct": false,
+        "explanation": "確認の手順を入れることは、誤って実行される前に人が止められる機会を作るので、安全の助けにはなります。しかしスキルを読み込むかどうかは引き続きClaudeの判断で、確認の文をどう扱うかもモデル次第です。モデルが自分から使えない状態にはなりません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeのスキルは、既定ではユーザーが/で呼び出すことも、Claudeが説明を見て自分の判断で使うこともできます。SKILL.mdのフロントマターで、だれが呼び出せるかを変えられます。\n\ndisable-model-invocation: trueにすると、ユーザーは呼び出せますが、Claudeは自分から使えなくなり、説明もコンテキストに入りません。user-invocable: falseはその逆で、Claudeだけが使え、/のメニューには表示されません。公式ドキュメントは、/commitや/deployのような副作用のある作業は、コードが準備できたように見えたからといってClaudeが判断して実行すべきではないとして、前者の設定を勧めています。\n\n本番の予約サイトに反映するという副作用のある作業であることと、担当者が入力したときだけ使いたいという要件が、正解を分ける条件です。\n\nスキルを作るときは、副作用があるかどうかで、モデルに自動で使わせるかを決めておきましょう。\n\n参考: https://code.claude.com/docs/en/skills",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題28",
+    "questionText": "開発者が、認証のライブラリを新しいものへ移す前に、Claude Codeに影響の範囲を調べさせ、移行の計画を作らせたいと考えています。計画をチームで確認するまでは、ソースのファイルを一切変更させたくありません。\n\n前回、通常のモードで「影響を調べて」と頼んだところ、Claudeはファイルを読んだ後に、そのまま一部のファイルの書き換えを始めてしまいました。\n\n\n\n\nこの要件に最も適した操作はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "claude --permission-mode acceptEditsで起動し、変更の内容は後で確かめる。",
+        "correct": false,
+        "explanation": "acceptEditsは、ファイルの編集やよく使うファイル操作のコマンドを確認なしで実行させるモードで、Claudeの編集を信頼して作業を速く進めたいときに使います。本問の要件は計画の確認まで変更させないことで、このモードでは編集がむしろ止まらずに進みます。"
+      },
+      {
+        "index": 1,
+        "text": "通常のモードで作業させ、ファイルが変更されたら/rewindで元に戻す。",
+        "correct": false,
+        "explanation": "/rewindは、チェックポイントを使ってClaudeが行った編集を前の状態に戻す機能で、思わぬ変更を取り消したいときに役立ちます。しかし変更されてから戻す方法なので、変更させたくないという要件に合いません。Bashのコマンドで行われた変更は戻らないことにも注意が必要です。"
+      },
+      {
+        "index": 2,
+        "text": "claude --permission-mode planで起動し、調査と計画だけをさせる。",
+        "correct": true,
+        "explanation": "正解。planモードでは、Claudeはファイルを読み、調べるためのコマンドを実行して計画を書きますが、ソースは編集しません。編集は計画が承認されるまで止められているため、計画をチームで確認してから実装に進めます。対話の途中ならShift+Tabや/planでも切り替えられます。"
+      },
+      {
+        "index": 3,
+        "text": "CLAUDE.mdに「調査の段階ではファイルを変更しない」と書いておく。",
+        "correct": false,
+        "explanation": "CLAUDE.mdは、プロジェクトの規則や手順を毎回のセッションに伝えるのに役立ちます。しかし公式ドキュメントのとおり、Claudeはその内容を守るべき文脈として扱うだけで、強制される設定ではありません。編集を確実に止める仕組みにはなりません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claude Codeの権限モードは、どの操作を確認なしで実行させるかを決めます。default（手動）は読み取りだけ、acceptEditsはファイルの編集とよく使うファイル操作のコマンド、autoは分類器の確認つきでほぼすべて、bypassPermissionsはすべてを確認なしで実行します。planモードは、変更を加えずに調べて提案させるためのモードです。\n\nplanモードでは、Claudeはファイルを読み、調べるためのシェルのコマンドを実行して計画を書きますが、ソースは編集せず、編集は計画を承認するまで止められます。起動時に--permission-mode planを付けるほか、Shift+Tabで切り替えたり、1回の依頼の先頭に/planを付けたりして使えます。\n\n本問の決め手は、計画をチームで確認するまではソースを変更させたくないという要件と、通常のモードでは調べた後に書き換えを始めてしまったという観察です。\n\n大きな変更の前には、planモードで計画を作らせてから実装のモードに切り替える流れを習慣にしましょう。\n\n参考: https://code.claude.com/docs/en/permission-modes",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題50",
+    "questionText": "あなたは、夜間のCIのスクリプトでclaude -pを実行し、整備記録の変更点の分析をさせています。今はclaude -p \"...\" > out.txtのように実行し、分析の文章だけをファイルに保存しています。\n\n分析の文章に加えて、翌日に同じ会話を続けて質問するためのセッションIDと、実行ごとの費用の見積もりもスクリプトで記録したいと考えています。\n\n\n\n\nこの要件に最も適した実行方法はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "テキストの出力のまま、末尾にセッションIDと費用を書くようプロンプトで指示する。",
+        "correct": false,
+        "explanation": "プロンプトで出力の形を指示することは、文章の構成を整えたいときには有効です。しかしセッションIDや費用はClaude Codeが記録する実行の情報で、モデルがその値を正しく知っているわけではありません。推測の値が書かれるおそれがあり、記録として使えません。"
+      },
+      {
+        "index": 1,
+        "text": "対話のモードで実行し、終了の前に画面に表示される情報を担当者が記録する。",
+        "correct": false,
+        "explanation": "対話のモードは、人が画面を見ながらClaudeと作業を進めるときに使います。夜間のCIのように人がいない環境では動かせず、担当者が手で書き写す方法では、スクリプトで毎回の情報を記録するという要件を満たせません。"
+      },
+      {
+        "index": 2,
+        "text": "毎回--continueを付けて実行し、同じ会話を引き継いで費用をまとめる。",
+        "correct": false,
+        "explanation": "--continueは、直近の会話を引き継いで続けたいときに使います。しかし出力の形はテキストのままなので、セッションIDや費用はスクリプトで受け取れません。毎晩の分析が1つの会話にたまり続け、実行ごとの記録という要件にも合いません。"
+      },
+      {
+        "index": 3,
+        "text": "--output-format jsonを付け、出力のJSONから欄ごとに読み取る。",
+        "correct": true,
+        "explanation": "正解。--output-format jsonを付けると、結果がJSONで出力され、resultに分析の文章、session_idにセッションID、total_cost_usdに費用の見積もりが入ります。jqなどで欄ごとに取り出せ、翌日は--resumeにsession_idを渡せば同じ会話を続けられます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Claude Codeは、-p（--print）を付けると対話なしで実行され、CIやスクリプトから使えます。出力の形は--output-formatで選び、textは文章だけ、jsonは結果・セッションID・その他の情報を含むJSON、stream-jsonは1行ごとのJSONのイベントを順に出力します。\n\n--output-format jsonの出力には、文章の結果のresultのほか、session_id、費用の見積もりのtotal_cost_usdとモデルごとの内訳が含まれます。公式ドキュメントはjqで.resultや.session_idを取り出す例を示しており、取り出したsession_idを--resumeに渡せば特定の会話を続けられます。\n\n文章と一緒にセッションIDと費用もスクリプトで受け取りたいことと、実行が夜間のCIで人がいないことが、実行方法を決めます。実行の情報は出力の形を変えて受け取るもので、モデルに書かせたり人が書き写したりするものではありません。\n\nスクリプトからClaude Codeを使うときは、何を受け取りたいかを先に決め、それに合う--output-formatを選びましょう。\n\n参考: https://code.claude.com/docs/en/headless",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題64",
+    "questionText": "運用担当者が、月次の仕訳のチェックをclaude -pで実行しています。1回の実行には30分ほどかかり、その間、ダッシュボードには何も表示されず、終わるまで進み具合が分かりません。\n\n担当者は、Claudeが今どのツールを使っているか、何を書いているかを、実行中に順に画面へ表示したいと考えています。\n\n\n\n\nこの要件を最も確実に満たす方法はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "--output-format stream-jsonを付け、届くイベントを順に読む。",
+        "correct": true,
+        "explanation": "正解。stream-json（公式の例では--verboseとあわせて指定します）では、実行中のメッセージやイベントが1行に1つのJSONとして順に出力されます。ツールの呼び出しやClaudeの文章を届いた順に画面へ表示でき、最後の行には結果と費用を含むresultのメッセージが届きます。トークン単位で表示したい場合は--include-partial-messagesも付けます。"
+      },
+      {
+        "index": 1,
+        "text": "数分ごとに--continue付きでclaude -pを実行し、進み具合を尋ねる。",
+        "correct": false,
+        "explanation": "--continueは、終わった会話を引き継いで続けるための指定です。実行中の処理に横から問い合わせる仕組みではなく、まだ動いているセッションは開かれません。別の実行を何度も起動して費用が増えるうえ、要件の進み具合も得られません。"
+      },
+      {
+        "index": 2,
+        "text": "--output-format jsonを付け、出力されたresultを画面に表示する。",
+        "correct": false,
+        "explanation": "--output-format jsonは、実行が終わった後に結果と付随の情報をまとめて受け取りたいときに使います。出力されるのは実行の最後なので、30分の実行中は何も届かず、進み具合を順に表示するという要件を満たせません。"
+      },
+      {
+        "index": 3,
+        "text": "--append-system-promptで進み具合をファイルに書くよう指示し、そのファイルを監視する。",
+        "correct": false,
+        "explanation": "システムプロンプトに指示を足すことは、Claudeの振る舞いの傾向を変えたいときに使えます。しかし進み具合を書くかどうか、いつ書くかはモデルの判断に任され、ファイルの書き込みのたびにツールの呼び出しも増えます。実行の出力として確実に届く方法ではありません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Codeを-pで実行するときの出力の形は、--output-formatで選びます。textとjsonは実行が終わってから出力されるのに対し、stream-jsonは改行で区切ったJSONを実行中に順に出力するため、リアルタイムの表示に向いています。公式ドキュメントは、--output-format stream-jsonに--verboseと--include-partial-messagesを付けて、生成中のトークンを受け取る例を示しています。\n\nstream-jsonの各行は1つのイベントで、ツールの呼び出しや結果、Claudeの文章を順に受け取れます。最後の行は結果の文章・費用・セッションの情報を含むresultのメッセージなので、進み具合の表示と最終の結果の記録を1つの出力で扱えます。\n\n正解を分けるのは、実行に30分かかり、その間の進み具合を順に表示したいという要件です。\n\n長い処理をスクリプトから動かすときは、途中の状態を見たいかどうかで、jsonとstream-jsonを使い分けましょう。\n\n参考: https://code.claude.com/docs/en/headless",
+    "domain": "Claude Code",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  }
+]</script>
+<script>
+"use strict";
+
+// ---------- データ ----------
+const allQuestions = JSON.parse(document.getElementById("quiz-data").textContent);
+let questions = [];   // 絞り込み・並べ替えをした後の出題リスト
+let current = 0;      // いま表示している問題の位置
+let answers = new Map(); // 問題のキー -> 選んだindexの配列（回答済みのものだけ）
+
+const $ = (id) => document.getElementById(id);
+
+// 問題を一意に区別するキー（問題番号は問題集ごとに重なるため、ファイル名と組み合わせる）
+const keyOf = (q) => (q.sourceFile || "") + "#" + q.questionLabel;
+
+// 「CCDV-F_問題集No.1（日本語問題集）.json」→「No.1」
+const shortSource = (f) => (f && (f.match(/No\.\d+/) || [f])[0]) || "";
+
+// ---------- 表示用の小さな部品 ----------
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else node.setAttribute(k, v);
+  }
+  for (const c of [].concat(children)) node.append(c);
+  return node;
+}
+
+// 段落の中のURLだけをリンクにする（innerHTMLを使わないので、データ中の記号がHTMLとして解釈されることはない）
+function textWithLinks(text) {
+  const frag = document.createDocumentFragment();
+  const re = /https?:\/\/[^\s）)」]+/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    frag.append(text.slice(last, m.index));
+    frag.append(el("a", { href: m[0], target: "_blank", rel: "noopener", text: m[0] }));
+    last = m.index + m[0].length;
+  }
+  frag.append(text.slice(last));
+  return frag;
+}
+
+// 英数字や記号が大半を占める塊をコードとみなす（コード中の日本語コメントは許す）
+function looksLikeCode(block) {
+  const chars = block.replace(/\s/g, "");
+  if (chars.length === 0) return false;
+  const ascii = chars.replace(/[^\x21-\x7e]/g, "").length;
+  return ascii / chars.length > 0.6 && /[=(){}\[\]:<>$#-]/.test(block);
+}
+
+// 空行（3つ以上の改行）で区切られた塊ごとに、コードは<pre>、それ以外は段落として描く
+function renderRichText(text, container) {
+  container.replaceChildren();
+  for (const block of text.split(/\n{3,}/)) {
+    if (!block.trim()) continue;
+    if (looksLikeCode(block)) {
+      container.append(el("pre", { text: block.replace(/^\n+|\s+$/g, "") }));
+    } else {
+      for (const para of block.split(/\n{2}/)) {
+        if (para.trim()) container.append(el("p", {}, textWithLinks(para.trim())));
+      }
+    }
+  }
+}
+
+// ---------- 出題リストの作成 ----------
+function setupFilters() {
+  const fill = (select, values, labelOf) => {
+    select.length = 1; // 「すべて」だけ残す
+    for (const v of values) select.append(el("option", { value: v, text: labelOf(v) }));
+  };
+  const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort();
+  fill($("filterCategory"), uniq(allQuestions.map((q) => q.pythonCategory)), (v) => v);
+  fill($("filterSource"), uniq(allQuestions.map((q) => q.sourceFile)), shortSource);
+  $("filterCategory").parentElement.classList.toggle("hidden", $("filterCategory").length === 1);
+  $("filterSource").parentElement.classList.toggle("hidden", $("filterSource").length === 1);
+}
+
+function buildQuestionList() {
+  const cat = $("filterCategory").value;
+  const src = $("filterSource").value;
+  questions = allQuestions.filter((q) => (!cat || q.pythonCategory === cat) && (!src || q.sourceFile === src));
+  if ($("shuffle").checked) {
+    // Fisher-Yatesのシャッフル
+    for (let i = questions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [questions[i], questions[j]] = [questions[j], questions[i]];
+    }
+  }
+  current = 0;
+  $("result").classList.add("hidden");
+  $("quiz").classList.remove("hidden");
+  render();
+}
+
+// ---------- 1問の表示 ----------
+function render() {
+  const q = questions[current];
+  const total = questions.length;
+  $("count").textContent = total ? `${current + 1}/${total}` : "0/0";
+  $("barFill").style.width = total ? `${countAnswered() / total * 100}%` : "0";
+  if (!q) { $("label").textContent = "該当する問題がありません"; return; }
+
+  const isMulti = q.correctIndexes.length > 1;
+  const picked = answers.get(keyOf(q)); // 未回答ならundefined
+  const answered = picked !== undefined;
+
+  $("meta").textContent = [shortSource(q.sourceFile), q.pythonCategory].filter(Boolean).join(" ／ ");
+  $("label").textContent = q.questionLabel + ":";
+
+  // 問題文の最後の塊（「〜はどれですか。」）は本文と分けて表示する
+  const blocks = q.questionText.split(/\n{3,}/);
+  const ask = blocks.length > 1 ? blocks.pop() : "";
+  renderRichText(blocks.join("\n\n\n"), $("qtext"));
+  $("ask").textContent = ask.trim();
+
+  // 選択肢
+  const box = $("choices");
+  box.replaceChildren();
+  for (const c of q.choices) {
+    const isCorrect = q.correctIndexes.includes(c.index);
+    const isPicked = answered && picked.includes(c.index);
+    const wrap = el("div", { class: "choice" });
+    const input = el("input", { type: isMulti ? "checkbox" : "radio", name: "choice", value: String(c.index) });
+    if (isPicked) input.checked = true;
+    if (answered) input.disabled = true;
+
+    const textCol = el("div");
+    if (answered && isCorrect) textCol.append(el("span", { class: "tag ok", text: "正解" }), el("br"));
+    if (answered && isPicked && !isCorrect) textCol.append(el("span", { class: "tag ng", text: "回答は不正解です" }), el("br"));
+    textCol.append(c.text);
+    wrap.append(el("label", {}, [input, textCol]));
+
+    if (answered) {
+      wrap.classList.add("answered");
+      if (isCorrect) wrap.classList.add("correct");
+      else if (isPicked) wrap.classList.add("wrong");
+      const expl = el("div", { class: "expl" }, [el("h4", { text: "説明" })]);
+      const body = el("div");
+      renderRichText(c.explanation || "", body);
+      expl.append(body);
+      wrap.append(expl);
+    }
+    box.append(wrap);
+  }
+
+  // 正解・不正解のバナー
+  const banner = $("banner");
+  if (answered) {
+    const ok = isCorrectAnswer(q, picked);
+    banner.className = "banner " + (ok ? "ok" : "ng");
+    banner.replaceChildren(
+      el("span", { class: "icon", text: ok ? "✔" : "!" }),
+      el("span", { text: ok ? "正解です。" : "不正解です。詳細については、説明とリソースを確認してください。" })
+    );
+  } else {
+    banner.className = "banner hidden";
+  }
+
+  // 全体的な説明
+  $("overall").classList.toggle("hidden", !answered);
+  if (answered) {
+    renderRichText(q.overallExplanation || "", $("overallBody"));
+    $("domain").textContent = q.domain || "";
+  }
+
+  $("answerBtn").classList.toggle("hidden", answered);
+  $("prevBtn").disabled = current === 0;
+  $("nextBtn").disabled = current >= total - 1;
+  window.scrollTo(0, 0);
+}
+
+function countAnswered() {
+  return questions.filter((q) => answers.has(keyOf(q))).length;
+}
+
+// 選んだものと正解の集合が完全に一致したときだけ正解（2つ選ぶ問題で1つだけ合っていても不正解）
+function isCorrectAnswer(q, picked) {
+  const a = [...picked].sort().join(",");
+  const b = [...q.correctIndexes].sort().join(",");
+  return a === b;
+}
+
+// ---------- 操作 ----------
+$("answerBtn").addEventListener("click", () => {
+  const q = questions[current];
+  const picked = [...document.querySelectorAll('input[name="choice"]:checked')].map((i) => Number(i.value));
+  const need = q.correctIndexes.length;
+  if (picked.length === 0) { alert("選択肢を選んでください。"); return; }
+  if (need > 1 && picked.length !== need) { alert(`${need}つ選択してください。`); return; }
+  answers.set(keyOf(q), picked);
+  render();
+});
+$("prevBtn").addEventListener("click", () => { if (current > 0) { current--; render(); } });
+$("nextBtn").addEventListener("click", () => { if (current < questions.length - 1) { current++; render(); } });
+$("finishBtn").addEventListener("click", showResult);
+for (const id of ["filterCategory", "filterSource", "shuffle"]) $(id).addEventListener("change", buildQuestionList);
+
+// 別のJSON（元の問題集など）を読み込む。ファイル選択で渡されたものはブラウザが読ませてくれる
+$("fileInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data) || !data[0] || !data[0].choices) throw new Error("問題の配列ではありません");
+    allQuestions.length = 0;
+    // 元の問題集にはsourceFileがないので、ファイル名を入れておく（回答の記録のキーに使う）
+    data.forEach((q) => allQuestions.push({ ...q, sourceFile: q.sourceFile || file.name }));
+    answers = new Map();
+    document.title = file.name;
+    setupFilters();
+    buildQuestionList();
+  } catch (err) {
+    alert("読み込めませんでした: " + err.message);
+  }
+  e.target.value = "";
+});
+
+// ---------- 結果 ----------
+function showResult() {
+  const rows = questions.map((q, i) => {
+    const picked = answers.get(keyOf(q));
+    const state = picked === undefined ? "未回答" : isCorrectAnswer(q, picked) ? "正解" : "不正解";
+    return { q, i, state };
+  });
+  const ok = rows.filter((r) => r.state === "正解").length;
+  const done = rows.filter((r) => r.state !== "未回答").length;
+
+  const table = el("table", {}, [el("tr", {}, ["問題集", "問題", "ドメイン", "結果"].map((t) => el("th", { text: t })))]);
+  for (const r of rows) {
+    const jump = el("button", { class: "link", text: r.q.questionLabel });
+    jump.addEventListener("click", () => {
+      current = r.i;
+      $("result").classList.add("hidden");
+      $("quiz").classList.remove("hidden");
+      render();
+    });
+    table.append(el("tr", {}, [
+      el("td", { text: shortSource(r.q.sourceFile) }),
+      el("td", {}, jump),
+      el("td", { text: r.q.domain || "" }),
+      el("td", { class: r.state === "正解" ? "ok" : r.state === "不正解" ? "ng" : "", text: r.state }),
+    ]));
+  }
+
+  const back = el("button", { class: "btn", text: "問題に戻る" });
+  back.addEventListener("click", () => { $("result").classList.add("hidden"); $("quiz").classList.remove("hidden"); });
+  $("result").replaceChildren(
+    el("h2", { text: `結果: ${ok} / ${questions.length} 問正解` }),
+    el("p", { text: `回答した問題: ${done} 問（正答率 ${done ? Math.round((ok / done) * 100) : 0}%）` }),
+    back,
+    table
+  );
+  $("quiz").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+
+setupFilters();
+buildQuestionList();
+</script>
+</body>
+</html>

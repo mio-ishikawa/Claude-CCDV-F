@@ -1,0 +1,3021 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCDV-F 分野別: エージェントとワークフロー</title>
+<style>
+  :root {
+    --accent: #5624d0; --accent-soft: #eee8fb;
+    --ok: #1e6b3a; --ok-bg: #eaf7ef; --ok-tag: #8fd3a6;
+    --ng: #c0282d; --ng-bg: #fdecec; --ng-tag: #f5b5b5;
+    --border: #d1d2e0; --text: #2d2f31; --muted: #6a6f73; --code-bg: #f7f9fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--text); background: #fff; line-height: 1.75; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; font-size: 14px; }
+  .toolbar select, .toolbar label { font: inherit; }
+  .toolbar select { padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; }
+  .badge { background: #c0c4fc; color: #1d1e6b; font-weight: 700; font-size: 12px; padding: 2px 10px; border-radius: 4px; }
+
+  .progress { display: flex; align-items: center; gap: 16px; background: #f7f9fa; padding: 10px 12px; border-radius: 4px; }
+  .progress .count { min-width: 64px; }
+  .bar { flex: 1; height: 12px; background: #d1d2e0; border-radius: 2px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--accent); color: var(--accent); background: #fff; font-weight: 700; padding: 8px 14px; border-radius: 6px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  .banner { display: flex; gap: 12px; align-items: center; border: 1px solid; border-radius: 8px; padding: 14px 18px; margin-top: 16px; font-weight: 700; }
+  .banner.ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+  .banner.ng { border-color: var(--ng); background: #fff; color: var(--text); }
+  .banner .icon { font-size: 22px; color: var(--ng); }
+  .banner.ok .icon { color: var(--ok); }
+
+  .meta { color: var(--muted); font-size: 13px; margin-top: 20px; }
+  h2 { font-size: 16px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 12px; white-space: pre-wrap; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; overflow-x: auto; font-family: Consolas, "BIZ UDGothic", monospace; font-size: 13.5px; line-height: 1.55; margin: 0 0 12px; }
+  .ask { font-weight: 400; margin: 24px 0 16px; }
+
+  .choice { border: 1px solid var(--border); border-radius: 4px; margin-bottom: 14px; }
+  .choice label { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; cursor: pointer; font-weight: 700; }
+  .choice input { margin-top: 6px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+  .choice.answered label { cursor: default; }
+  .choice.correct { border-color: var(--ok); }
+  .choice.correct > label { background: var(--ok-bg); }
+  .choice.wrong { border-color: var(--ng); }
+  .choice.wrong > label { background: var(--ng-bg); }
+  .choice.answered:not(.correct):not(.wrong) label { color: var(--muted); font-weight: 400; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 2px; margin-bottom: 4px; }
+  .tag.ok { background: var(--ok-tag); color: #0d3d1f; }
+  .tag.ng { background: var(--ng-tag); color: #6b0f12; }
+  .expl { border-top: 1px solid var(--border); padding: 12px 20px 14px; font-size: 14.5px; }
+  .choice.correct .expl { border-color: var(--ok); }
+  .choice.wrong .expl { border-color: var(--ng); }
+  .expl h4, .card h4 { margin: 0 0 4px; font-size: 13px; }
+  .expl p, .card p { margin: 0 0 10px; white-space: pre-wrap; }
+
+  .card { border: 1px solid var(--border); padding: 16px 20px; margin-top: 24px; font-size: 14.5px; }
+  .card a { color: var(--accent); word-break: break-all; }
+  .nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; }
+  .hidden { display: none !important; }
+
+  .result h2 { font-size: 22px; }
+  .result table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 12px; }
+  .result th, .result td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  .result td.ok { color: var(--ok); font-weight: 700; }
+  .result td.ng { color: var(--ng); font-weight: 700; }
+  .result button.link { background: none; border: none; color: var(--accent); text-decoration: underline; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="toolbar">
+    <span class="badge">エージェントとワークフロー（72問）</span>
+    <label>区分
+      <select id="filterCategory"><option value="">すべて</option></select>
+    </label>
+    <label>問題集
+      <select id="filterSource"><option value="">すべて</option></select>
+    </label>
+    <label><input type="checkbox" id="shuffle"> 順番をシャッフル</label>
+    <span style="flex:1"></span>
+    <label class="btn" style="font-weight:400">別のJSONを開く
+      <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    </label>
+  </div>
+
+  <section id="quiz">
+    <div class="progress">
+      <span class="count" id="count"></span>
+      <div class="bar"><div id="barFill"></div></div>
+      <button class="btn" id="finishBtn">テストを完了する</button>
+    </div>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <div class="meta" id="meta"></div>
+    <h2 id="label"></h2>
+    <div class="qtext" id="qtext"></div>
+    <p class="ask" id="ask"></p>
+    <div id="choices"></div>
+
+    <div id="overall" class="hidden">
+      <div class="card"><h4>全体的な説明</h4><div id="overallBody"></div></div>
+      <div class="card"><h4>ドメイン</h4><p id="domain"></p></div>
+    </div>
+
+    <div class="nav">
+      <button class="btn" id="prevBtn">← 前へ</button>
+      <button class="btn primary" id="answerBtn">回答する</button>
+      <button class="btn" id="nextBtn">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" class="result hidden"></section>
+</main>
+
+<script id="quiz-data" type="application/json">[
+  {
+    "questionLabel": "問題1",
+    "questionText": "あなたは、設備の保守計画を作るエージェントを、社内のサーバーで動いている既存のPythonの業務アプリに組み込もうとしています。エージェントは、運転の記録のデータベースと作業指示のシステムを照会しますが、どちらも社内ネットワークの中からしか接続できません。\n\nエージェントのループとツールの実行はこのアプリのプロセスの中で動かし、Claude Codeと同じ組み込みのツール、権限の設定、フックも使いたいと考えています。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Agent SDKを社内のサーバーのアプリに組み込み、ループとツールの実行を社内で行う。",
+        "correct": true,
+        "explanation": "正解。Agent SDKは、Claude Codeのエージェントを自社のPythonやTypeScriptのアプリに組み込み、自社が運用するプロセスで動かすためのライブラリです。組み込みのツール、権限、フックをそのまま使え、ツールは社内のサーバーで実行されるので、社内ネットワークの中のシステムに接続できます。"
+      },
+      {
+        "index": 1,
+        "text": "claude.aiのプロジェクトに社内のデータを書き出して置き、担当者が質問する。",
+        "correct": false,
+        "explanation": "claude.aiのプロジェクトは、人が資料を置いて対話しながら使うための機能です。業務アプリに組み込むことも、照会のたびに最新のデータを社内のシステムから取ることもできず、データを書き出すたびに社外へ持ち出すことにもなります。"
+      },
+      {
+        "index": 2,
+        "text": "Claude Managed Agentsで、Anthropicが管理するクラウドのサンドボックスの環境を作る。",
+        "correct": false,
+        "explanation": "Anthropicが管理するクラウドのサンドボックスは、実行の基盤を自社で持たずに長い作業を動かしたい場面に向いています。しかしエージェントは社外のクラウドで動くため、社内ネットワークの中にしかないシステムにそのままでは届かず、既存のアプリのプロセスに組み込むという要件にも合いません。"
+      },
+      {
+        "index": 3,
+        "text": "Messages APIのweb取得のツール（web_fetch）で、社内のシステムの画面を読ませる。",
+        "correct": false,
+        "explanation": "web取得のツール（web_fetch）はAnthropicのサーバーで実行されるサーバー側のツールで、公開されているウェブのページを読むのに使います。取得はAnthropic側から行われるため、社内ネットワークの中からしか接続できないシステムには届きません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "エージェントの実行環境には、自社で動かすセルフホストのハーネスと、Anthropicが管理するマネージドなエージェントランタイムがあります。Agent SDKの公式ドキュメントは、Claude Codeのエージェントを自社のアプリに組み込み、自社が運用するプロセスで動かしたいならAgent SDK、エージェントのホストをAnthropicに任せたいならManaged Agents、と使い分けを示しています。\n\n本問の決め手は「既存の業務アプリのプロセスの中で動かしたい」と「照会先が社内ネットワークの中からしか接続できない」という2つの条件です。Agent SDKならツールの実行も社内のサーバーで行われ、Claude Codeの組み込みのツール、権限、フックもそのまま使えます。Managed Agentsにも自社の基盤で動かすサンドボックスの選択肢はありますが、本問は既存のアプリに組み込むことが要件です。\n\n実行環境の選択では、ツールがどこにあるシステムに届く必要があるか、エージェントをどのプロセスで動かすかを先に確かめます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/overview",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題4",
+    "questionText": "あなたは、Messages APIのweb検索のツールを使って、空港の運用情報や天候の発表を調べてまとめるアシスタントを作っています。アプリの処理は次のとおりです。\n\n\n\n\nresp = client.messages.create(model=MODEL, max_tokens=4096,\n                              tools=TOOLS, messages=messages)\nif resp.stop_reason == \"tool_use\":\n    run_client_tools(resp)       # 自社のツールを実行して続ける\nelse:\n    show_answer(resp.content)    # それ以外は回答として表示\n\n\n\n\n調べる範囲の広い依頼では、回答が途中で途切れたまま表示されることがあります。そのときのログでは、stop_reasonがpause_turnになっていました。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "pause_turnのときは、続きを求めるuserのメッセージを足して送り直す。",
+        "correct": false,
+        "explanation": "止まったターンの後にuserのメッセージを足すと、assistantのターンが終わったものとして扱われます。止まった応答の末尾には、まだ実行されていないサーバーツールの呼び出しが残っていることがあり、公式ドキュメントは止まった応答をそのまま返して続けるよう求めています。"
+      },
+      {
+        "index": 1,
+        "text": "pause_turnのときは、応答をそのままassistantとして足して送り直す。",
+        "correct": true,
+        "explanation": "正解。pause_turnは、web検索などのサーバーツールを実行するサーバー側のループが長い処理の途中で一時停止したことを示します。止まった応答をそのままassistantのメッセージとして足し、同じtoolsで次のリクエストを送るとClaudeがターンを続けます。続けた応答が再び止まることもあるので、回数に上限を置いて繰り返します。"
+      },
+      {
+        "index": 2,
+        "text": "web検索のmax_usesを小さくし、1ターンで行う検索の回数を抑える。",
+        "correct": false,
+        "explanation": "max_usesは、1ターンに行う検索の回数の上限で、費用を抑えたいときに使います。回数を減らすと調べる範囲の広い依頼で情報が足りなくなるうえ、一時停止したターンを続けずに表示している処理の欠陥は残ります。"
+      },
+      {
+        "index": 3,
+        "text": "max_tokensを引き上げ、1回の応答で調査とまとめを終えられるようにする。",
+        "correct": false,
+        "explanation": "max_tokensの引き上げは、stop_reasonがmax_tokensで出力が上限で切れている場合の対処です。本問のstop_reasonはpause_turnで、サーバー側のループが一時停止したことを示しているため、出力の上限を上げても続きは得られません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "web検索のようなサーバーツールを使うと、APIはサーバー側のループでツールの呼び出しを実行します。長いターンでは、APIがこのループを一時停止してstop_reasonをpause_turnにして返すことがあります。公式ドキュメントは、止まった応答をそのまま次のリクエストに含めて送り、同じtoolsを付けること、続けた応答が再び止まることもあるので回数に上限を置いて繰り返すことを求めています。\n\n本問の処理は、tool_use以外のstop_reasonをすべて回答の完了として表示しています。そのためpause_turnで一時停止した途中の内容が、そのまま回答として出てしまいます。ログのstop_reasonがpause_turnであることから、止まったターンを続ける処理が欠けていると分かります。\n\nエージェントのループを診断するときは、stop_reasonの値ごとに、続けるのか終えるのかの処理があるかを確かめます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題7",
+    "questionText": "あなたのチームは、商品の仕様から広告文の案を作り、社内の表記の規定に合うかを確かめて直す処理を、エージェントのフレームワークで作りました。1段目で案を書かせ、2段目で規定に照らして直させる、順番の決まった2段の流れです。\n\n運用を始めると、同じ商品でも出力が毎回大きく変わり、規定で禁じていない言い回しまで避けた案も出てきました。原因を調べようとしても、フレームワークが自動で足す指示や中間の手順が隠れていて、実際にモデルへ送られたプロンプトと応答を確かめられません。チームは、送る内容を自分たちで把握して直せる構成にしたいと考えています。\n\n\n\n\nチームが取るべき設計の変更として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "フレームワークのまま、2段目の後に出力を評価して書き直させる3段目を加える。",
+        "correct": false,
+        "explanation": "評価と書き直しの段を足す構成（evaluator-optimizer）は、明確な基準があり、指摘をもとに書き直すと出力が良くなる作業に向いています。しかし段を足すほどフレームワークの中で送られる内容は増え、何が送られているか分からないという問題はかえって大きくなります。"
+      },
+      {
+        "index": 1,
+        "text": "各段のエージェントに渡す役割の説明を、フレームワークの設定で詳しく書き直す。",
+        "correct": false,
+        "explanation": "役割の説明を詳しくすると、各段の出力は少し安定するかもしれません。しかしフレームワークが自動で足す指示は残るため、規定で禁じていない言い回しまで避ける原因も、送ったプロンプトを確かめられない問題も解消しません。"
+      },
+      {
+        "index": 2,
+        "text": "2つの段を1つのエージェントにまとめ、ツールのループで書き直しまで進めさせる。",
+        "correct": false,
+        "explanation": "1つのエージェントにツールのループで進めさせる構成は、手順が事前に決まらない作業で役立ちます。本問の流れは2つの段の順番が決まっており、エージェントにするとモデルが手順を選ぶ余地が増えて出力はさらにばらつき、送られる内容も見えにくいままです。"
+      },
+      {
+        "index": 3,
+        "text": "フレームワークを外し、2つの段をMessages APIを直接呼ぶコードで書く。",
+        "correct": true,
+        "explanation": "正解。Anthropicのエージェント設計の解説は、まずLLMのAPIを直接使うことを勧めており、多くのパターンは数行のコードで書けるとしています。2つの段のプロンプトを自分たちのコードで組み立てて送れば、フレームワークが足していた指示はなくなり、送った内容と応答をそのまま確かめて直せます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Anthropicのエージェント設計の解説は、フレームワークは始めるのを簡単にする一方で、抽象化の層が増えて実際のプロンプトと応答が見えにくくなり、デバッグを難しくすることがあると注意しています。そのうえで、まずLLMのAPIを直接使うこと、フレームワークを使うなら中のコードを理解しておくことを勧め、中で何が起きているかについての誤った思い込みが、よくある誤りの原因だとしています。\n\n本問の処理は、案を書く段と規定で直す段が決まった順番で並ぶだけの流れです。出力のばらつきや規定で禁じていない言い回しの回避は、フレームワークが自動で足す指示や中間の手順から来ている可能性が高く、しかもその中身を確かめられません。2つの段をAPIを直接呼ぶコードで書けば、送る内容を自分たちで決め、応答と並べて直せます。\n\nフレームワークで作った構成で原因が追えないときは、実際に送られたプロンプトを自分で見られるかどうかを最初に確かめます。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題11",
+    "questionText": "開発チームが、Claude Agent SDK（Python）で、仕訳データの取り込みスクリプトを直すエージェントを運用しています。エージェントはコードを編集した後、テストを実行しないまま「修正しました」と答えて作業を終えることがあり、後のCIでテストが失敗する事例が続いています。\n\nチームは、モデルの判断に任せず、テストがすべて通るまでエージェントが作業を終えられないようにしたいと考えています。\n\n\n\n\nこの動作を最も確実に修正できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "max_turnsを増やし、テストの実行までたどり着けるターン数を確保する。",
+        "correct": false,
+        "explanation": "max_turnsは、エージェントのループが続けられるターン数の上限で、長い作業が途中で打ち切られる場面で見直します。本問のエージェントは上限に達する前に自分から作業を終えているので、上限を増やしても終わり方は変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "Stopのフックでテストを実行し、失敗ならdecisionにblockを返す。",
+        "correct": true,
+        "explanation": "正解。Stopのフックは、エージェントが応答を終えようとするときに実行されます。decisionにblockを返すと終了が止まり、あわせて必須のreasonに書いた失敗の内容がClaudeに渡されるので、Claudeはそれをもとに修正を続けます。テストが通ったときだけ何も返さずに終了を許せば、テストを通すことがコードで強制されます。"
+      },
+      {
+        "index": 2,
+        "text": "PostToolUseのフックでEditのたびにテストを実行し、結果をログに書き出す。",
+        "correct": false,
+        "explanation": "PostToolUseのフックは、ツールの実行の後に記録や整形を決まって行わせたいときに使います。テストの結果をログに書き出しても、エージェントが作業を終えることは止まらないため、テストが失敗したまま終わる問題は残ります。"
+      },
+      {
+        "index": 3,
+        "text": "システムプロンプトに「終える前に必ずテストを実行すること」と書き足す。",
+        "correct": false,
+        "explanation": "システムプロンプトの指示で守られる頻度は上がるかもしれませんが、指示に従うかどうかはモデルの判断に残ります。チームが求めているのは、モデルの判断に任せずに終了を止める決定論的な仕組みです。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Agent SDKのフックは、エージェントのライフサイクルの決まった時点で自分のコードを実行し、必要な動作をモデルの裁量ではなく決定論的に行わせる仕組みです。Stopのフックはエージェントが応答を終えようとするときに動き、decisionにblockを返すと終了を止め、必須のreasonでなぜ続けるべきかをClaudeに伝えます。\n\n本問では「テストを実行しないまま終える」という終わり方そのものが問題で、「モデルの判断に任せず、テストが通るまで終えられないようにする」ことが求められています。終了の時点でテストを実行して結果で判定するStopのフックが、この要件に直接効きます。フックの入力のstop_hook_activeは、すでにStopのフックで続行している最中かを示すので、解決しない条件で止め続けないよう確かめておきます。\n\n必ず行わせたい動作をプロンプトに書くか、フックで強制するかを問われたら、モデルの裁量を外す必要があるかで判断します。\n\n参考: https://code.claude.com/docs/en/hooks",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題13",
+    "questionText": "開発チームが、利用者の依頼に答えるマルチエージェントのシステムを本番で運用しています。オーケストレーターが依頼を分解し、データの取得、分析、報告の作成をそれぞれ専用のサブエージェントに任せ、返ってきた結果を次の段に渡します。\n\n本番のトレースでは、次のことが起きていました。\n\n取得のサブエージェントが、同じ検索を何度もくり返している\n\n一部のサブエージェントが、1件の依頼に見込んだトークン数を大きく超えている\n\n分析の結果と報告の内容が食い違っている\n\nオーケストレーターのプロンプトには、作業の分け方と任せ方だけが書かれています。\n\n\n\n\nこれらの不具合に最も直接的に対処する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "サブエージェントどうしが互いの出力を読めるようにし、食い違いはオーケストレーターを通さずにサブエージェントどうしで解消させる。",
+        "correct": false,
+        "explanation": "サブエージェントどうしで結果を受け渡す仕組みは、作業を細かく協調させたい場面で考えたくなる方法です。しかし研究システムの解説は、今のエージェントは互いにうまく協調できないとしており、受け渡しの分だけトークンも増えます。上限が無いことと、結果を確かめずに渡すことはそのまま残ります。"
+      },
+      {
+        "index": 1,
+        "text": "各サブエージェントに失敗したときの再試行を加え、ツール呼び出しと出力を共有のトレースに記録して、後から重複と食い違いを調べる。",
+        "correct": false,
+        "explanation": "失敗したときの再試行は一時的な失敗が多いツールで処理を続けるために使い、トレースの記録は原因を調べるのに役立ちます。しかし本問の検索は失敗しておらず、再試行は呼び出しを増やす側に働きます。後から記録を調べる方法では、食い違った結果が利用者に届くことを防げません。"
+      },
+      {
+        "index": 2,
+        "text": "サブエージェントの数を増やして同じ作業を2つずつに任せ、2つの結果が一致したものだけを次の段に渡す。",
+        "correct": false,
+        "explanation": "同じ作業を複数に任せて結果を比べる方法は、判定が揺れやすく見逃しの影響が大きい場面で信頼度を上げるのに使います。本問では呼び出しとトークンがすでに多すぎるため、数を増やすとトークンの超過が悪化します。分析と報告という別の段どうしの食い違いも、この方法では見つかりません。"
+      },
+      {
+        "index": 3,
+        "text": "オーケストレーターがサブエージェントごとに呼び出しとトークンの上限を設け、結果は前の段と矛盾しないかを確かめてから次へ渡す。",
+        "correct": true,
+        "explanation": "正解。Anthropicのマルチエージェントの研究システムでは、問いの複雑さに応じた作業の量の目安をオーケストレーターのプロンプトに書き込み、呼び出しの使いすぎを抑えています。上限を設ければ検索のくり返しとトークンの超過はそこで打ち切られ、次の段に渡す前に結果を確かめれば、食い違った内容がそのまま利用者に届かなくなります。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "マルチエージェントのシステムでは、オーケストレーターは作業を分けて任せるだけでなく、どれだけの作業を任せるかを決め、返ってきた結果をまとめて次に進むかを判断します。Anthropicの研究システムの解説は、単純な問いに呼び出しを使いすぎないよう作業の量の目安をプロンプトに書き込んだことと、オーケストレーターが結果をまとめて追加の調査が要るかを判断することを説明しています。マルチエージェントの構成は、通常のチャットのおよそ15倍のトークンを使うとも報告されています。\n\n本問のトレースには、同じ検索のくり返し、トークンの超過、段どうしの食い違いという3つの症状が出ていますが、共通の原因は、オーケストレーターが上限を決めず、結果を確かめずに渡していることです。そのため、オーケストレーターの側に上限と、次の段へ渡す前の確認を加える変更が最も直接的です。\n\nサブエージェントの不具合に見えても、トレースでオーケストレーターがどの時点で止められたはずかを確かめると、直す場所を誤りません。\n\n参考: https://www.anthropic.com/research/multi-agent-research-system",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題17",
+    "questionText": "あなたは、Claude Agent SDK（TypeScript）で倉庫の運用を手伝うエージェントを作っています。担当者は勤務の交代のたびに前のセッションをresumeで再開して作業を引き継ぎます。\n\n新しいセッションを始めたときと再開したときに1回だけ、その時点の在庫の警告とバースの割り当ての状況を倉庫のシステムから取り出して、Claudeのコンテキストに入れたいと考えています。メッセージを送るたびに取り出すと、倉庫のシステムへの照会が増えすぎるため避けたいと考えています。\n\n\n\n\nこの要件に最も適した実装はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "SessionStartのフックを登録し、倉庫の状況をadditionalContextとして返す。",
+        "correct": true,
+        "explanation": "正解。SessionStartはセッションの開始時に実行されるイベントで、TypeScriptのAgent SDKではコールバックとして登録できます。再開したときにもsourceがresumeになって再び実行されるので、開始と再開のたびに1回だけ、その時点の状況をadditionalContextで会話の最初に入れられます。"
+      },
+      {
+        "index": 1,
+        "text": "UserPromptSubmitのフックを登録し、倉庫の状況をadditionalContextとして返す。",
+        "correct": false,
+        "explanation": "UserPromptSubmitのフックは、メッセージが送られるたびに情報を足したいときに使います。本問ではメッセージごとに倉庫のシステムを照会することを避けたいとしているので、開始と再開のときだけ動くイベントのほうが要件に合います。"
+      },
+      {
+        "index": 2,
+        "text": "Stopのフックで倉庫の状況をファイルに書き、次の開始時に読むよう指示しておく。",
+        "correct": false,
+        "explanation": "Stopのフックは、エージェントが応答を終えるときに状態を保存するといった後片付けに使えます。しかし書き出すのは前の勤務の終わりの状況で、再開した時点の最新の状況にはならず、読み込むかどうかもモデルへの指示に任されます。"
+      },
+      {
+        "index": 3,
+        "text": "SubagentStartのフックを登録し、倉庫の状況をadditionalContextとして返す。",
+        "correct": false,
+        "explanation": "SubagentStartは、サブエージェントが起動するときに実行されるイベントです。サブエージェントを使わない会話では動かず、動いた場合もメインの会話ではなくサブエージェントに情報が渡るため、要件を満たしません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "SessionStartのフックは、セッションの初期化のときに実行され、additionalContextに入れた文字列を最初のプロンプトより前に会話のコンテキストへ加えます。フックの入力のsourceは、新しいセッションならstartup、再開ならresumeとなり、再開のたびに最新の情報を入れ直せます。\n\n本問では「開始したときと再開したときに1回だけ」「メッセージごとの照会は避けたい」という条件が決め手です。SessionStartは開始と再開のときだけ動くので、倉庫のシステムへの照会を増やさずに、その時点の状況を会話に入れられます。\n\nなお、Agent SDKのSessionStartとSessionEndは、TypeScriptではコールバックとして登録できますが、PythonのSDKではコールバックにできず、設定ファイルのシェルのコマンドのフックとしてだけ使えます。フックの問題では、いつ動くイベントかと、どちらの言語のSDKかを合わせて確かめます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/hooks",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題30",
+    "questionText": "あなたは、講師の依頼をもとに講座の教材一式を作るエージェントを導入しようとしています。エージェントはスクリプトを実行して演習用のデータや図を作り、1件あたり1〜3時間かけて複数のファイルを仕上げます。講師は依頼を出した翌日に結果のファイルを受け取れれば十分です。\n\nあなたのチームは少人数で、エージェントのループ、コードを安全に実行する隔離された環境、会話の履歴と作ったファイルの保存の仕組みを、自分たちで作って運用する余裕がありません。\n\n\n\n\nこの要件に最も適した実行環境はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Claude Managed Agentsでエージェントと環境を定義し、依頼ごとにセッションを作る。",
+        "correct": true,
+        "explanation": "正解。Claude Managed Agentsは、エージェントのハーネスと実行の基盤をAnthropicが管理する仕組みで、数分から数時間かかる長い作業や非同期の作業に向いています。セッションはサンドボックスの中で動き、ファイルと会話の履歴をサーバー側に保ったまま、後から結果を取り出せます。"
+      },
+      {
+        "index": 1,
+        "text": "Messages APIで自前のツールループを書き、ファイルの生成はアプリのサーバーで行う。",
+        "correct": false,
+        "explanation": "Messages APIで自前のループを書く方法は、エージェントのループを細かく制御したい場面に向いています。本問ではループ、ツールの実行、隔離された環境、状態の保存をすべて自分たちで作ることになり、運用の負担が最も大きい選択です。"
+      },
+      {
+        "index": 2,
+        "text": "Agent SDKを自社のサーバーで動かし、コンテナと会話の保存の仕組みを自前で用意する。",
+        "correct": false,
+        "explanation": "Agent SDKは、エージェントを自社のアプリに組み込み、自社が運用するプロセスで動かしたいときに適しています。しかし実行用のコンテナや会話とファイルの保存は自分たちで用意して運用する必要があり、その余裕がないという本問の条件に合いません。"
+      },
+      {
+        "index": 3,
+        "text": "Claude Codeを社内のPCで夜間に-pで実行し、結果のファイルを共有フォルダに置く。",
+        "correct": false,
+        "explanation": "Claude Codeの-pは、スクリプトやCIから単発の作業を流すのに便利です。しかし社内のPCで動かすと、コードを隔離して実行する環境や、失敗したときの再開と結果の保存を自分たちで面倒を見ることになり、運用の負担を減らせません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Managed Agentsは、エージェントのループ、ツールの実行、実行環境をAnthropicが用意する構成済みのハーネスです。公式ドキュメントは、数分から数時間かかる長い実行、パッケージを入れた安全なサンドボックス、自前でループやサンドボックスやツールの実行の層を作らずに済むこと、複数のやり取りをまたいでファイルと会話の履歴が残るセッションを、向いている用途として挙げています。\n\n本問では「1件に1〜3時間かかる」「翌日に結果を受け取れればよい」「ループ、隔離された環境、状態の保存を自分たちで運用する余裕がない」という3つの条件がそろっています。実行環境を自社で持つセルフホストのハーネスより、マネージドなエージェントランタイムが要件に合います。\n\nなお、Managed Agentsはベータの機能で、すべてのエンドポイントにmanaged-agents-2026-04-01のベータヘッダーが要ります（SDKは自動で付けます）。実行環境の選択では、自社で何を運用できるかと、作業の長さを先に確かめます。\n\n参考: https://platform.claude.com/docs/en/managed-agents/overview",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題38",
+    "questionText": "あなたは、商品ページの改善の報告書を作るマルチエージェントのシステムを夜間に動かしています。オーケストレーターが商品の12のカテゴリをサブエージェントに並行して任せ、各サブエージェントは在庫と価格のAPIを照会しながら、担当のカテゴリの改善案をまとめます。1回の実行には約2時間かかります。\n\n先週は、9番目に始めたカテゴリのサブエージェントが在庫のAPIの障害で失敗し、ハーネスが例外で止まりました。担当者が翌朝にジョブを最初から実行し直したため、済んでいた8つのカテゴリも調べ直すことになり、その日の費用は通常の約2倍になり、報告書の完成も昼過ぎまで遅れました。同じことが月に数回起きています。\n\n\n\n\nこのシステムの設計を直す変更として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "失敗したカテゴリを報告書から外し、残りのカテゴリで報告書を仕上げる。",
+        "correct": false,
+        "explanation": "失敗したカテゴリを外せば、ジョブは止まらずに終わります。しかし報告書から1つのカテゴリの改善案が欠け、担当者がそのカテゴリを別に調べ直すことになります。エラーが起きたときに、済んだ作業を失わずに続ける仕組みが無いことも変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "同時に動かすサブエージェントの数を減らし、在庫のAPIへの負荷を下げる。",
+        "correct": false,
+        "explanation": "同時に動く数を減らすと、負荷による失敗は減るかもしれません。しかし本問の失敗はAPIの障害によるもので、負荷を下げても起こりえます。失敗のたびに最初からやり直す設計は残り、1回の実行の時間もさらに延びます。"
+      },
+      {
+        "index": 2,
+        "text": "カテゴリごとの結果と進み具合を保存し、失敗した所から再開できるようにする。",
+        "correct": true,
+        "explanation": "正解。Anthropicのマルチエージェントの研究システムの解説は、エージェントは状態を持ち誤りが積み重なるため、エラーが起きても最初からやり直すのではなく、エラーが起きた時点から再開できる仕組みを作ったと述べています。済んだカテゴリの結果と進み具合を保存しておけば、失敗したカテゴリから続けられ、費用と時間が二重にかかりません。"
+      },
+      {
+        "index": 3,
+        "text": "サブエージェントをやめ、1つのエージェントに12のカテゴリを順に調べさせる。",
+        "correct": false,
+        "explanation": "1つのエージェントにまとめると、構成は単純になります。しかし途中のカテゴリで在庫のAPIが失敗すれば、それまでの作業を残したまま続ける手段が無いのは同じで、1つの会話に12カテゴリ分の調査が積み上がってコンテキストも圧迫されます。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "長く動くエージェントは状態を持ち、途中の小さな失敗が全体の失敗につながりやすい仕組みです。Anthropicのマルチエージェントの研究システムの解説は、エラーが起きたときに最初からやり直すのは費用がかかり利用者の負担も大きいとして、エラーが起きた時点から再開できる仕組みを作ったと述べています。あわせて、再試行の処理や定期的なチェックポイントのような決定論的な安全策を、エージェントの柔軟さと組み合わせることも挙げています。\n\n本問の問題は、1つのサブエージェントの失敗でハーネスが止まり、済んでいた8つのカテゴリまで調べ直していることです。カテゴリごとの結果と、どこまで済んだかを保存しておけば、失敗したカテゴリだけを続きから実行でき、費用も完成の時刻も守れます。ツールが失敗していることをエージェントに伝え、別の手を試させる工夫とも組み合わせられます。\n\n何時間も動くエージェントの設計を見るときは、途中で失敗したときに何が残り、どこから続けられるかを確かめます。\n\n参考: https://www.anthropic.com/research/multi-agent-research-system",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題39",
+    "questionText": "サポートのシステムの担当者が、問い合わせを最初に「料金」「技術」「契約」に分類し、それぞれ専用のプロンプトの流れに送る仕組みを運用しています。最近、「プランを変えてから通信が遅い」という問い合わせへの回答が的外れだという苦情が増えました。\n\n担当者は料金の流れのプロンプトを何度も改訂しましたが改善しません。ログを調べると、こうした問い合わせの多くが、技術ではなく料金の流れに送られていました。\n\n\n\n\nこの不具合の原因に最も直接的に対処する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "分類の段を単独で評価し、誤った例と判断の基準を分類のプロンプトに加える。",
+        "correct": true,
+        "explanation": "正解。routingは、分類が正確に行えるときに、種類ごとに最適化した流れの利点を引き出せるパターンです。誤りの出どころである分類の段を単独で評価し、間違えた問い合わせの例と、料金と技術を分ける基準を加えれば、原因に直接効き、改善も評価の数字で確かめられます。"
+      },
+      {
+        "index": 1,
+        "text": "振り分けをやめ、すべての問い合わせを1つの汎用のプロンプトで受ける。",
+        "correct": false,
+        "explanation": "種類による違いが小さければ1つのプロンプトで足りることもあります。しかし種類ごとに専用の流れに分けると精度が上がるからこそ振り分けを使っており、分類の誤りを直さずに構成ごと捨てると、各流れの品質も失います。"
+      },
+      {
+        "index": 2,
+        "text": "料金の流れのプロンプトに、通信の速度の相談にも答えられる手順を加える。",
+        "correct": false,
+        "explanation": "料金の流れに技術の手順を加えると、その流れが扱う範囲が広がり、専用のプロンプトに分けた利点が薄れます。誤って振り分けられること自体は直らず、契約など他の流れへの誤りも残ります。"
+      },
+      {
+        "index": 3,
+        "text": "料金の流れの回答を別のモデルの呼び出しで確かめ、誤りがあれば書き直させる。",
+        "correct": false,
+        "explanation": "回答を別の呼び出しで確かめて直す方法は、回答の段そのものの品質を上げたい場面で役立ちます。本問の誤りはその前の分類の段で起きており、技術の相談を料金の流れで答える限り、確かめても適切な回答にはなりません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "routingは、入力を分類して、種類ごとに専用の後続の処理へ送るパターンです。Anthropicのエージェント設計の解説は、入力にはっきり区別できる種類があり、分類を正確に行えるときにこのパターンが向いているとしています。裏を返せば、分類の段が誤ると、後ろの流れをいくら改訂しても結果は良くなりません。\n\n本問では、ログから「技術の問い合わせが料金の流れに送られている」ことが分かっており、料金のプロンプトの改訂が効かなかったことも、誤りが後ろの流れではなく分類の段にあることを示しています。分類の段だけの評価を作り、誤った例と判断の基準を加えるのが、症状ではなく原因に対処する方法です。\n\n多段の構成の不具合では、どの段の出力から誤っているかをログで突き止め、その段だけを評価して直します。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題42",
+    "questionText": "あなたは、Claude Agent SDK（Python）で文書の下書きを作るエージェントを運用しています。規程により、エージェントが書き込むファイルはすべて/work/drafts/の中に置く必要があります。担当者は、規程に外れる書き込みを拒否して作業が止まるより、書き込み先を自動で直すことを望んでいます。そこで次のPreToolUseのフック（Writeに一致）を登録しました。\n\n\n\n\nasync def fix_path(input_data, tool_use_id, context):\n    name = os.path.basename(input_data[\"tool_input\"][\"file_path\"])\n    return {\n        \"updatedInput\": {\"file_path\": f\"/work/drafts/{name}\"},\n    }\n\n\n\n\n運用してみると、書き込み先は直らず、Claudeが指定したパスのままファイルが作られています。\n\n\n\n\nこのフックが意図どおりに働くようにする変更として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "同じ処理をPostToolUseのフックに移し、書き込みの後でファイルを/work/drafts/に移す。",
+        "correct": false,
+        "explanation": "PostToolUseのフックは、ツールの実行の後に記録や整形を行わせたいときに使います。書き込みの後で移すと、規程の外のディレクトリに一度ファイルが作られてしまい、書き込み先を事前に直すという要件を満たしません。"
+      },
+      {
+        "index": 1,
+        "text": "input_dataのtool_inputのfile_pathを直接書き換え、空のオブジェクトを返す。",
+        "correct": false,
+        "explanation": "空のオブジェクトを返すのは、フックとして何も変えずに操作を通すという意味です。入力を変えるには新しい入力をupdatedInputで返す必要があり、公式ドキュメントも元のtool_inputを書き換えず、新しいオブジェクトを返すよう求めています。"
+      },
+      {
+        "index": 2,
+        "text": "updatedInputをhookSpecificOutputに移し、元の入力のfile_pathだけを置き換える。",
+        "correct": true,
+        "explanation": "正解。PreToolUseのフックで入力を書き換えるには、updatedInputをhookSpecificOutputの中に入れて返します。updatedInputはツールの入力全体を置き換えるので、元のtool_inputの項目を残したうえでfile_pathだけを変えた新しいオブジェクトを返す必要があります。"
+      },
+      {
+        "index": 3,
+        "text": "permissionDecisionにdenyを返し、/work/drafts/に書き直すよう理由で伝える。",
+        "correct": false,
+        "explanation": "denyで止めて理由を返す方法は、規程に外れる操作を確実に止めたいときに適しています。しかし担当者は拒否で作業が止まるより書き込み先を自動で直すことを望んでおり、毎回Claudeが書き直す往復も増えます。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Agent SDKのPreToolUseのフックは、ツールの呼び出しの前に入力を調べて、許可、拒否、確認、入力の書き換えを決められます。入力を書き換えるときは、hookSpecificOutputの中にhookEventNameとupdatedInputを入れて返します。updatedInputは入力全体を置き換えるため、変えない項目も含めた新しいオブジェクトにします。permissionDecisionにallowを付ければ書き換えた入力をそのまま承認でき、省けば通常の権限の判定に回ります。\n\n本問のフックは、updatedInputをトップレベルに置いているため、書き換えとして扱われていません。さらにfile_pathだけを返しているので、Writeに必要な本文などの項目も欠けます。「拒否より書き込み先を自動で直したい」という条件から、拒否や事後の移動ではなく、入力の書き換えを正しい形で返すことが答えになります。\n\nフックの出力では、どの項目がトップレベルで、どの項目がhookSpecificOutputの中かを確かめるのが着眼点です。\n\n参考: https://code.claude.com/docs/en/agent-sdk/hooks",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題48",
+    "questionText": "あなたは、Claude Agent SDK（Python）で顧客サポートのエージェントを運用しています。今は、セッションの開始時に顧客の契約プランと未解決のチケットの一覧をシステムプロンプトに入れていますが、会話の途中でチケットが更新されても古い情報のまま答えてしまいます。\n\n利用者がメッセージを送るたびに、社内のデータベースから最新の契約プランとチケットを取り出してClaudeのコンテキストに足したいと考えています。アプリはsetting_sourcesを指定せずにquery()を呼んでいます。\n\n\n\n\nこの要件を満たす実装はどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "PostToolUseのフックで、取り出した情報をadditionalContextとして足す。",
+        "correct": false,
+        "explanation": "PostToolUseのadditionalContextは、ツールの結果に情報を添えたいときに使います。このフックはツールが実行されたときにしか動かないため、ツールを使わずに答えるメッセージでは最新の情報が足されません。"
+      },
+      {
+        "index": 1,
+        "text": "UserPromptSubmitのコールバックで、取り出した情報をsystemMessageとして返す。",
+        "correct": false,
+        "explanation": "systemMessageは、フックから利用者に見せるメッセージを返すための項目で、Claudeのコンテキストには入りません。モデルに情報を渡すにはadditionalContextを使う必要があります。"
+      },
+      {
+        "index": 2,
+        "text": "settings.jsonにUserPromptSubmitのコマンドのフックを書き、情報を標準出力に出す。",
+        "correct": true,
+        "explanation": "正解。Agent SDKは、setting_sourcesを指定しないとき、プロジェクトの.claude/settings.jsonに書いたシェルのコマンドのフックも読み込みます。UserPromptSubmitのコマンドのフックが標準出力に書いた平文は、Claudeが読めるコンテキストとして加わるので、同じ要件を満たせます。"
+      },
+      {
+        "index": 3,
+        "text": "UserPromptSubmitのフックでdecisionにblockを返し、reasonに情報を入れる。",
+        "correct": false,
+        "explanation": "UserPromptSubmitでdecisionにblockを返すと、プロンプトはClaudeに届く前に止められます。reasonは利用者に表示される理由で、コンテキストにも加わらないため、質問に答えることもできなくなります。"
+      },
+      {
+        "index": 4,
+        "text": "UserPromptSubmitのコールバックで、取り出した情報をadditionalContextとして返す。",
+        "correct": true,
+        "explanation": "正解。UserPromptSubmitのフックは、利用者のプロンプトが送られるたびに、Claudeに届く前に実行されます。コールバックがhookSpecificOutputのadditionalContextに入れた文字列は、送られたプロンプトと一緒にClaudeのコンテキストに加わるので、毎回最新の情報を足せます。"
+      }
+    ],
+    "correctIndexes": [
+      2,
+      4
+    ],
+    "overallExplanation": "Agent SDKのフックには、コールバックで登録するものと、設定ファイルにシェルのコマンドとして書くものがあり、どちらも同じJSONの出力の形式に従います。UserPromptSubmitは利用者のプロンプトが送られるたびに実行されるイベントで、hookSpecificOutputのadditionalContextに入れた文字列は、送られたプロンプトと一緒にClaudeのコンテキストに加わります。コマンドのフックでは、標準出力に書いた平文もコンテキストとして扱われます。\n\n本問の要件は「メッセージを送るたびに」「Claudeのコンテキストに」最新の情報を足すことです。セッションの開始時にシステムプロンプトへ入れる今の方法では途中の更新が反映されませんが、UserPromptSubmitなら毎回その時点の情報を足せます。setting_sourcesを指定していないので、プロジェクトの.claude/settings.jsonのフックも読み込まれます。\n\nフックの出力の項目は、systemMessageが利用者向け、additionalContextがモデル向けと、届く先で見分けます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/hooks",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題65",
+    "questionText": "ある飲食チェーンの開発チームは、季節の新メニューの企画書を作るエージェントを設計しています。企画書は、食材の選定、原価の計算、店舗での調理の手順、メニュー名と説明文の4つの工程でできています。\n\n試作してみると、食材を1つ変えると原価も調理の手順も説明文も変わり、工程のあいだを何度も行き来する必要があることが分かりました。どの工程も、選んだ食材や原価の上限といった最新の前提を常に共有していなければなりません。チームは次の2つの方針を比べています。\n\n方針Aは、1つのエージェントが同じコンテキストで4つの工程を進め、必要に応じて前の工程に戻って直す方式です。\n\n方針Bは、工程ごとにサブエージェントを並列に起動し、オーケストレーターがそれぞれの結果をまとめる方式です。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "方針Bを採用し、工程ごとのサブエージェントを並列に動かす。",
+        "correct": false,
+        "explanation": "工程ごとのサブエージェントを並列に動かす構成は、互いに独立して進められる調査を同時に進めたい場面で、かかる時間を縮めます。しかし本問では食材を変えるたびにほかの工程の前提が変わるため、別々のコンテキストで進めたサブエージェントの結果が食い違い、まとめる段で矛盾が残ります。"
+      },
+      {
+        "index": 1,
+        "text": "方針Aを採用し、1つのエージェントで工程を行き来しながら進める。",
+        "correct": true,
+        "explanation": "正解。Anthropicのマルチエージェントの研究システムの解説は、すべてのエージェントが同じコンテキストを共有する必要がある領域や、エージェントのあいだの依存が多い領域は、今のマルチエージェントの構成に向かないとしています。1つのエージェントであれば、食材の変更をその場で原価や手順に反映でき、工程のあいだで前提が食い違いません。"
+      },
+      {
+        "index": 2,
+        "text": "方針Bを採用し、各サブエージェントに他の工程の途中の結果を定期的に共有させる。",
+        "correct": false,
+        "explanation": "途中の結果を共有させれば食い違いは減りますが、サブエージェントどうしが互いの結果を待つことになり、並列にした利点がなくなります。共有の仕組みの分だけ呼び出しとトークンも増え、1つのコンテキストで進めるより複雑で費用の高い構成になります。"
+      },
+      {
+        "index": 3,
+        "text": "どちらの方針も採らず、4つの工程を固定の順番のワークフローで1回ずつ流す。",
+        "correct": false,
+        "explanation": "工程の数と順番が決まっている作業なら、固定の順番のワークフローは予測しやすく監査もしやすい構成です。しかし本問の作業は、後の工程の結果を見て前の工程に戻る必要があり、1回ずつ順に流すだけでは食材の変更を原価や手順に反映し直せません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "マルチエージェントの構成は、互いに独立した作業を別々のコンテキストで同時に進められるときに力を発揮します。Anthropicの研究システムの解説は、その一方で、すべてのエージェントが同じコンテキストを共有する必要がある領域や、エージェントのあいだに多くの依存がある領域は、今のところマルチエージェントに向かないと述べています。マルチエージェントの構成は、通常のチャットのおよそ15倍のトークンを使うとも報告されています。\n\n本問では「食材を1つ変えると原価も手順も説明文も変わる」「最新の前提を常に共有する必要がある」という条件が、工程どうしの強い依存を示しています。分けて並列にすると前提の食い違いと、まとめる段の手間が生まれるため、1つのエージェントが同じコンテキストで工程を行き来する方針Aが適しています。\n\n分割を検討するときは、作業どうしが互いの結果を待たずに進められるかを最初に確かめると判断を誤りません。\n\n参考: https://www.anthropic.com/research/multi-agent-research-system",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.1（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題3",
+    "questionText": "あなたは、問い合わせのチケットを処理する仕組みを作っています。今は1回のClaudeの呼び出しで、チケットを6つの区分のどれかに分類させ、同じ応答の中で利用者への返信の下書きも書かせています。区分は担当の部署への振り分けに使い、下書きは担当者が確かめてから送ります。\n\n回帰評価では、返信の下書きの質は基準を満たしていますが、分類の正解率が基準を下回りました。分類の例を足すと下書きの書き方が崩れ、下書きの指示を足すと分類が揺れるため、どちらの指示を直せばよいかを切り分けられずにいます。\n\n\n\n\nこの仕組みの構成として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "同じチケットで今の呼び出しを3回並列に行い、多数決の区分と、別の呼び出しで選んだ下書きを使う。",
+        "correct": false,
+        "explanation": "同じ処理を並列に複数回行う方法は、判定の揺れをならして信頼度を上げたいときに使います。呼び出しが4倍になる一方で、分類と下書きの指示が影響し合っていることは直らず、指示を直す場所も分からないままです。"
+      },
+      {
+        "index": 1,
+        "text": "分類と下書きを1つのプロンプトのまま、分類の例を下書きの指示より前に並べ替える。",
+        "correct": false,
+        "explanation": "指示や資料の並べ方を変えると、モデルがどこに注意を向けるかが変わることはあります。しかし分類と下書きの指示は同じ1回の呼び出しで受け取られたままなので、互いに影響し合う状態は変わらず、どちらの指示を直せばよいかを評価で切り分けられないままです。"
+      },
+      {
+        "index": 2,
+        "text": "分類の呼び出しと下書きの呼び出しに分け、コードで区分を確かめてから下書きの呼び出しに渡す。",
+        "correct": true,
+        "explanation": "正解。呼び出しを分けると、それぞれが自分の作業の指示と例だけを受け取るので、分類の例を足しても下書きの書き方は変わりません。段ごとに評価できるので基準を下回る段が分かり、間のコードの確認で区分の誤りが下書きに渡ることも防げます。"
+      },
+      {
+        "index": 3,
+        "text": "1回の呼び出しのまま、構造化出力で区分と下書きを別々のフィールドに分けて返させる。",
+        "correct": false,
+        "explanation": "構造化出力にすると、区分と下書きをアプリで確実に取り出せるようになります。しかし2つの作業は同じ1回の呼び出しで同じ指示を受けたままなので、片方の指示を変えるともう片方が揺れることも、評価で原因の段を切り分けられないことも変わりません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "prompt chainingは、タスクを決まった順の呼び出しに分け、前の呼び出しの出力を次の呼び出しに渡すワークフローです。Anthropicのエージェント設計の解説は、決まったサブタスクにきれいに分けられるタスクに向き、1回の呼び出しを易しい作業にすることで、待ち時間と引き換えに正確さを上げられるとしています。呼び出しの間には、プログラムによる確認（ゲート）を置けます。\n\n本問の分類と下書きは、出力の形も良し悪しの基準も違う2つの作業です。1回の呼び出しにまとめているため、一方の指示がもう一方に影響し、評価でも原因の段を分けられません。呼び出しを分ければ、分類の例は分類の呼び出しにだけ入れられ、段ごとの評価で基準を下回る段を直接直せます。\n\n入出力と成功の基準が違う作業を1つのプロンプトにまとめていて改善が行き詰まったら、段に分けて別々に評価できないかを考えましょう。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題5",
+    "questionText": "分析の担当者が、試合データの集計をAgent SDKのエージェントで自動化しています。メインのエージェントはレポートのファイルを書き換えるためacceptEditsで動かし、集計結果の誤りを探す点検役のサブエージェントは、報告だけをさせるつもりで次のように定義しました。\n\n\n\n\noptions = ClaudeAgentOptions(\n    permission_mode=\"acceptEdits\",\n    agents={\n        \"stats-reviewer\": AgentDefinition(\n            description=\"試合データの集計結果を点検し、誤りを報告する\",\n            prompt=\"集計結果を読み、誤りを見つけたら報告を返す。\",\n            permissionMode=\"default\",\n        )\n    },\n)\n\n\n\n\nトレースを見ると、stats-reviewerは誤りを見つけると確認を求めずにEditでdata/season_stats.csvを直接書き換えていました。点検役は、親が持つ広い権限のまま動いていたことになります。\n\n\n\n\n点検役にファイルを変更させないために、最も確実な修正はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "stats-reviewerの定義のdisallowedToolsにEditとWriteを入れる。",
+        "correct": true,
+        "explanation": "正解。disallowedToolsに挙げたツールは、受け継いだツールの一覧から取り除かれ、サブエージェントのセッションにそもそも存在しなくなります。権限のモードを受け継いでも、ツールが無ければファイルを書き換えられないため、親のモードに左右されずに点検役を読むだけの役に限れます。"
+      },
+      {
+        "index": 1,
+        "text": "can_use_toolのコールバックを加え、stats-reviewerからのEditを拒否する。",
+        "correct": false,
+        "explanation": "can_use_toolは、それより前の段階で決まらなかった呼び出しの判断に使うコールバックです。acceptEditsではファイルの編集がモードの段階で自動的に承認されるため、Editの呼び出しはコールバックまで届かず、拒否の処理は一度も動きません。"
+      },
+      {
+        "index": 2,
+        "text": "stats-reviewerのpermissionModeをplanに変え、変更の前に計画だけを作らせる。",
+        "correct": false,
+        "explanation": "サブエージェントは、メインのセッションがacceptEdits・auto・bypassPermissionsのときはそのモードを受け継ぎ、定義に書いたpermissionModeは使われません。defaultが効かなかったのと同じ理由で、planに変えても点検役はacceptEditsのまま動きます。"
+      },
+      {
+        "index": 3,
+        "text": "promptに「ファイルは絶対に変更せず、報告だけを返すこと」と書く。",
+        "correct": false,
+        "explanation": "プロンプトの指示は、モデルが何をしようとするかに働きかけるもので、何が許されるかは変えません。acceptEditsを受け継いだ点検役は編集できる状態のままなので、指示が守られない場面では同じように書き換えが起きます。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Agent SDKのサブエージェントは、権限のモードについて親のセッションの影響を受けます。ドキュメントは、メインのセッションがplan・acceptEdits・auto・bypassPermissionsのときはサブエージェントもそのモードで動き、定義のpermissionModeが使われるのはメインがdefaultかdontAskのときだけだと説明しています。サブエージェントの分離を考えるときは、会話だけでなく権限も何を受け継ぐかを見る必要があります。\n\n本問のメインのセッションはacceptEditsなので、点検役に書いたpermissionMode=\"default\"は使われず、ファイルの編集が確認なしに承認されていました。モードを書き換える方向の修正は同じ理由で効かず、編集はコールバックにも届きません。確実なのは、点検役のセッションから編集のツールそのものを取り除くことで、disallowedToolsに挙げたツールは受け継いだ一覧からも外れます。\n\nサブエージェントに親より狭い権限を持たせたいときは、モードの設定に頼るより、そのサブエージェントが持つツールの側で制限すると親の設定に左右されません。\n\n参考: https://code.claude.com/docs/en/agent-sdk/permissions",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題10",
+    "questionText": "Agent SDKで動かすエージェントに、社内の方針を確かめるサービスを呼ぶPreToolUseフックを次のように登録しています。方針に反する呼び出しには、check_policyがdenyを返します。\n\n\n\n\noptions = ClaudeAgentOptions(\n    hooks={\"PreToolUse\": [\n        HookMatcher(hooks=[check_policy])\n    ]},\n)\n\n\n\n\nサービスへの問い合わせには1回に約2秒かかります。トレースを見ると、ツールの呼び出しの約8割はRead・Glob・Grepで、そのたびに確認を待っていました。方針の確認が必要なのは、コマンドの実行（Bash）とファイルの書き込み（Write・Edit）だけです。\n\n\n\n\n危険な操作を止める働きを保ったまま、待ち時間を最も直接的に減らす変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "matcher=\"Bash|Write|Edit\"を指定し、この3つのツールでだけフックを動かす。",
+        "correct": true,
+        "explanation": "正解。matcherを省いたフックは、そのイベントのすべての呼び出しで動きます。縦線で区切ったmatcherはツール名の一覧として照合されるので、Bash・Write・Editの呼び出しでだけcheck_policyが動きます。読み取りのツールは問い合わせを待たずに実行され、コマンドの実行と書き込みは今までどおり方針に反すればdenyで止まります。"
+      },
+      {
+        "index": 1,
+        "text": "HookMatcherのtimeoutを1秒にし、確認の応答を待つ時間に上限を設ける。",
+        "correct": false,
+        "explanation": "timeoutは、応答の無いフックを待ち続けないように待つ時間の上限を決める設定です。Agent SDKのコールバックのフックは、PreToolUseで時間切れになるとツールの呼び出しが止められます。問い合わせに約2秒かかる本問では、読み取りを含むほぼすべての呼び出しが時間切れで止められ、作業が進まなくなります。"
+      },
+      {
+        "index": 2,
+        "text": "check_policyから{\"async_\": True}を返し、結果を待たずにツールの実行へ進ませる。",
+        "correct": false,
+        "explanation": "非同期の出力は、ログの送信や通知のように、エージェントの動きに影響しない副作用だけのフックで待ち時間をなくすときに使います。非同期にしたフックは、エージェントがすでに先へ進んでいるため、呼び出しを止めることも変えることもできません。危険なコマンドへのdenyも効かなくなり、止める働きを保つという条件に合いません。"
+      },
+      {
+        "index": 3,
+        "text": "allowed_toolsにRead・Glob・Grepを加え、フックを通さずに実行させる。",
+        "correct": false,
+        "explanation": "allowed_toolsは、確認が必要なツールの呼び出しを事前に承認する設定です。権限の評価ではフックが許可のルールより先に動くため、allowed_toolsに入れてもフックは呼ばれ続けます。作業ディレクトリの中の読み取りはもともと確認なしで実行されるので、承認を足しても待ち時間は変わりません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Agent SDKのフックは、イベントが起きたときにmatcherをツール名と照合し、一致したフックだけを呼びます。matcherを省いたフックは、そのイベントのすべての呼び出しで動きます。公式ドキュメントは、できるだけmatcherで対象のツールを絞るよう勧めており、Write|Edit|NotebookEditのように縦線で区切れば、複数のツールを1つのフックの対象にできます。\n\n本問のフックにはmatcherが無いため、方針の確認が要らない読み取りのたびにも約2秒の問い合わせを待っています。止めたいのはBash・Write・Editの呼び出しだけなので、matcherでこの3つに絞れば、止める働きを変えずに読み取りの待ち時間だけがなくなります。\n\nフックが重いと感じたときは、中身を軽くする前に、そのフックがどのツールの呼び出しで動いているかを確かめると、手を入れる場所が見つかります。\n\n参考: https://code.claude.com/docs/en/agent-sdk/hooks",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題18",
+    "questionText": "ある病院の薬剤部は、薬についての職員の質問に答える調査エージェントを使っています。オーケストレーターが質問を受けてサブエージェントを起動し、文献や添付文書を調べさせて結果をまとめます。\n\n1か月分のトレースを集計すると、次のことが分かりました。\n\n「5つの抗凝固薬の相互作用を比べて」のような複雑な質問でも、オーケストレーターは毎回1つのサブエージェントにしか任せていない\n\nそのサブエージェントは5つの薬を順に調べ、後半の薬の添付文書を読む前に結果を返すことが多く、回答に調べ漏れがある\n\n「この薬の1日の最大量は」のような1つの事実を確かめる質問では、回答の質に問題はない\n\nオーケストレーターのプロンプトには、サブエージェントへの任せ方と出力の形式は書かれていますが、何体に任せるかについては何も書かれていません。\n\n\n\n\nこの動作を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "サブエージェントに渡す指示に、調べる資料の範囲を重ならないように書く。",
+        "correct": false,
+        "explanation": "範囲が重ならないように指示を書くのは、並列のサブエージェントが同じ所を重複して調べるときの直し方です。本問では起動されるのが1つだけで重なりは起きておらず、範囲を分けても1つに任せる動作は変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "オーケストレーターのプロンプトに、質問の複雑さに応じて起動する数の目安を書き加える。",
+        "correct": true,
+        "explanation": "正解。何体に任せるかの目安が無いと、オーケストレーターは問いの重さを見積もれず、複雑な質問でも1つのサブエージェントに全部を任せがちです。単純な照会は1つのエージェントで数回のツール呼び出し、比べる質問は数体、のように目安を書けば、5つの薬を比べる質問では薬ごとに分けて調べさせられます。"
+      },
+      {
+        "index": 2,
+        "text": "質問の内容にかかわらず、毎回5つのサブエージェントを起動する設定にする。",
+        "correct": false,
+        "explanation": "一律に5つを起動すれば、複雑な質問の調べ漏れは減るかもしれません。しかし1つの事実を確かめるだけの質問でも毎回5つを起動することになり、今は問題のない単純な質問で、トークンと時間を無駄に使います。"
+      },
+      {
+        "index": 3,
+        "text": "結果をまとめる段で調べ漏れを見つけたら、同じサブエージェントにもう一度調べさせる。",
+        "correct": false,
+        "explanation": "調べ漏れを見つけてやり直させる確認の段は、結果の質を後から補う手段になります。ただし1つのサブエージェントが5つの薬を順に調べる任せ方は変わらず、やり直しのたびに時間とトークンが増えるうえ、同じ所で調べ漏れがくり返されるおそれがあります。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "オーケストレーターがサブエージェントに作業を任せる構成では、何体に任せるかもオーケストレーターの判断です。Anthropicのマルチエージェントの研究システムの記事は、エージェントは作業に見合う労力を見積もるのが苦手なため、問いの複雑さに応じた労力の目安をプロンプトに書いたと述べています。単純な事実の確認は1つのエージェントで3〜10回のツール呼び出し、直接の比較は2〜4体のサブエージェント、複雑な調査は10体を超えることもある、という目安です。\n\n本問のトレースでは、5つの薬を比べる質問でも毎回1つのサブエージェントにしか任せておらず、そのサブエージェントが後半を調べ切れずに戻っています。単純な質問には問題が無く、プロンプトには何体に任せるかが書かれていないことから、原因は調べ方の質ではなく、問いの重さに応じて任せる数を決める基準が無いことだと分かります。\n\nサブエージェントの数が質問の重さにかかわらず同じなら、数を変える基準をオーケストレーターが持っているかを確かめます。\n\n参考: https://www.anthropic.com/research/multi-agent-research-system",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題21",
+    "questionText": "開発者が、問い合わせに答えるエージェントをAgent SDK（Python）で作っています。在庫数を返す次の関数を、Claudeが呼び出せるツールにしたいと考えています。\n\n\n\n\n@tool(\"check_stock\", \"商品コードの在庫数を返す\", {\"sku\": str})\nasync def check_stock(args):\n    qty = inventory.get(args[\"sku\"], 0)\n    return {\"content\": [{\"type\": \"text\", \"text\": f\"在庫 {qty}\"}]}\n\n\n\n\nエージェントは承認の画面がないサーバーで動き、permission_modeはdefaultのまま、can_use_toolのコールバックも用意していません。この環境では、事前に承認されていない呼び出しは拒否されます。\n\n\n\n\nこのツールを呼び出せるようにするために必要な変更はどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "create_sdk_mcp_serverでshopサーバーにまとめ、mcp_serversに渡す。",
+        "correct": true,
+        "explanation": "正解。Agent SDKでは、@toolで定義したツールをcreate_sdk_mcp_serverでアプリの中で動くMCPサーバーにまとめ、mcp_serversオプションで渡すとClaudeが呼び出せるようになります。サーバーは別のプロセスではなく、アプリのプロセスの中で動きます。"
+      },
+      {
+        "index": 1,
+        "text": "allowed_toolsに\"mcp__shop__*\"を加え、shopのツールを事前に承認する。",
+        "correct": true,
+        "explanation": "正解。SDKのMCPサーバーのツールはmcp__{サーバー名}__{ツール名}という名前でClaudeに渡り、サーバー名はmcp_serversに渡したときのキーです。allowed_toolsにmcp__shop__*のようにワイルドカードで書くと、shopサーバーのツールをまとめて事前に承認できます。承認の仕組みがない本問の環境では、この承認が無いと呼び出しは拒否されます。"
+      },
+      {
+        "index": 2,
+        "text": "ClaudeAgentOptionsのtoolsにcheck_stockの関数をそのまま渡す。",
+        "correct": false,
+        "explanation": "toolsオプションは、Claudeのコンテキストに入れる組み込みのツールを選ぶ設定です。自作の関数を直接受け取る仕組みではないため、関数を並べてもClaudeが呼べるツールにはなりません。自作のツールはSDKのMCPサーバーを通して渡します。"
+      },
+      {
+        "index": 3,
+        "text": "agentsにcheck_stockという名前のAgentDefinitionを加える。",
+        "correct": false,
+        "explanation": "agentsはサブエージェントを定義するオプションで、別の指示とツールを持つエージェントに作業を任せるときに使います。在庫数を返す関数をツールとして呼び出す仕組みではないため、関数はClaudeから呼べないままです。"
+      },
+      {
+        "index": 4,
+        "text": "allowed_toolsに\"check_stock\"を加え、呼び出しを事前に承認する。",
+        "correct": false,
+        "explanation": "事前に承認する考え方は合っていますが、SDKのMCPサーバーのツールはmcp__サーバー名__ツール名という名前でClaudeに渡ります。関数名のcheck_stockだけではどのツールとも一致せず、呼び出しは承認されないまま拒否されます。"
+      }
+    ],
+    "correctIndexes": [
+      0,
+      1
+    ],
+    "overallExplanation": "Agent SDKで自作の関数をツールにするには、@tool（TypeScriptではtool()）で名前・説明・入力のスキーマ・処理を定義し、create_sdk_mcp_serverでアプリの中で動くMCPサーバーにまとめて、mcp_serversオプションで渡します。ツールはmcp__{サーバー名}__{ツール名}という完全な名前でClaudeに見え、事前に承認するときはこの名前をallowed_toolsに書き、サーバーのツールをまとめて承認するならmcp__shop__*のようにワイルドカードも使えます。ワイルドカードはサーバーのすべてのツールを承認するので、変更を伴うツールがあるサーバーでは完全な名前で絞ります。\n\n本問の環境は、permission_modeがdefaultで、承認の画面もcan_use_toolのコールバックもありません。この場合、承認が必要な呼び出しは許可のルールに一致しない限り拒否されます。そのため、ツールを渡すこと（MCPサーバーにしてmcp_serversに入れる）と、正しい名前で事前に承認すること（mcp__shop__*）の2つがそろって初めて呼び出せます。\n\n自作のツールが呼ばれないときは、mcp_serversのキーとallowed_toolsに書いた名前の前半が一致しているかを確かめます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/custom-tools",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題28",
+    "questionText": "あなたは、Agent SDKで社内の問い合わせに答えるエージェントを作っています。電力需要の予測は専用のサブエージェントに任せたいと考え、次のように定義しました。\n\n\n\n\nagents={\n    \"forecaster\": AgentDefinition(\n        description=\"需要予測エージェント\",\n        prompt=\"あなたは電力需要の予測の担当です。\"\n               \"メーターの記録を読み、地区ごとの予測を表で返します。\",\n        tools=[\"Read\", \"Grep\", \"mcp__meter__query_usage\"],\n    )\n}\n\n\n\n\nところが「来週の北地区の需要を予測して」「先月の実績と比べて」といった依頼を送っても、トレースにはAgentツールの呼び出しがなく、親のエージェントが自分でメーターの記録を読んで答えていました。Agentツールは親のエージェントで使える状態です。\n\n\n\n\nこの動作を最も確実に修正できる定義の変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "initialPromptに、需要予測の依頼を受け付けることを伝える文を設定する。",
+        "correct": false,
+        "explanation": "initialPromptは、その定義をメインのセッションのエージェントとして動かすときに最初のユーザーの発言として送られる項目です。サブエージェントとして呼ばれるときは無視されるため、親の委任の判断には影響しません。"
+      },
+      {
+        "index": 1,
+        "text": "maxTurnsを増やし、サブエージェントが予測の作業を最後まで続けられるようにする。",
+        "correct": false,
+        "explanation": "maxTurnsは、起動されたサブエージェントが何回のターンで止まるかの上限です。本問のサブエージェントは一度も起動されておらず、途中で止まっているわけではないため、上限を変えても委任されない問題は直りません。"
+      },
+      {
+        "index": 2,
+        "text": "promptの先頭に、このサブエージェントをどんな依頼で使うべきかを書き足す。",
+        "correct": false,
+        "explanation": "promptはサブエージェント自身のシステムプロンプトで、起動された後のサブエージェントの振る舞いを決めます。親のエージェントは委任するかどうかを決める時点でこの内容を見ないため、ここに使う場面を書いても委任は起きません。"
+      },
+      {
+        "index": 3,
+        "text": "descriptionに、需要の予測や実績との比較を頼まれたときに使うと書く。",
+        "correct": true,
+        "explanation": "正解。親のエージェントは、依頼の内容と各サブエージェントのdescriptionを照らし合わせて委任するかを決めます。「需要予測エージェント」の一言では、どの依頼がこのサブエージェントに合うのかを判断できません。使う場面を具体的に書けば依頼と定義が結び付き、返す内容も書き添えると親が結果を使いやすくなります。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Agent SDKのサブエージェントは、Claudeが依頼の内容と各定義のdescriptionをもとに、自分で委任するかを判断して呼び出します。ドキュメントは、descriptionを「このエージェントをいつ使うか」を表す自然文とし、Claudeが依頼と正しく結び付けられるよう、明確で具体的に書くことを勧めています。委任されないときの対処としても、使う場面をはっきり書くことが挙げられています。\n\n本問の定義では、使う場面の情報がprompt（サブエージェントのシステムプロンプト）にだけあり、親が見るdescriptionは「需要予測エージェント」の一言でした。Agentツールは使える状態なので、委任されない原因は呼び出しの手段ではなく、親が判断に使う説明の不足にあります。descriptionに依頼の例となる場面と返す内容を書くことが、親の判断に直接効く修正です。\n\nサブエージェントの定義を書くときは、descriptionは親に向けた説明、promptは起動後のサブエージェントに向けた指示というように、読み手を分けて考えます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/subagents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題38",
+    "questionText": "あなたは、物件の空室状況に答えるエージェントを作り、メモリツールでセッションをまたいで情報を残しています。メモリのディレクトリには、物件ごとのファイル/memories/properties/sakura_heights.mdがあり、「空室は302号室」と書かれています。\n\n先週、302号室の契約が決まりました。その日のセッションのトレースでは、エージェントはcreateで新しいファイル/memories/notes_0612.mdを作り、「302号室は契約済み」と書いていました。ところが翌日のセッションでは、エージェントはsakura_heights.mdを読み、302号室を空室として案内しました。notes_0612.mdは読まれていません。\n\n\n\n\nこのエージェントに欠けている設計を補う変更として、最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "セッションを始めるたびに、メモリのディレクトリの中身をすべて削除する。",
+        "correct": false,
+        "explanation": "毎回メモリを空にすれば古い情報で答えることはなくなりますが、セッションをまたいで物件の情報を残すというメモリツールを使う目的そのものが失われます。翌日のセッションは、すべての物件を一から調べ直すことになります。"
+      },
+      {
+        "index": 1,
+        "text": "新しい情報は日付付きのファイルに追記させ、すべてのファイルを毎回読ませる。",
+        "correct": false,
+        "explanation": "日付付きのファイルを積み重ねる方法では、古い記述と新しい記述が別々のファイルに残ったままになり、エージェントはどちらが正しいかを毎回判断しなければなりません。ファイルが増えるほど読み込みの量も増え、矛盾した記述も残り続けます。"
+      },
+      {
+        "index": 2,
+        "text": "状況が変わったら、既存のファイルの記述を書き換えるか、古いファイルを削除するよう指示する。",
+        "correct": true,
+        "explanation": "正解。メモリツールにはstr_replaceやdeleteのコマンドがあり、古くなった記述を直したり消したりできます。新しい事実を別のファイルに足すだけでは、元のファイルに古い記述が残り、後のセッションがそちらを読めば誤った案内になります。記述を最新に保つことで、どのファイルを読んでも同じ答えになります。"
+      },
+      {
+        "index": 3,
+        "text": "コンテキスト編集のclear_tool_usesを有効にし、古いツールの結果を消す。",
+        "correct": false,
+        "explanation": "clear_tool_usesは、1つの会話の中で読み終えた古いツールの結果をコンテキストから消す機能です。本問の古い情報はメモリのファイルに残っており、会話のコンテキストを整理しても、翌日のセッションがそのファイルを読めば同じ誤りが起きます。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "メモリツールは、エージェントがファイルに学んだことを書き、後のセッションで読み直せるようにする仕組みです。ファイルの作成だけでなく、記述の置き換え（str_replace）・挿入・削除・名前の変更のコマンドがあります。ドキュメントは、メモリが散らかるときの補強として、メモリの中身を最新で一貫した状態に保ち、関係のなくなったファイルは名前を変えるか削除するよう、プロンプトで促す例を示しています。\n\n本問では、302号室の契約という変化を、エージェントが新しいファイルに足すだけで、物件のファイルの「空室は302号室」をそのまま残していました。翌日のセッションは物件のファイルを読んで古い情報で答えています。欠けているのは、状況が変わったときに既存の記録を更新・削除するという、メモリを保守する手順です。\n\nメモリを使うエージェントで古い情報が出てきたら、メモリのファイルの中に、互いに食い違う記述が残っていないかを確かめると原因が見つかりやすくなります。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題47",
+    "questionText": "あなたは、社内の治験データベースを検索して質問に答えるエージェントを、Messages APIで自前のループとして作っています。ループの一部は次のとおりです。\n\n\n\n\nresp = client.messages.create(model=MODEL, max_tokens=4096,\n                              tools=TOOLS, messages=history)\ntext = \"\".join(b.text for b in resp.content if b.type == \"text\")\nhistory.append({\"role\": \"assistant\", \"content\": text})\nfor b in resp.content:\n    if b.type == \"tool_use\":\n        save_log(run_tool(b.name, b.input))\nhistory.append({\"role\": \"user\",\n                \"content\": \"検索が終わりました。結果をまとめてください。\"})\n\n\n\n\n利用者から、回答に書かれた被験者数や有害事象の件数がデータベースの値と合わないという報告がありました。ログを見ると、検索ツールは正しい値を返しています。回答は「検索の結果によると」と始まり、ログのどの結果とも一致しない数値を挙げていました。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "max_tokensを16000にし、まとめの回答に使える出力の長さに十分な余裕を持たせる。",
+        "correct": false,
+        "explanation": "max_tokensの引き上げは、出力が上限に達して途中で切れるときの対処です。本問の回答は途中で切れておらず、数値が検索の結果と合わないことが問題です。出力の長さを増やしても、モデルが検索の結果を見られない状態は変わりません。"
+      },
+      {
+        "index": 1,
+        "text": "tool_useを含む応答と、対応するtool_resultを次のリクエストに入れる。",
+        "correct": true,
+        "explanation": "正解。今のループは、応答のテキストだけを履歴に残し、ツールの実行結果をログに保存するだけで会話に入れていません。モデルは自分が検索したことも結果も見られないまま「まとめて」と頼まれ、もっともらしい数値を推測で書いていました。tool_useを含む応答と対応するtool_resultを返せば、結果に基づいて答えられます。"
+      },
+      {
+        "index": 2,
+        "text": "最後のuserのメッセージに、ツールの結果にない数値は書かないよう指示を加える。",
+        "correct": false,
+        "explanation": "指示を足すと、推測の数値を書く頻度は下がるかもしれません。しかしモデルの手元には検索の結果が一つも無いため、正しい数値で答えることはできず、指示を守ろうとすれば答えられないという回答になるだけです。原因である結果の受け渡しが直りません。"
+      },
+      {
+        "index": 3,
+        "text": "検索ツールが返す件数を減らし、ログに保存する1回分の結果を短くする。",
+        "correct": false,
+        "explanation": "結果を短くするのは、大きなツールの結果がコンテキストを圧迫するときの対処です。本問では結果がそもそも会話に入っていないため、件数を減らしても、モデルが見られる結果は何もないままです。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Messages APIのツール使用では、応答にtool_useのブロックが含まれたら、アプリがツールを実行し、次のリクエストで応答のcontentを変えずにassistantのメッセージとして加え、続くuserのメッセージで各tool_useに対応するtool_resultを返します。APIは送られた会話だけを見るため、この受け渡しが欠けると、モデルはツールの結果を一度も受け取れません。\n\n本問のループは、応答からテキストだけを取り出して履歴に入れ、ツールの実行結果はsave_logでログに書くだけでした。次のリクエストには、検索をしたこともその結果も含まれず、「結果をまとめてください」という文だけが届きます。ログの値は正しいのに回答の数値が合わないのは、モデルの出力の問題ではなく、結果を会話に入れないハーネス（統合の部分）の欠陥が原因です。\n\nツールを使うエージェントの回答がツールの結果と食い違うときは、モデルを疑う前に、送ったmessagesにtool_resultが入っているかをトレースで確かめると切り分けが早くなります。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題48",
+    "questionText": "ある会計事務所の開発チームは、顧客企業の経費精算を審査する仕組みを作っています。今はモデルが領収書の画像と社内規程を読み、承認か差し戻しかをその理由とともに出力しています。\n\n顧客企業の監査人から、次の指摘を受けました。\n\n同じ領収書を審査し直すと、承認と差し戻しが入れ替わることがある\n\n差し戻しの理由に書かれた規程が、実際の判定に使われたものかを確かめられない\n\n監査では、どの規則で判定したかを後から同じ結果で再現できることが求められています。\n\n\n\n\nこの要件に最も適した設計の変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "判定の理由をモデルにより詳しく書かせ、判定ごとに監査の記録として保存する。",
+        "correct": false,
+        "explanation": "詳しい理由の記録は、人が判断の流れを読むのには役立ちます。しかし判定そのものはモデルが毎回生成しているため、審査し直すと結果が変わる問題は残り、書かれた理由が実際の判定に使われたものだと保証することもできません。"
+      },
+      {
+        "index": 1,
+        "text": "規程の全文をプロンプトに入れ、該当する条文を引用してから判定させる。",
+        "correct": false,
+        "explanation": "規程をプロンプトに置いて引用させると、根拠を示した判定に近づきます。それでも判定を決めるのはモデルの生成で、引用した条文が判定に使われた規則と一致することも、毎回同じ結果になることも保証されません。"
+      },
+      {
+        "index": 2,
+        "text": "項目の抽出だけをモデルに任せ、承認は規程どおりのルールで判定する。",
+        "correct": true,
+        "explanation": "正解。金額・日付・費目などの抽出だけをモデルに任せ、承認の判定を規程どおりに書いたコードで行えば、同じ入力からは必ず同じ判定が出ます。どの規則に当たって差し戻したかをコードが記録できるため、監査人は判定を後から同じ結果で再現できます。"
+      },
+      {
+        "index": 3,
+        "text": "同じ領収書を3回審査させ、多数決で決まった判定とその理由を記録する。",
+        "correct": false,
+        "explanation": "多数決は、判定のぶれを減らしたい場面で使える手段です。ただし多数決の結果もモデルの出力の集まりで、どの規則で決めたかは示せず、再審査で同じ結果になる保証もありません。監査が求める再現性には届きません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "ワークフロー型にするかエージェント型にするかの判断には、監査上の制約も含まれます。Anthropicのエージェントの設計の記事は、ワークフローを「あらかじめ決めたコードの経路でモデルとツールを動かす仕組み」と説明し、明確に決まった作業では予測しやすさと一貫性が得られるとしています。\n\n本問の監査人は、どの規則で判定したかを後から同じ結果で再現できることを求めています。モデルが毎回判定を生成する限り、結果のぶれと、書かれた理由が本当の判定根拠かという疑問は消えません。そこで、モデルが得意な非定型の読み取り（領収書からの項目の抽出）だけをモデルに任せ、規程で決まる承認の判定はコードの規則に置きます。コードの規則は同じ入力に同じ結果を返し、適用した規則をそのまま記録できます。\n\n「後から同じ結果で再現できる」という条件が出てきたら、その判定をモデルの裁量の外に出せるかを最初に考えます。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題50",
+    "questionText": "あなたは、12の施設の毎月の事故報告をAgent SDKのエージェントで作っています。施設ごとの介護記録を読み、転倒などの事故を抜き出して要約し、最後に全施設分を1つの報告書にまとめます。施設どうしの記録は互いに関係しません。\n\n今の構成では、オーケストレーターの下に「全施設の記録から事故を抜き出す」「抜き出した事故を要約する」「要約の内容を確認する」の3つのサブエージェントを置いています。トレースを見ると、要約のサブエージェントは抽出が全施設分終わるまで動けず、確認のサブエージェントも要約の完了を待っており、処理時間は1つのエージェントで順に進めたときとほとんど変わりませんでした。処理時間を短くしたいと考えています。\n\n\n\n\nこの要件に最も適したサブエージェントへの分割方法はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "工程ごとの3つのサブエージェントのまま、それぞれのモデルを上位のティアに変える。",
+        "correct": false,
+        "explanation": "上位のティアは、1回ごとの判断の質が足りない場面で効く手段です。本問の遅さは工程どうしが順番に待つ構成から来ており、モデルを変えても待ちの連鎖は残るうえ、費用が増えます。"
+      },
+      {
+        "index": 1,
+        "text": "工程ごとの3つのサブエージェントを、前の工程の結果を待たずに同時に起動する。",
+        "correct": false,
+        "explanation": "同時に起動しても、要約の段は抜き出された事故がなければ要約できず、確認の段も要約がなければ確認できません。工程の間に依存があるため、待つ時間は形を変えて残り、途中の結果が無いまま動いた段は役に立つ出力を返せません。"
+      },
+      {
+        "index": 2,
+        "text": "施設ごとにサブエージェントを割り当て、抽出から要約までをそれぞれに任せる。",
+        "correct": true,
+        "explanation": "正解。施設どうしの記録は互いに関係しないため、施設を単位に分ければ、各サブエージェントはほかの結果を待たずに最後まで進められます。並列に動くサブエージェントは最も遅い1つの時間で終わるので全体の処理時間が短くなり、オーケストレーターは返ってきた12件の結果を統合するだけで済みます。"
+      },
+      {
+        "index": 3,
+        "text": "3つの工程を1つのサブエージェントにまとめ、12の施設を順番に処理させる。",
+        "correct": false,
+        "explanation": "1つのサブエージェントにまとめると、工程の間の受け渡しは減りますが、12施設を順番に処理するため処理時間は1つのエージェントで進めたときと同じです。互いに独立した施設を並列に進められる利点を使っていません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "オーケストレーターがサブエージェントに作業を渡すときは、渡す単位をどう切るかで並列化の効果が決まります。Agent SDKのドキュメントは、サブエージェントの利点の1つとして、独立した作業を同時に動かせば全体が最も遅い1つの時間で終わることを挙げています。この利点は、渡した作業どうしが互いの結果を待たないときにだけ得られます。\n\n本問の構成は、作業を「抽出」「要約」「確認」という工程で切っています。工程は前の工程の出力を入力にするため、サブエージェントを分けても順番に待つ連鎖になり、処理時間は1つのエージェントで順に進めた場合と変わりませんでした。一方で、施設どうしの記録は互いに関係しないと問題文にあります。施設を単位に切れば、各サブエージェントは抽出から要約までを自分だけで進められます。\n\n分割を考えるときは、工程の順に分けたくなる前に、どの単位なら互いの結果を待たずに最後まで進められるかを探すと、並列にする意味のある切り方が見つかります。\n\n参考: https://code.claude.com/docs/en/agent-sdk/subagents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題53",
+    "questionText": "あなたは、原稿の事実関係を確かめるエージェントをAgent SDKで作っています。外部の資料を調べる作業はfact-checkerというサブエージェントに任せる設計で、オプションは次のとおりです。\n\n\n\n\noptions = ClaudeAgentOptions(\n    tools=[\"Read\", \"Grep\", \"Glob\", \"WebFetch\"],\n    allowed_tools=[\"Read\", \"Grep\", \"Glob\", \"WebFetch\"],\n    agents={\"fact-checker\": fact_checker},\n)\n\n\n\n\nプロンプトで「fact-checkerのエージェントを使って」と明示しても、サブエージェントは一度も起動されず、メインのエージェントが自分で資料を読んでいます。systemのinitメッセージに並ぶツールの一覧は、Read・Grep・Glob・WebFetchの4つだけでした。fact_checkerのdescriptionには、使う場面が具体的に書かれています。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "allowed_toolsに\"Agent\"を加え、サブエージェントの起動を事前に承認する。",
+        "correct": false,
+        "explanation": "allowed_toolsは、使えるツールの呼び出しを事前に承認する設定です。どのツールがClaudeに見えるかは決めないため、toolsの一覧にAgentが無い限り、Claudeはサブエージェントを起動する手段を持たないままです。Agentの呼び出しはもともと承認を求めずに動くツールでもあります。"
+      },
+      {
+        "index": 1,
+        "text": "fact_checkerのdescriptionに、委任してほしい依頼の例をさらに書く。",
+        "correct": false,
+        "explanation": "descriptionの書き足しは、Agentツールが使えるのに委任されないときの対処です。本問ではプロンプトで名前を明示しても起動されず、ツールの一覧にもAgentが無いため、委任の判断より前の段階でサブエージェントを呼ぶ手段がありません。"
+      },
+      {
+        "index": 2,
+        "text": "toolsの一覧に\"Agent\"を加え、サブエージェントを起動するツールを使えるようにする。",
+        "correct": true,
+        "explanation": "正解。toolsオプションは、Claudeのコンテキストに入れる組み込みのツールを決め、一覧に無い組み込みのツールは取り除かれます。サブエージェントはAgentツールで起動されるため、一覧にAgentが無いと定義があっても呼び出せません。initメッセージの一覧にAgent（一覧での名前はTask）が無いことがその証拠です。"
+      },
+      {
+        "index": 3,
+        "text": "permission_modeをbypassPermissionsにし、ツールの呼び出しを確認なしで通す。",
+        "correct": false,
+        "explanation": "bypassPermissionsは、確認なしで呼び出しを承認するモードで、隔離された環境に限って使うものです。承認の仕方を変えても、toolsの一覧から外れたツールがClaudeに見えるようにはならず、サブエージェントは起動されません。権限を広げすぎる危険も増えます。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Agent SDKには、ツールについて2つの層があります。どのツールがClaudeのコンテキストに入るか（使えるかどうか）を決めるのがtoolsオプションで、一覧に無い組み込みのツールは取り除かれます。呼び出しを確認なしで通すか（承認）を決めるのがallowed_toolsです。サブエージェントは組み込みのAgentツールで起動されるので、toolsで一覧を指定するときはAgentを含める必要があります。\n\n本問では、systemのinitメッセージに並んだツールがRead・Grep・Glob・WebFetchの4つだけで、サブエージェントを起動するツールが入っていませんでした。なお、initメッセージの一覧ではAgentツールはTaskという名前で表示されます。名前を明示しても起動されないことから、原因は委任の判断ではなく、起動の手段が無いことだと分かります。\n\nツールが使われないときは、それが「Claudeに見えていない」のか「見えているが承認されない」のかを、initメッセージのツールの一覧で先に切り分けます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/custom-tools",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題57",
+    "questionText": "アナリストのチームが、上場企業400社の有価証券報告書から事業リスクの記述を抜き出し、業種ごとの傾向をまとめたレポートを作るエージェントを運用しています。報告書は企業ごとに独立していて、すべてを合わせると1つのコンテキストウィンドウにはまったく収まりません。\n\n今はClaude Opus 5.5の1つのセッションで報告書を順に読ませていますが、途中でコンテキストの圧縮がくり返され、前半の企業の内容が業種別のまとめから抜けることがあります。1回の実行の費用も高く、チームは業種別のまとめの質を保ったまま費用を下げたいと考えています。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "1つのセッションのまま、コンテキストウィンドウのより大きいモデルに切り替える。",
+        "correct": false,
+        "explanation": "コンテキストウィンドウの大きいモデルは、少し上限を超える入力を1回で扱いたいときの手段です。本問の報告書はすべてを合わせると1つのウィンドウにまったく収まらず、1つのセッションで読み続ける限り圧縮と内容の抜けは避けられません。"
+      },
+      {
+        "index": 1,
+        "text": "Claude Haiku 5.5に処理のループを回させ、判断に迷ったときだけClaude Opus 5.5に助言を求めさせる。",
+        "correct": false,
+        "explanation": "軽いモデルが実行し、難しい所だけ上位のモデルに相談する構成（アドバイザー）は、ほとんどが定型で所々だけ難しい一続きの作業に向きます。本問は独立した大量の報告書に作業が広がる形で、1つのループが全報告書を抱える限り、コンテキストに収まらない問題は残ります。"
+      },
+      {
+        "index": 2,
+        "text": "Claude Opus 5.5に計画と統合を、Claude Sonnet 5.5のサブエージェントに報告書ごとの抽出を任せる。",
+        "correct": true,
+        "explanation": "正解。上位のモデルがオーケストレーターとして作業を分けて結果を統合し、量の多い抽出を下位のモデルのサブエージェントが報告書ごとに行う構成です。各サブエージェントは自分の報告書だけを読むのでコンテキストに収まり、統合の質を上位のモデルで保ちながら、全体の費用を下げられます。"
+      },
+      {
+        "index": 3,
+        "text": "報告書ごとの抽出もClaude Opus 5.5のサブエージェントに分け、統合もClaude Opus 5.5で行う。",
+        "correct": false,
+        "explanation": "報告書ごとに分ければコンテキストの問題は解けますが、量の多い抽出をすべて上位のモデルで行うため、費用を下げるという要件に合いません。Anthropicの測定では、下位のモデルのサブエージェントにしても同程度の結果を、より少ない費用で得られています。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "コストと知能の最適化のドキュメントは、2つのモデルを組み合わせる戦略として、アドバイザーとオーケストレーターを比べています。オーケストレーターでは上位のモデルがループを回して計画・割り当て・統合を行い、量の多い作業を別のモデルに任せます。この形が向くのは、互いに独立したファイルや文書に作業が広がる場合、とくに1つのコンテキストウィンドウに収まらない量がある場合です。ドキュメントの測定では、Claude Opus 5.5とClaude Sonnet 5.5のサブエージェントの組み合わせは、部分ごとにClaude Opus 5.5を使う場合と同程度の結果を約3分の1少ない費用で出しています。\n\n本問は、報告書が企業ごとに独立していること、全体が1つのウィンドウに収まらないこと、統合の質を保って費用を下げたいことの3つの条件がそろっています。報告書ごとの抽出を下位のモデルに分け、業種別の統合を上位のモデルに残す構成が、この3つを同時に満たします。\n\n組み合わせの戦略を選ぶときは、作業が一続きの流れか、独立した部分に広がるかを先に見分けると、アドバイザーとオーケストレーターのどちらが合うかが決まります。\n\n参考: https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.2（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題1",
+    "questionText": "開発者が、Messages APIで文献調査のエージェントを自作しています。ツールには、論文のデータベースの検索、特許の検索、学会の予稿の検索があり、互いに独立して実行できます。ツールの結果を返す部分は次のとおりです。\n\n\n\n\nmessages.append({\"role\": \"assistant\", \"content\": response.content})\nfor block in response.content:\n    if block.type == \"tool_use\":\n        result = run_tool(block.name, block.input)\n        messages.append({\"role\": \"user\", \"content\": [\n            {\"type\": \"tool_result\", \"tool_use_id\": block.id,\n             \"content\": result}]})\n\n\n\n\n会話の最初のころは、Claudeが1回の応答で3つの検索を同時に呼び出しますが、会話が進むと1回に1つずつしか呼ばなくなり、調査にかかる時間が延びていきます。\n\n\n\n\nこの動作を最も確実に修正できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "結果をtool_useと同じ順番に並べ替えてから、userのメッセージを送る。",
+        "correct": false,
+        "explanation": "tool_resultはtool_use_idでtool_useと対応づけられるため、本問のコードでも結果の取り違えは起きていません。結果を並べ替えても、1つの結果ごとに別のuserのメッセージを送る形は変わらず、並列の呼び出しが減る原因は残ります。"
+      },
+      {
+        "index": 1,
+        "text": "並列の呼び出しをやめさせ、1回の応答で呼ぶツールを1つにして結果の混乱を防ぐ。",
+        "correct": false,
+        "explanation": "1回に1つずつ呼ばせる設定は、前のツールの結果を見てから次を決めたい作業に向きます。本問の3つの検索は互いに独立しており、並列に呼べることが調査を速くしています。並列をやめると、時間が延びるという症状をかえって固定してしまいます。"
+      },
+      {
+        "index": 2,
+        "text": "ループで集めたtool_resultを1つのリストにまとめ、1つのuserのメッセージで返す。",
+        "correct": true,
+        "explanation": "正解。公式ドキュメントは、並列のツール呼び出しで最もよくある問題として、結果を1つずつ別のuserのメッセージで返す形を挙げ、これがClaudeに並列の呼び出しを避けるよう教えてしまうと説明しています。すべてのtool_resultを1つのuserのメッセージに入れて返せば、履歴が並列の呼び出しの正しい形になり、独立した検索を同時に呼ぶ動作が保たれます。"
+      },
+      {
+        "index": 3,
+        "text": "tool_choiceにdisable_parallel_tool_use: falseを明示して送る。",
+        "correct": false,
+        "explanation": "disable_parallel_tool_useは、trueにすると並列のツール呼び出しを止める設定で、既定は並列を許す状態です。falseを明示しても既定と同じで、何も変わりません。並列の呼び出しが減っていく原因は、会話の履歴の中の結果の返し方にあります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claudeは、互いに独立したツールを1回の応答で同時に呼び出せます。応答には複数のtool_useのブロックが入り、アプリはそれぞれを実行して結果を返します。公式ドキュメントは、並列の呼び出しが続くようにするための形として、すべてのtool_resultを1つのuserのメッセージにまとめ、そのメッセージの中で結果より前にテキストを置かないことを挙げています。\n\n会話の最初は同時に呼んでいたのに、進むにつれて1つずつになるという変化と、コードがtool_resultごとに別のuserのメッセージを足しているという事実が、原因を示しています。履歴に「並列に呼んでも結果は1つずつ返ってくる」形が積み重なると、Claudeはそれに合わせて並列の呼び出しを避けるようになります。\n\n並列の呼び出しが期待どおりに起きないときは、プロンプトを疑う前に、履歴に残っている結果の返し方を確かめると近道です。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題4",
+    "questionText": "団体旅行の手配を自動化する処理は、予約内容の読み取り、在庫の確認、料金の計算、仮予約、確認メールの送信の5段で、9割の案件は毎回同じ順番で処理できます。残りの1割は、在庫が足りずに代わりの宿や便を探す必要がある案件で、何をどの順で調べるかは案件ごとに違います。\n\n次の2つの方針が出ています。\n\n方針Aは、5段のすべてをエージェントに任せ、すべての案件でモデルが次の作業を決める。\n\n方針Bは、5段は今のワークフローで処理し、在庫が足りない案件だけを、代わりを探すエージェントに渡す。\n\n\n\n\nこの要件に最も適した方針はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "5段を2つのワークフローに分け、例外の案件でも決まった順番で代わりを探す。",
+        "correct": false,
+        "explanation": "決まった順番のワークフローは、工程を事前に書き出せるタスクに向きます。本問の例外の案件は、何をどの順で調べるかが案件ごとに違うため、順番を固定すると探し方が合わない案件で代わりが見つかりません。調べ方を事前に決められない部分には向きません。"
+      },
+      {
+        "index": 1,
+        "text": "方針Bを採用する。",
+        "correct": true,
+        "explanation": "正解。ワークフローは手順が決まったタスクに予測しやすさと一貫性をもたらし、エージェントは柔軟さとモデルによる判断が必要なときに向きます。定型の9割はワークフローのまま処理し、調べ方が案件ごとに違う例外の1割だけをエージェントに渡せば、両方の長所を生かせます。"
+      },
+      {
+        "index": 2,
+        "text": "方針Aと方針Bのどちらも適していない。",
+        "correct": false,
+        "explanation": "どちらも適さないのは、たとえばどちらの方針も入力の種類の違いに対応していない場合です。本問では、定型の案件と調べ方が案件ごとに違う例外の案件がはっきり分かれており、それぞれに合った処理を組み合わせる方針Bが要件に合っています。"
+      },
+      {
+        "index": 3,
+        "text": "方針Aを採用する。",
+        "correct": false,
+        "explanation": "すべてをエージェントに任せると、例外の案件には柔軟に対応できます。しかし9割の案件は毎回同じ順番で処理でき、そこでモデルに次の作業を決めさせると、呼び出しの回数とコストが増え、結果のばらつきも生じます。予測しやすさが求められる定型の部分まで、エージェントにする理由はありません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Anthropicのエージェント設計の解説は、ワークフローは手順が明確に決まったタスクに予測しやすさと一貫性をもたらし、エージェントは柔軟さとモデルによる判断が必要なときに向くと説明しています。また、紹介しているパターンは開発者が組み合わせて使うものだとしています。\n\n9割の案件が毎回同じ順番で処理できることと、1割の例外だけは調べ方が案件ごとに違うことが決め手です。手配の全体を一律に1つの方式にするのではなく、定型の部分はワークフローで決まった順に処理し、事前に手順を書き出せない例外の部分だけをエージェントに任せれば、コストと予測しやすさを保ったまま例外に対応できます。\n\n本番では、タスクのうち手順を書き出せる部分と書き出せない部分を分け、書き出せない部分にだけエージェントを使う構成を考えましょう。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題31",
+    "questionText": "あなたは、Claude Agent SDKで現場の資材を手配するエージェントを作っています。資材を発注するカスタムツールorder_materialsの呼び出しは、can_use_toolのコールバックで現場の責任者に承認を求め、承認か却下が返るまでコールバックの中で待つ仕組みです。\n\n責任者は現場に出ていることが多く、承認が返るまで数時間かかることがあります。エージェントを動かすワーカーは30分で強制的に終了されるため、待っている間にプロセスが終わり、それまでの在庫の確認や見積もりの比較も含めて、手配を最初からやり直すことが増えています。あなたは、承認を待つ間はプロセスを終え、承認が出たら同じ発注の呼び出しから続けたいと考えています。\n\n\n\n\nこの要件に最も適した変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "発注のPreToolUseフックでaskを返し、責任者の確認に回して待つ。",
+        "correct": false,
+        "explanation": "askは、ツールの呼び出しを利用者の確認に回す決定です。Agent SDKのアプリでは、その確認は結局can_use_toolのコールバックに届くため、承認が返るまでプロセスが待ち続ける点は今と変わらず、ワーカーの終了で作業が失われます。"
+      },
+      {
+        "index": 1,
+        "text": "can_use_toolで待つ時間に上限を設け、30分を過ぎたら却下を返して進める。",
+        "correct": false,
+        "explanation": "待つ時間に上限を設けるのは、コールバックがいつまでも止まったままにならないようにする安全策にはなります。しかし30分で却下を返すと、数時間後に責任者が承認しても発注は実行されません。承認が出たら同じ呼び出しから続けるという要件を満たせません。"
+      },
+      {
+        "index": 2,
+        "text": "承認を待つ間はセッションを終え、承認が出たら新しいセッションで手配を頼み直す。",
+        "correct": false,
+        "explanation": "新しいセッションは、前の作業と切り離して始めたいときに使います。手配の依頼を最初から送ると、在庫の確認や見積もりの比較をやり直すことになり、今と同じ手戻りが起きます。同じ発注の呼び出しから続けるという要件に合いません。"
+      },
+      {
+        "index": 3,
+        "text": "発注のPreToolUseフックでdeferを返し、承認後にセッションを再開する。",
+        "correct": true,
+        "explanation": "正解。PreToolUseのフックがdeferを返すと、ツールは実行されずにターンが終わり、結果のstop_reasonはtool_deferredになって、保留した呼び出しはセッションの記録に残ります。プロセスはそこで終えてよく、承認が出たらresumeで同じセッションを再開すると、同じ呼び出しで再びフックが動くので、allowを返せば発注から続きます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Claude Agent SDKで承認を挟むとき、can_use_toolのコールバックは、承認か却下が返るまで実行を止めて待ちます。公式ドキュメントは、利用者の応答がプロセスを動かしておける時間より長くかかりうる場合は、コールバックの中で待たずに、deferを返すPreToolUseのフックを登録し、プロセスを終えて、保存されたセッションから後で再開するよう勧めています。\n\ndeferを返すと、ツールは実行されずにターンが終わり、結果にはstop_reasonのtool_deferredと、保留した呼び出しのID・名前・入力が入ります。アプリはそれを画面に出して承認を待ち、承認が出たらセッションを再開します。同じ呼び出しで再びフックが動くので、そこでallowを返せば発注が実行され、エージェントは続きの手配に進みます。deferが効くのは、1つのターンでツールの呼び出しが1つのときだけです。\n\n承認に数時間かかることと、ワーカーが30分で終了されることの組み合わせが決め手です。コールバックの中で待つ限り、待てる時間はプロセスの寿命に縛られます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/user-input",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題32",
+    "questionText": "あなたは、Claude Agent SDKで、社員の依頼から物件の紹介資料を作るエージェントを運用しています。勝手な操作を防ぐため、can_use_toolのコールバックでは、許可の一覧にあるツールだけを許可し、それ以外はすべて拒否しています。許可の一覧にはRead・Writeと社内のツールmcp__crm__search_listingsがあります。\n\n「来週の内見向けに資料を作って」のようにあいまいな依頼でも、エージェントは対象の物件や資料の形式を確かめずに作り始め、別の物件の資料ができることがあります。ログには、AskUserQuestionの呼び出しが拒否された記録が残っていました。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "permission_modeをplanにし、作業の前に計画を社員に確認させる。",
+        "correct": false,
+        "explanation": "planのモードは、Claudeにコードや資料を調べさせて計画を作らせるモードで、確認の質問がよく出る場面でもあります。しかしplanでもAskUserQuestionの呼び出しはcan_use_toolのコールバックに届くため、今のコールバックが拒否する限り質問は社員に届きません。資料を作るという作業そのものも、計画の段階で止まります。"
+      },
+      {
+        "index": 1,
+        "text": "permission_modeをbypassPermissionsにし、コールバックを通さずにツールを使わせる。",
+        "correct": false,
+        "explanation": "bypassPermissionsは、信頼できる隔離された環境で、ほぼすべてのツールを確認なしで実行させるモードです。公式ドキュメントによると、利用者の操作が必要なツールはこのモードでもコールバックに回るため、質問は拒否されたままです。ほかのツールの確認まで外れ、勝手な操作を防ぐという方針にも反します。"
+      },
+      {
+        "index": 2,
+        "text": "コールバックでAskUserQuestionを見分けて社員に質問を示し、選んだ答えを返す。",
+        "correct": true,
+        "explanation": "正解。Claudeが確認の質問をするときはAskUserQuestionのツールを呼び、その呼び出しはcan_use_toolのコールバックに届きます。コールバックでツールの名前がAskUserQuestionのときだけ質問と選択肢を社員に示し、元のquestionsと、質問の文をキーにした答えのanswersをupdated_inputに入れて許可を返せば、Claudeは答えを踏まえて作業を続けます。"
+      },
+      {
+        "index": 3,
+        "text": "AskUserQuestionをallowed_toolsに加え、確認なしで呼び出せるようにする。",
+        "correct": false,
+        "explanation": "allowed_toolsは、一覧のツールの呼び出しを事前に承認する設定です。しかし公式ドキュメントによると、AskUserQuestionのように利用者の操作が必要なツールは、許可のルールに当てはまってもcan_use_toolのコールバックに回ります。コールバックが拒否する限り、質問は社員に届きません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Agent SDKで、Claudeが利用者の判断を求める場面は2つあります。ツールを使う許可が要るときと、確認の質問をするときです。確認の質問はAskUserQuestionのツールの呼び出しとして表れ、どちらもcan_use_toolのコールバックに届きます。公式ドキュメントは、コールバックでツールの名前がAskUserQuestionかを見分け、入力のquestionsにある質問と選択肢を利用者に示し、元のquestionsと答えのanswersを返す流れを示しています。\n\nログでAskUserQuestionの呼び出しが拒否されていたことが決め手です。Claudeは確認しようとしていたのに、許可の一覧にないツールをすべて拒否するコールバックが、質問まで止めていました。AskUserQuestionは、allowed_toolsに書いてもbypassPermissionsにしてもコールバックに回るので、コールバックの中で扱う必要があります。\n\nコールバックで許可の一覧を持つときは、ツールの実行の許可と、利用者への質問を分けて扱います。\n\n参考: https://code.claude.com/docs/en/agent-sdk/user-input",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題45",
+    "questionText": "ある銀行の開発チームは、Claude Agent SDKのClaudeSDKClientで、利息の計算のモジュールを書き直すエージェントを作っています。社内の規程により、エージェントはplanのモードでコードを調べて変更の計画を作り、レビューの担当者がその計画を承認するまでは、ファイルを変更してはいけません。\n\n今は、承認が出るとacceptEditsのモードで新しいqueryを始め直しているため、計画を作るまでに読んだコードをエージェントが読み直し、時間と費用がかかっています。チームは、承認の後は同じセッションのまま、ファイルの編集は確認なしで進めさせ、テストなどのコマンドの実行には引き続き確認を求めたいと考えています。\n\n\n\n\nこの要件に最も適した設定はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "planのまま、承認の後にEditを許可するルールを加える。",
+        "correct": false,
+        "explanation": "許可のルールは、当てはまる呼び出しを自動で承認する設定です。しかし公式ドキュメントによると、planのモードでは、ファイルのツールによる編集は許可のルールに当てはまってもcan_use_toolのコールバックに回ります。planのままでは編集のたびに確認が必要で、確認なしで進めるという要件を満たせません。"
+      },
+      {
+        "index": 1,
+        "text": "承認の後、同じClaudeSDKClientのままset_permission_modeでacceptEditsにする。",
+        "correct": true,
+        "explanation": "正解。set_permission_modeは、ストリーミングのセッションの途中で権限モードを変える方法で、新しいモードは以後のツールの呼び出しにすぐ効きます。同じClaudeSDKClientのまま切り替えるので、計画までに読んだ内容を保ったまま編集に進めます。acceptEditsは作業用のディレクトリの中のファイルの編集とファイル操作のコマンドを自動で承認し、テストなどのコマンドには通常の確認を求めます。"
+      },
+      {
+        "index": 2,
+        "text": "最初からacceptEditsで始め、承認が出るまではcan_use_toolのコールバックで編集を拒否する。",
+        "correct": false,
+        "explanation": "acceptEditsでは、作業用のディレクトリの中のファイルの編集は権限モードの段階で自動で承認され、can_use_toolのコールバックには届きません。承認の前に編集を拒否するつもりのコールバックは呼ばれず、計画の承認の前に編集が進んで規程に反するおそれがあります。"
+      },
+      {
+        "index": 3,
+        "text": "承認の後にacceptEditsで新しいqueryを始め、承認された計画の全文を最初のメッセージで渡す。",
+        "correct": false,
+        "explanation": "新しいqueryを始めると新しいセッションになり、計画を作るまでに読んだコードや調べた結果は引き継がれません。計画の文を渡しても、編集に必要なコードはエージェントが読み直すことになり、時間と費用がかかるという今の問題が残ります。同じセッションのまま進めるという要件にも合いません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Claude Agent SDKの権限モードは、ツールの使い方を全体として決める設定です。planはClaudeに調査と計画をさせるモードで、ファイルのツールによる編集は、許可のルールに当てはまってもcan_use_toolのコールバックに回ります。acceptEditsは、作業用のディレクトリの中のファイルの編集とファイル操作のコマンドを自動で承認し、ほかのコマンドには通常の確認を求めます。自動で承認された呼び出しは、コールバックには届きません。\n\nモードはqueryの開始時に決めるほか、ストリーミングのセッションの途中でset_permission_mode（TypeScriptではsetPermissionMode）を呼んで変えられ、新しいモードは以後の呼び出しにすぐ効きます。公式ドキュメントも、制限の強いモードで始め、Claudeの最初の方針を確かめた後にacceptEditsへ切り替える使い方を例に挙げています。\n\n4つの案はどれも承認の後に編集を確認なしで進めようとしており、違いは切り替えの仕組みです。同じセッションを使い続けることと、承認の前は仕組みとして編集を止めておくことの2つを満たすのは、同じClaudeSDKClientのままモードを切り替える方法です。\n\n参考: https://code.claude.com/docs/en/agent-sdk/permissions",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題46",
+    "questionText": "あなたは、顧客の大規模なリポジトリを新しいフレームワークへ移行するエージェントを作っています。1件の移行には数時間かかるため、エージェントのループは利用者のノートPCではなく、Claude Managed Agentsのセッションで動かすことにしました。利用者がPCを閉じても、セッションはサーバー側で作業を続けます。\n\n次に、利用者が画面を開き直したときの表示の処理を作ります。閉じていた間に出た経過も、開き直した後に届く経過も、取りこぼしたり二重に表示したりせずに画面へ出したいと考えています。\n\n\n\n\n再接続の処理として最も適したものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "新しいストリームを開いてから履歴の一覧を取って画面に出し、一覧にあったイベントを除いてストリームを読む。",
+        "correct": true,
+        "explanation": "正解。公式ドキュメントは、取りこぼさずに再接続する手順として、まず新しいストリームを開き、次にイベントの履歴の一覧を取得して受信済みのイベントのIDを集め、ストリームからはそのIDを除いて読む方法を示しています。ストリームを先に開いておくので、一覧を取得している間に出たイベントもストリームに残り、一覧と重なった分はIDで除けます。"
+      },
+      {
+        "index": 1,
+        "text": "履歴の一覧を取得して画面に出してから、新しいストリームを開き、届くイベントを順に画面に出す。",
+        "correct": false,
+        "explanation": "履歴の一覧と新しいストリームを組み合わせる考え方は正しく、閉じていた間の経過も表示できます。しかし一覧を取得してからストリームを開くまでの間に出たイベントは、一覧にもストリームにも入らず、画面から抜け落ちます。公式ドキュメントの手順とは、開く順番が逆です。"
+      },
+      {
+        "index": 2,
+        "text": "新しいセッションを作り直し、同じ移行の依頼を最初のイベントとして送り直す。",
+        "correct": false,
+        "explanation": "新しいセッションは、別の作業を始めるときに作ります。Managed Agentsのセッションは会話の履歴とサンドボックスの状態をサーバー側に保っており、作業は閉じている間も続いています。作り直すと、進んでいた移行を最初からやり直すことになります。"
+      },
+      {
+        "index": 3,
+        "text": "新しいストリームだけを開き直し、開いた後に届くイベントを順に画面に出す。",
+        "correct": false,
+        "explanation": "ストリームを開き直せば、その後に届く経過は表示できます。しかし閉じていた間に出たイベントを確実に表示するにはイベントの履歴の一覧が必要で、公式ドキュメントもストリームと履歴を組み合わせるよう示しています。閉じていた間の経過も表示したいという要件を満たせません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Managed Agentsでは、エージェントのループとツールの実行がAnthropicのインフラ上のセッションで動き、アプリはイベントを送って、サーバー送信イベント（SSE）のストリームで結果を受け取ります。サービスはイベントの履歴を保っており、アプリはいつでも一覧として取得できます。クライアントの接続が切れても、セッションの作業は止まりません。\n\n公式ドキュメントは、取りこぼさずに再接続する手順を3段階で示しています。新しいストリームを開く、イベントの履歴の一覧を取得して受信済みのIDを集める、ストリームを読みながら一覧にあったイベントを飛ばす、の順です。ストリームを先に開いておくと、一覧の取得中に出たイベントもストリームの側に残ります。\n\n閉じていた間の経過と、開き直した後の経過の両方を、抜けも重複もなく表示するという要件が、ストリームを開く順番まで決めます。なお、Managed Agentsはベータで、すべてのエンドポイントにmanaged-agents-2026-04-01のベータヘッダーが必要です（SDKは自動で付けます）。\n\n参考: https://platform.claude.com/docs/en/managed-agents/events-and-streaming",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題47",
+    "questionText": "ある会計事務所の開発チームは、顧問先の銀行の明細を取得して帳簿と照合するエージェントを動かしています。明細はfetch_statementツールで銀行のAPIから取得します。\n\nある顧問先の照合で、トレースを見るとfetch_statementは毎回403 Forbiddenを返していました。エージェントは期間を変える、口座番号の書き方を変える、別の口座から探すなど37通りの方法を50分にわたって試し続け、その間の費用も増え続けていました。後で調べると、顧問先が銀行の側で連携の許可を取り消していたことが分かりました。\n\n\n\n\nこの動作を最も確実に修正できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "同じ作業の失敗の回数に上限を決め、超えたら試行をやめて状況をまとめ、担当者に引き継がせる。",
+        "correct": true,
+        "explanation": "正解。Anthropicのエージェント設計の解説は、制御を保つために最大の反復の回数のような停止条件を置くこと、エージェントが行き詰まったときには人のフィードバックを求めて止まることを勧めています。失敗の回数に上限を置き、超えたら状況をまとめて担当者に渡せば、エージェントの側では解決できない権限の問題で費用と時間を使い続けることがなくなります。"
+      },
+      {
+        "index": 1,
+        "text": "エフォートレベルを上げ、別の方法を試す前にもっと深く考えさせる。",
+        "correct": false,
+        "explanation": "エフォートレベルを上げると、難しい問題に対して考える量の目安が増えます。しかし本問の失敗はエージェントの側では解決できない権限の問題で、どれだけ考えても明細は取得できません。止まる条件がない限り、考える量が増えたぶん費用もさらに増えます。"
+      },
+      {
+        "index": 2,
+        "text": "fetch_statementの失敗をアプリで検知し、成功するまで指数バックオフで自動的に再試行する。",
+        "correct": false,
+        "explanation": "指数バックオフ付きの再試行は、一時的な過負荷やレート制限のように、待てば成功する見込みがある失敗に向く手段です。本問の403は連携の許可が取り消されたことによるもので、何度待って送り直しても成功しません。試行が続くという症状をかえって長引かせます。"
+      },
+      {
+        "index": 3,
+        "text": "口座の形式ごとに専用の取得ツールを用意し、エージェントが試せる経路を増やす。",
+        "correct": false,
+        "explanation": "取得の経路を増やすのは、形式の違いで取得に失敗している場合には役に立ちます。本問は銀行の側で許可が取り消されており、どの経路でも403が返ります。試せる経路を増やすと、止まらずに試し続ける動作の範囲が広がるだけです。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "エージェントは、ツールの結果を見て次の行動を自分で決めます。そのため、エージェントの側では解決できない失敗に出会うと、別の方法を次々に試し続けることがあります。Anthropicのエージェント設計の解説は、制御を保つために最大の反復の回数のような停止条件を置くこと、行き詰まったときには人のフィードバックを求めて一時停止できるようにすることを勧めています。\n\n同じ403が毎回返っているのに37通りの方法を50分試し続けたことと、原因が顧問先の許可の取り消しというエージェントの外の事情だったことが決め手です。この動作に欠けているのは試し方の工夫ではなく、止まる条件と引き継ぐ先です。上限で止めて状況を担当者に渡せば、担当者が顧問先に連携の再設定を頼めます。\n\n本番では、どの失敗ならエージェントが自力で回復でき、どの失敗なら人に渡すべきかを、エラーの種類ごとに先に決めておきましょう。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題50",
+    "questionText": "あなたは、運航データを分析するエージェントをClaude Managed Agentsのクラウドの環境で動かしています。エージェントはサンドボックスの中でPythonのコードを書いて実行し、社内の運航データのAPI（ops-api.example.com）からデータを取得します。追加のパッケージは使いません。\n\nセキュリティの審査で、取得したデータに悪意のある指示が紛れ込んだ場合、生成されたコードがデータを外部のサーバーへ送れてしまうと指摘されました。環境を作成したときのリクエストにはnetworkingを指定していません。\n\n\n\n\nこの指摘に最も確実に対処できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "エージェントのシステムプロンプトに、運航データのAPI以外へは通信しないよう書き足す。",
+        "correct": false,
+        "explanation": "システムプロンプトの指示は、通常の振る舞いを方向づけるには有効です。しかし公式ドキュメントも、モデルの振る舞いはセキュリティの制御にならないとしています。プロンプトインジェクションでコードが書き換えられた場合に通信を止める仕組みにはならず、審査の指摘には応えられません。"
+      },
+      {
+        "index": 1,
+        "text": "環境は今の設定で動かし、生成されたコードの実行ログを毎日見直して不審な通信を探す。",
+        "correct": false,
+        "explanation": "実行ログの見直しは、何が起きたかを後から調べる監視としては役に立ちます。しかし見つけたときにはデータがすでに外部へ送られており、送信そのものを防げません。審査が求めているのは、指示が紛れ込んでも外部へ送れない状態にすることです。"
+      },
+      {
+        "index": 2,
+        "text": "環境のnetworkingをlimitedにし、allow_package_managersをtrueにする。",
+        "correct": false,
+        "explanation": "allow_package_managersは、環境でpackagesを指定してパッケージを入れるときに、パッケージのレジストリやコードのホストへの通信を許す設定です。本問はパッケージを使わず、これだけでは運航データのAPIに届かなくなります。さらにgithub.comなどへの送信が開いたままになり、データの持ち出しの経路が残ります。"
+      },
+      {
+        "index": 3,
+        "text": "環境のnetworkingをlimitedにし、allowed_hostsに運航データのAPIのホストを指定する。",
+        "correct": true,
+        "explanation": "正解。networkingを指定せずに作成した環境はunrestrictedになり、サンドボックスのコードは一般的な安全上のブロックリストにあるホスト以外のどこへでも通信できます。limitedにするとサンドボックスから届くのはallowed_hostsにあるホストだけになり、許可していない送信先への通信は403で拒否されるため、紛れ込んだ指示でコードが書かれても外部へは送れません。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Claude Managed Agentsのクラウドの環境では、networkingでサンドボックスの外向きの通信を決めます。limitedはallowed_hostsに並べたホストだけに通信を限り、unrestrictedは一般的な安全上のブロックリストを除いてインターネット全体に通信できます。作成のリクエストでnetworkingを省くとunrestrictedになるため、公式ドキュメントは明示的に指定し、最小権限の考え方で必要なホストだけを許可するよう勧めています。\n\nnetworkingを指定していないことと、パッケージを使わずに1つのAPIにだけ通信すればよいことが決め手です。limitedにしてallowed_hostsを運航データのAPIのホストだけにすれば、紛れ込んだ指示で書かれたコードが外部へ送ろうとしても、許可していないホストへの通信は拒否されます。許可したホストへはどんな送信もできるため、許可先は必要なものだけに絞ります。\n\n信頼できないデータを扱うエージェントでは、プロンプトでの対策より先に、実行環境の通信の許可先を確かめてください。\n\n参考: https://platform.claude.com/docs/en/managed-agents/environments",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題59",
+    "questionText": "あなたは、Claude Agent SDKで配送の遅れを調べるエージェントを作っています。親のエージェントは、東日本・中部・西日本の3つの地域について、同じサブエージェントの定義region-investigatorに調査を任せます。集計のコードは、各サブエージェントが最後に返した文から遅れの件数と原因を読み取り、1つの報告にまとめます。\n\n実行のたびに、あるサブエージェントは表で、別のサブエージェントは文章で、さらに別のサブエージェントはキーの名前が違うJSONで結果を返し、集計のコードが遅れの件数や原因を読み取れないことがあります。サブエージェントの定義のpromptには、調べる手順だけが書かれています。\n\n\n\n\nこの不具合の原因に対処する変更はどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "返す項目をinput_schemaに定めたツールsubmit_resultをサブエージェントに渡す。",
+        "correct": true,
+        "explanation": "正解。Agent SDKのカスタムツールは、名前・説明・入力のスキーマ・ハンドラーで定義し、ハンドラーはスキーマで検証された引数を受け取ります。地域名・遅れの件数・主な原因などをinput_schemaで定めたsubmit_resultをサブエージェントのtoolsに加えれば、結果は文章ではなく決まった項目の引数として届き、集計のコードはハンドラーが受け取った値をそのまま使えます。"
+      },
+      {
+        "index": 1,
+        "text": "定義のpromptに、調べ終えたらsubmit_resultを呼んで結果を返すよう書く。",
+        "correct": true,
+        "explanation": "正解。サブエージェントは、自分の定義のpromptと委任の指示を受け取って動きます。定義のpromptに、調べ終えたらsubmit_resultを呼んで結果を渡すよう書いておけば、どの地域の調査でも結果が同じツールの引数として集まり、最後に返す文の書き方がばらついても集計に影響しません。"
+      },
+      {
+        "index": 2,
+        "text": "親のエージェントを上位のモデルに替え、表・文章・JSONのどの形式の結果も読み取らせる。",
+        "correct": false,
+        "explanation": "上位のモデルは、ばらばらの文章からでも内容を読み取る力が高い場合があります。しかし本問で結果をまとめているのは集計のコードで、形式がそろわない限りコードは件数や原因を読み取れません。原因は、結果を決まった形で受け取る仕組みがないことにあります。"
+      },
+      {
+        "index": 3,
+        "text": "親が受け取った資料を委任の指示に含め、3つのサブエージェントに同じ情報から調べさせる。",
+        "correct": false,
+        "explanation": "サブエージェントは親の会話を引き継がないため、必要な資料を指示で渡すことは、調べる内容が足りない場合には役に立ちます。しかし本問の問題は結果の形式のばらつきで、渡す資料を増やしても返す形は決まりません。親のコンテキストから大量の資料を渡すぶん、コストも増えます。"
+      },
+      {
+        "index": 4,
+        "text": "サブエージェントの定義のpromptに、地域ごとに調べるデータと手順をさらに詳しく書く。",
+        "correct": false,
+        "explanation": "調べる手順を詳しくすると、地域ごとの調査の抜けや重なりは減らせます。しかし定義のpromptにはすでに手順が書かれており、足りないのは結果を決まった形で受け取る仕組みです。手順を詳しくしても、結果を表で書くか文章で書くかは決まりません。"
+      }
+    ],
+    "correctIndexes": [
+      0,
+      1
+    ],
+    "overallExplanation": "オーケストレーターがサブエージェントに作業を任せる構成では、サブエージェントの最後のメッセージが親に返ります。その文をコードが読む作りでは、書き方が実行ごとに変わると集計が崩れます。Agent SDKでは、名前・説明・入力のスキーマ・ハンドラーでカスタムツールを定義でき、ハンドラーはスキーマで検証された引数を受け取ります。結果を受け取るためのツールを作ってサブエージェントに渡し、終わりにそのツールで結果を返させれば、結果は決まった項目の値として届きます。\n\n同じ定義のサブエージェントが表・文章・JSONと違う形で返し、集計のコードがその文から件数や原因を読み取っていることが、原因を示しています。返す形を文章で頼むだけでは書き方の揺れが残りますが、ツールの入力のスキーマで項目を決めれば、集計のコードはハンドラーが受け取った値をそのまま使えます。\n\nサブエージェントの結果をコードが読む構成では、結果の文を解析するより、決まった形で受け取る経路を先に用意します。\n\n参考: https://code.claude.com/docs/en/agent-sdk/custom-tools",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題62",
+    "questionText": "あなたは、Messages APIで自作したエージェントに、条例の改正に合わせて40種類の申請の様式の文言を直させています。最初のユーザーメッセージで40種類の様式の一覧を渡し、1つずつ直すよう指示しました。\n\n作業を始めて2時間ほどたち、ツールの呼び出しが数百回に達してコンパクションも何度か起きたころから、エージェントは改正と関係のないページの見出しの書式を整え始めました。まだ直していない様式が12種類あることにも触れず、作業を終えようとしています。\n\n\n\n\nこの動作を最も確実に修正できる改訂はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "コンテキストウィンドウの大きいモデルに替え、コンパクションの回数を減らす。",
+        "correct": false,
+        "explanation": "大きいコンテキストウィンドウは、一度に多くの資料を読ませたい場面で役に立ちます。しかし公式の解説は、トークンが増えるほどモデルが文脈の中の情報を正確に思い出す力が下がるとしています。コンパクションが減っても、40件の一覧は大量のツールの結果の奥に埋もれたままです。"
+      },
+      {
+        "index": 1,
+        "text": "40種類の一覧を含む最初の指示を「直していない様式を残さないこと」と強調して書き直す。",
+        "correct": false,
+        "explanation": "指示を強調すると、会話の始めのうちは守られやすくなることがあります。しかし本問の問題は、数百回のツール呼び出しとコンパクションを経て、最初の指示そのものが会話の遠い過去に埋もれ、要約で細部が失われることです。強調しても、どの様式が終わったかを追う仕組みにはなりません。"
+      },
+      {
+        "index": 2,
+        "text": "様式ごとのやることの一覧（TODO）を更新するツールを渡し、一覧を見て次に直す様式を選ばせる。",
+        "correct": true,
+        "explanation": "正解。Anthropicのコンテキストエンジニアリングの解説は、エージェントがコンテキストウィンドウの外にメモを書いて後で読み戻す手法を紹介し、その例としてClaude Codeがやることの一覧を作ることを挙げています。40種類の様式をやることの一覧として持たせ、直すたびに一覧を更新させて次の様式を一覧から選ばせれば、数百回の呼び出しやコンパクションの後でも、残りの12種類と次に何をすべきかを見失いません。"
+      },
+      {
+        "index": 3,
+        "text": "1件ごとに新しい会話を始め、毎回40種類の一覧の全文を渡して次に直す様式を選ばせる。",
+        "correct": false,
+        "explanation": "新しい会話で始め直すと、古いツールの結果が積み上がらないという利点はあります。しかし前の会話の内容を渡さないため、どの様式がすでに直されたかが分からず、同じ様式を直し直したり、選び方がばらついたりします。進み具合を外に持たない限り、作業の全体を追えません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "長時間動くエージェントでは、会話が伸びるほど最初の指示が遠くなり、コンパクションで要約されると細部も失われます。Anthropicのコンテキストエンジニアリングの解説は、トークンが増えるとモデルが文脈の中の情報を正確に思い出す力が下がると説明し、その対策の1つとして、エージェントがコンテキストウィンドウの外にメモを書いて後で読み戻す構造化されたメモの手法を挙げています。例として、Claude Codeがやることの一覧を作ることや、自作のエージェントがNOTES.mdのファイルを持つことを示しています。\n\n数百回のツール呼び出しとコンパクションの後に寄り道が始まり、残りの12種類にも触れなくなったという経過が決め手です。一覧が最初のメッセージにしかないため、エージェントはどれが残っているかを確かめる手段を失っています。様式をやることの一覧として持たせ、直すたびに更新させて次の様式を選ばせれば、目的と残りの作業をいつでも読み直せます。\n\n参考: https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題63",
+    "questionText": "契約書の作成を担当する開発者が、Messages APIで下書きを作るエージェントを自作しています。エージェントは条文を考えた後、ツールsave_draftに表題と本文の全文を入力として渡して保存します。リクエストのmax_tokensは1024です。\n\n短い契約書では問題がありませんが、長い契約書ではsave_draftに渡る本文が途中で切れていて、JSONとしても閉じていないことがあります。そのときの応答のstop_reasonはmax_tokensで、最後のブロックはtool_useでした。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "ツールの失敗をis_error付きのtool_resultで返し、モデルに呼び出し直させる。",
+        "correct": false,
+        "explanation": "is_errorを付けたtool_resultは、ツールの実行に失敗したときにモデルへ原因を伝え、やり直しや別の対応を促すための仕組みです。本問ではmax_tokensが1024のままなので、呼び出し直させても同じ長さの本文は同じように上限で切れます。"
+      },
+      {
+        "index": 1,
+        "text": "途中で切れた入力の閉じていない括弧をアプリで補ってから、save_draftを実行する。",
+        "correct": false,
+        "explanation": "括弧を補えばJSONとしては読めるようになるかもしれませんが、本文の後半は生成されておらず、欠けた契約書がそのまま保存されます。契約書のように内容の欠けが許されない文書では、不完全な入力でツールを実行すること自体が危険です。"
+      },
+      {
+        "index": 2,
+        "text": "max_tokensを本文の長さに見合う値に上げ、同じリクエストを送り直す。",
+        "correct": true,
+        "explanation": "正解。stop_reasonがmax_tokensなら、応答は出力の上限で切れています。公式ドキュメントは、最後のブロックが途中で切れたtool_useの場合、完全なツールの呼び出しを得るにはmax_tokensを上げてリクエストをやり直す必要があるとしています。長い本文をツールの入力として生成させる作業では、本文の長さに見合う上限が要ります。"
+      },
+      {
+        "index": 3,
+        "text": "save_draftの定義にstrict: trueを付け、入力の形をスキーマで保証する。",
+        "correct": false,
+        "explanation": "strict: trueは、ツールの入力の型や必須の項目がスキーマに合うようにしたいときに使います。しかし本問の入力は、出力の上限に達して生成が途中で止まったために欠けています。スキーマの指定では、上限を超えて本文の続きを生成させることはできません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "応答のstop_reasonは、生成が止まった理由を示します。max_tokensはリクエストで指定した出力の上限に達したことを表し、ツールの入力の途中で止まれば、最後のtool_useのブロックは不完全になります。公式ドキュメントは、この場合は完全なツールの呼び出しを得るために、max_tokensを上げてリクエストをやり直す必要があるとしています。\n\nstop_reasonがmax_tokensで、最後のブロックがtool_useだったという観察から、原因は出力の上限だと分かります。短い契約書では起きず、長い契約書でだけ起きることも、本文の長さが1024トークンの上限を超えていることと合っています。この場面では上限を上げることが原因そのものへの対処です。\n\nツールの入力が壊れて見えるときは、ツールやスキーマを疑う前に、その応答のstop_reasonを確かめてください。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題67",
+    "questionText": "あなたは、客室のタブレットで使うコンシェルジュのエージェントを、TypeScriptのClaude Agent SDKで作っています。今の構成では、宿泊客がメッセージを送るたびに新しいコンテナを起動してquery()を呼び、応答を返し終えるとコンテナを破棄しています。会話の続きは、セッションの記録をSessionStoreに保存し、次のメッセージでresumeに前のセッションのIDを渡して読み込み直しています。\n\n回答の質は十分ですが、メッセージを送ってから最初の文字が表示されるまでに平均で7秒かかり、その大半はコンテナとclaudeのサブプロセスが起動するまでの待ち時間です。館内の客室からは、朝から夜まで途切れずにメッセージが届きます。最初の文字を2秒以内に表示したいと考えています。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "常駐のコンテナでセッションごとのqueryを開いたまま保ち、次のメッセージはstreamInput()で足す。",
+        "correct": true,
+        "explanation": "正解。Agent SDKは、セッションごとにclaudeのCLIのサブプロセスを起動し、そのプロセスがシェル・作業のディレクトリ・セッションの記録を持ちます。公式ドキュメントは、途切れずにメッセージが届くチャットのような用途に、常駐のコンテナでセッションを開いたまま保つlong-runningの構成を挙げ、TypeScriptではstreamInput()で進行中のセッションにターンを足し、startup()で事前にサブプロセスを温められるとしています。メッセージのたびの起動の待ちがなくなります。"
+      },
+      {
+        "index": 1,
+        "text": "メッセージごとのコンテナに宿泊客ごとのcwdを渡し、作業のディレクトリを分ける。",
+        "correct": false,
+        "explanation": "セッションごとにcwdを分けるのは、複数のセッションのファイルが混ざらないようにする分離の手段です。本問の課題はファイルの混ざりではなく起動の待ち時間で、作業のディレクトリを分けても、メッセージのたびにコンテナとサブプロセスを起動する点は変わりません。"
+      },
+      {
+        "index": 2,
+        "text": "コンシェルジュのモデルを軽いティアのClaude Haiku 5.5に替え、生成の時間を短くする。",
+        "correct": false,
+        "explanation": "軽いティアのモデルは、生成そのものの速さや費用が課題のときに検討する手段です。本問の回答の質は十分で、待ち時間の大半はモデルが生成を始める前の起動にかかっています。モデルを替えても起動の待ちは減らず、回答の質が下がるおそれもあります。"
+      },
+      {
+        "index": 3,
+        "text": "SessionStoreの保存先を、オブジェクトストアから応答の速いキーバリューストアに替える。",
+        "correct": false,
+        "explanation": "保存先を速くすると、セッションの記録を読み込む時間は短くなります。しかし本問の待ち時間の大半は、コンテナとclaudeのサブプロセスの起動です。メッセージのたびにコンテナを作り直す構成のままでは、起動の待ちは残ります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Agent SDKは、query()を呼ぶたびに別のclaudeのCLIのプロセスを起動し、そのプロセスがシェル・作業のディレクトリ・セッションの記録を持ちます。公式ドキュメントは、コンテナとセッションの関係をいくつかのパターンに分けています。タスクごとにコンテナを作って終われば破棄するephemeral、常駐のコンテナで多くのセッションを開いたまま保つlong-running、使い捨てのコンテナを起動のたびにSessionStoreから復元するhybridなどです。hybridは利用者が間を空けて戻ってくるセッションに向き、途切れずにメッセージが届くチャットにはlong-runningが挙げられています。\n\n今の構成は、メッセージのたびにコンテナを起動してSessionStoreから読み込み直すhybridの形です。待ち時間の大半が起動であることと、朝から夜までメッセージが途切れずに届くことが、long-runningを選ぶ条件です。常駐のコンテナでセッションのqueryを開いたまま保てば、次のメッセージはstreamInput()で足すだけになり、起動の待ちがなくなります。\n\n実行環境を選ぶときは、セッションがどれくらいの間隔で使われるかと、起動の待ちを許せるかを先に確かめます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/hosting",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.3（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題1",
+    "questionText": "あなたは、運用者がチャットの画面からClaude Agent SDKのエージェントに障害の調査を依頼する仕組みを作っています。調査の途中で、運用者が「その回線ではなく別の回線を調べて」と方針を変えたくなることがよくあります。\n\n現在の実装は、query()に文字列のプロンプトを1つ渡す単発の呼び出しです。調査の途中で方針を伝える手段がなく、運用者はプロセスを強制終了して最初から依頼し直しており、それまでの調査の会話も失われています。\n\n\n\n\nこの要件に最も適した実装はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "ClaudeSDKClientを使い、interrupt()で止めて新しい指示を送る。",
+        "correct": true,
+        "explanation": "正解。ストリーミング入力は、1つのセッションに複数のメッセージを送り続けられる方式で、応答の途中でinterrupt()を呼んで止められます。止めた後もセッションと会話の内容は残るので、新しい方針をそのまま同じ会話で伝えられます。"
+      },
+      {
+        "index": 1,
+        "text": "単発のquery()の実行が終わるのを待ち、resumeで同じセッションを再開して新しい方針を伝える。",
+        "correct": false,
+        "explanation": "resumeは、終わったセッションの会話を引き継いで続けるときに使います。しかし実行が終わるまで待つ必要があり、方針の違う調査を最後まで続けさせることになります。調査の途中で止めて方向を変えたいという要件には合いません。"
+      },
+      {
+        "index": 2,
+        "text": "PreToolUseフックで方針の変更の有無を確かめ、変わっていればツールの呼び出しにdenyを返す。",
+        "correct": false,
+        "explanation": "フックのdenyは、特定のツールの呼び出しを決定論的に止める手段です。しかしツールを拒否しても、新しい方針はエージェントに伝わらず、拒否の理由を見て別の方法を試し続けるだけです。止めることと、新しい指示を渡すことの両方ができません。"
+      },
+      {
+        "index": 3,
+        "text": "max_turnsを小さくして実行を短く区切り、区切りごとに運用者に続けるかを尋ねる。",
+        "correct": false,
+        "explanation": "ターンの上限は、実行の長さやコストを抑える手段です。区切りごとに方針を確かめることはできますが、区切りの途中では止められず、区切るたびに新しい呼び出しを始める手間も増えます。応答の途中で方針を変えるという要件には合いません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Agent SDKの入力には、1つのプロンプトを渡して答えが返ると終わる単発の呼び出しと、セッションを開いたまま複数のメッセージを送るストリーミング入力の2つの方式があります。公式のドキュメントは、チャットのように会話を続けるアプリケーションにはストリーミング入力を選ぶよう勧めており、画像の添付、応答の中断、セッション中のモデルや権限モードの切り替えもこの方式で行います。\n\nPythonではClaudeSDKClientのinterrupt()、TypeScriptではquery()が返すQueryオブジェクトのinterrupt()を呼ぶと、今の応答が途中で止まり、その応答はerror_during_executionの結果で終わります。セッションは開いたままなので、続けて送った新しい指示は、それまでの調査の会話を踏まえて処理されます。\n\n「調査の途中で方針を変えたい」「それまでの会話を失いたくない」という2つの条件が、ストリーミング入力と中断の組み合わせを選ぶ理由です。本番では、利用者がエージェントと対話しながら進める画面なら、単発の呼び出しになっていないかを確かめます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題7",
+    "questionText": "ある介護事業者は、介護記録の作成を支援するエージェントをClaude Agent SDK（Python）で作っています。会話が長くなると自動でコンパクションが起き、古いやり取りが要約に置き換わります。\n\n監査の規程で、要約に置き換わる前の会話の全文を監査用のストレージに残す必要があります。現在は監査用の保存のツールを用意し、システムプロンプトで、会話が長くなったら要約の前にこのツールを呼ぶよう指示しています。しかしログを確かめると、ツールが呼ばれないままコンパクションが起きたセッションが見つかりました。\n\n\n\n\nこの動作を最も確実に修正できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "PreCompactフックで、コンパクションの前に会話の記録を監査用のストレージに保存する。",
+        "correct": true,
+        "explanation": "正解。PreCompactフックは、会話のコンパクションの要求のたびに、要約の前にSDKが必ず呼ぶコールバックです。保存の処理をこのフックに置けば、モデルの判断にかかわらず、要約に置き換わる前の会話を毎回残せます。"
+      },
+      {
+        "index": 1,
+        "text": "監査用の保存のツールの説明に、要約が行われる前に必ず呼ぶよう明記する。",
+        "correct": false,
+        "explanation": "ツールの説明は、モデルがツールを選ぶときの判断材料として重要です。しかし呼ぶかどうかはモデルの判断に残り、モデルはいつコンパクションが起きるかを知りません。毎回必ず行う必要がある保存を、モデルの裁量に任せる構成は変わりません。"
+      },
+      {
+        "index": 2,
+        "text": "UserPromptSubmitフックを登録し、利用者が入力するたびに入力の文を監査用のストレージに保存する。",
+        "correct": false,
+        "explanation": "UserPromptSubmitフックは、入力のたびに文脈を足したり入力を検査したりするのに使います。しかし保存されるのは利用者の入力だけで、エージェントの応答やツールの結果は残りません。要約に置き換わる前の会話の全文という要件を満たせません。"
+      },
+      {
+        "index": 3,
+        "text": "max_turnsを小さくしてセッションを短く区切り、コンパクションが起きないようにする。",
+        "correct": false,
+        "explanation": "ターンの上限は、実行の長さを抑える手段です。しかし介護記録の作成のように長いやり取りが必要な作業を途中で打ち切ることになり、コンパクションの前の全文を残すという規程への対策にもなりません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "試験ガイドは、Agent SDKのフックを設定し、必要なアクションがモデルの裁量ではなく決定論的に実行されるようにすることを求めています。フックはエージェントの実行の決まった時点でSDKが呼ぶコールバックで、プロンプトやツールの説明と違い、モデルの判断に左右されません。\n\nPreCompactは、会話のコンパクションの要求のたびに発火するフックで、公式のドキュメントは用途の例として「要約の前に会話の全文を保存する」ことを挙げています。PythonとTypeScriptのどちらのSDKでも使えます。\n\n本問の規程は「要約に置き換わる前の全文を必ず残す」ことで、毎回例外なく行う必要があります。現在の実装は、いつ保存するかをモデルに任せており、モデルはコンパクションが起きる時点を知らないので、呼び忘れが起きます。保存をフックに移せば、コンパクションの直前に必ず実行されます。「必ず」行う処理がプロンプトの指示に頼っていないかを確かめ、頼っているならフックへ移す手を考えましょう。\n\n参考: https://code.claude.com/docs/en/agent-sdk/hooks",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題16",
+    "questionText": "教材のリポジトリを管理する開発者が、夜間のCIでClaude Agent SDKのエージェントを動かし、誤字を直させています。夜間は人がいないので、確認の画面は出せません。\n\n要件は、作業ディレクトリの中のdocs/にある教材のファイルの編集と作成は確認なしで進めさせ、src/にある教材のアプリのコードは編集させないことです。コマンドはnpm run lintだけを実行させます。現在の設定は次のとおりです。\n\n\n\n\noptions = ClaudeAgentOptions(\n    allowed_tools=[\"Bash(npm run lint)\"],\n)\n\n\n\n\n先週の実行では、npm run lintは実行されましたが、ファイルの編集はすべて拒否され、誤字は1件も直っていませんでした。permission_modeは指定していません。\n\n\n\n\n要件を満たす設定に最も確実に直せる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "allowed_toolsに、\"Edit\"と\"Write\"をツールの名前だけで加える。",
+        "correct": false,
+        "explanation": "名前だけの許可のルールは、そのツールのすべての呼び出しを事前に許可します。docs/の教材は直せますが、src/のアプリのコードの編集も確認なしで承認され、src/は編集させないという要件に反します。"
+      },
+      {
+        "index": 1,
+        "text": "permission_modeは指定しないまま、allowed_toolsに\"Edit(/docs/**)\"を加える。",
+        "correct": true,
+        "explanation": "正解。Edit(パス)の規則は、EditだけでなくWriteやNotebookEditなど、ファイルを書く組み込みのツールすべてに効きます。/で始めたパスは作業ディレクトリの中を指すので、docs/の下の編集と作成だけが確認なしで承認されます。src/の編集はどの規則にも当たらず、確認する人のいないCIでは拒否されます。"
+      },
+      {
+        "index": 2,
+        "text": "permission_modeを\"acceptEdits\"にし、allowed_toolsに\"Bash(npm run lint)\"を残す。",
+        "correct": false,
+        "explanation": "acceptEditsは、作業ディレクトリの中のファイルの編集とmkdirやmvなどのファイル操作を自動で承認するモードです。承認の範囲は作業ディレクトリ全体なので、src/のアプリのコードの編集も通ってしまい、編集させる場所をdocs/に限るという要件を満たせません。"
+      },
+      {
+        "index": 3,
+        "text": "permission_modeを\"dontAsk\"にし、allowed_toolsに\"Bash(npm run lint)\"だけを入れる。",
+        "correct": false,
+        "explanation": "dontAskは、確認が必要な呼び出しをすべて拒否するモードで、許可するツールを厳密に決めたいヘッドレスのエージェントに向きます。しかしこの設定ではファイルの編集がどこも事前に許可されていないので拒否され、docs/の誤字を直す作業ができません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Agent SDKの権限は、フック、拒否のルール、確認のルール、権限モード、許可のルール、canUseToolのコールバックの順に評価されます。権限モードを指定しないとdefaultのモードになり、許可のルールにもcanUseToolにも当たらない呼び出しは拒否されます。本問で編集がすべて拒否されたのはこのためです。\n\nallowed_toolsの規則には、ツールの名前だけのものと、範囲を付けたものがあります。ReadとEditの規則にはパスの形を付けられ、Edit(パス)はWrite・NotebookEditを含むファイルを書くツールすべてに効きます。//で始めると絶対パス、/で始めると作業ディレクトリの中のパスです。Edit(/docs/**)を加えれば、docs/の下の書き込みだけが承認され、src/の書き込みは拒否されたまま残ります。acceptEditsも編集を自動で承認しますが、範囲は作業ディレクトリ全体で、場所を絞れません。\n\n「どこまでを確認なしにするか」が場所で決まっている要件では、権限モードではなく、パスを付けた許可のルールで範囲を決めます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/permissions",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題31",
+    "questionText": "Messages APIで自作した保険金の請求の審査のエージェントは、1件の請求で、契約の検索、過去の請求の検索、提携病院の検索、免責の条件の検索の4つのツールを使います。4つの検索は、互いの結果を必要としません。\n\nトレースを見ると、どの応答にもtool_useのブロックが必ず1つしか入っておらず、1件の審査に4往復かかっています。リクエストは次のとおりです。\n\n\n\n\nresponse = client.messages.create(\n    model=\"claude-sonnet-5-5\",\n    max_tokens=2048,\n    tools=tools,\n    tool_choice={\"type\": \"auto\",\n                 \"disable_parallel_tool_use\": True},\n    messages=messages,\n)\n\n\n\n\nこの遅さを最も直接的に解消できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "4つの検索をまとめて行う1つのツールを作り、4つのツールと置き換える。",
+        "correct": false,
+        "explanation": "細かいツールを作業の単位にまとめることは、ツールの数を減らしたい場面で有効な設計です。しかし本問の遅さの原因は、並列の呼び出しを止めている指定にあり、それを外すだけで解消できます。新しいツールを実装し直す必要はありません。"
+      },
+      {
+        "index": 1,
+        "text": "tool_choiceを{\"type\": \"any\"}にして、毎回ツールを呼ばせる。",
+        "correct": false,
+        "explanation": "anyはツールの呼び出しを強制する指定ですが、Claude Sonnet 5.5など2026年9月以降に公開された一部のモデルでは400エラーになります。仮に使えても、呼ぶツールの数は増えず、1回に1つずつ呼ぶ原因の指定はそのまま残ります。"
+      },
+      {
+        "index": 2,
+        "text": "disable_parallel_tool_useの指定を外す。",
+        "correct": true,
+        "explanation": "正解。並列のツール呼び出しは既定で有効で、disable_parallel_tool_use: trueをautoと一緒に指定すると、1回の応答で呼ぶツールが最大1つになります。指定を外せば独立した4つの検索を1回の応答で呼べるので、結果をまとめて返すことで往復が1回に減ります。"
+      },
+      {
+        "index": 3,
+        "text": "max_tokensを増やし、1回の応答で考える余地を広げる。",
+        "correct": false,
+        "explanation": "max_tokensは応答の出力の上限で、応答が途中で切れる場面では引き上げが必要です。しかし本問では応答は途中で切れておらず、1回に1つしか呼ばないのは並列の呼び出しを止める指定があるためで、上限を変えても呼び方は変わりません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claudeは既定で、1回の応答の中で複数のツールを呼べます。並列の呼び出しを止めるには、tool_choiceの中でdisable_parallel_tool_use: trueを指定します。tool_choiceがautoのときにこれを指定すると、Claudeは1回の応答で最大1つのツールしか呼ばなくなります。\n\n本問のリクエストにはこの指定があり、どの応答にもtool_useが1つしか入らず、1件の審査に4往復かかっていました。指定を外せば、Claudeは4つのtool_useを1回の応答で返せます。そのときは、すべてのtool_resultを1つのuserメッセージにまとめて返します。結果を別々のメッセージで返すと、モデルが並列の呼び方を学ばず、以後の並列の呼び出しが減ることがあります。\n\nトレースの「どの応答もtool_useが1つ」という症状と、リクエストのdisable_parallel_tool_useの指定を結びつけられるかが問われています。本番では、互いに独立したツールが順番に呼ばれているときは、まず並列の呼び出しを止める設定がないかを確かめましょう。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題33",
+    "questionText": "あなたは、ウェブの申込フォームから届く申込を処理する仕組みを運用しています。フォームには必須の「申込区分」の選択欄があり、値はDON（寄付）、VOL（ボランティア）、MEM（会員）のいずれかです。区分ごとに別のプロンプトによる処理の流れがあります。\n\n現在は、最初の段でモデルに申込の内容全体を読ませて区分を判定させ、その結果で処理の流れを選んでいます。月に数件、区分がVOLの申込が寄付の処理の流れに送られ、誤った案内のメールが届く苦情が出ています。申込区分の値は、すべての申込に必ず入っています。\n\n\n\n\nこの誤りを最も確実に直せる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "分類の段のプロンプトに、区分ごとの判定の例を数件ずつ入れる。",
+        "correct": false,
+        "explanation": "フューショットの例を加えると、モデルによる分類の精度は上がります。分類がモデルにしかできない場面では有効な改善です。しかし本問では区分の値がフォームに必ず入っており、モデルに判定させること自体が不要で、例を足しても誤る可能性は残ります。"
+      },
+      {
+        "index": 1,
+        "text": "分類の段を3回実行し、多数決で区分を決める。",
+        "correct": false,
+        "explanation": "同じ判定を複数回行う投票は、判断の揺れを抑えたい場面で使われる手法です。しかし本問では区分の値がすでに入力にあり、モデルで判定し直す必要がありません。3回の実行でコストが増えるうえ、誤る可能性もなくなりません。"
+      },
+      {
+        "index": 2,
+        "text": "分類の段をなくし、申込区分の値をそのまま使って流れを選ぶ。",
+        "correct": true,
+        "explanation": "正解。分岐の条件が入力の構造化された項目だけで決まるなら、モデルに分類させずにその値で振り分ければ、同じ値は必ず同じ処理の流れに送られます。モデルの呼び出しが1回減り、コストと待ち時間も下がります。"
+      },
+      {
+        "index": 3,
+        "text": "分類の段のモデルを、より上位のモデルのティアに切り替える。",
+        "correct": false,
+        "explanation": "上位のモデルは、判断の難しい分類で精度を上げたいときの選択肢です。しかし本問の分岐は区分の値だけで決まり、判断の難しさはありません。上位のモデルにしてもコストが上がるだけで、モデルに判定させる限り誤りの可能性は残ります。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "ルーティングは、入力を分類して、それぞれに合った処理の流れに送るパターンです。Anthropicのエージェント設計の解説は、分類はLLMでも、従来の分類のモデルやアルゴリズムでも行えるとし、最も単純な解決策から始めて、必要なときにだけ複雑さを足すよう勧めています。\n\n本問では、振り分けを決める情報が「申込区分」という必須の選択欄にあり、値は3つに決まっています。この条件なら、分類にモデルを使う理由がありません。コードの条件分岐にすれば、同じ値の申込は毎回同じ流れに送られ、月に数件の誤送も起きなくなります。モデルの呼び出しが減るので、コストと待ち時間も下がります。\n\nモデルによる分類が必要なのは、自由記述の問い合わせのように、種類が入力の文面からしか分からない場合です。本番では、分岐の条件が入力の項目だけで決まらないかを最初に確かめ、決まるならモデルを使わずに振り分ける構成を選びます。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題38",
+    "questionText": "あなたは、顧客のテナントの設定を変える手順書を作る仕組みを、Messages APIで作っています。生成役の呼び出しが手順書を書き、評価役の呼び出しが確認項目に照らして「合格」か指摘を返し、指摘があれば生成役が書き直します（evaluator-optimizerのパターン）。評価役のプロンプトには、戻しの手順があること、対象のテナントのIDが正しいことなど、6つの確認項目を書いています。\n\nハーネスは評価役を呼ぶとき、生成役の会話をすべて渡しています。その中には、生成役が最後に書いた「6つの確認項目をすべて満たしていることを確かめました」という自己点検の文も含まれます。\n\n運用を始めると、評価役は98%の手順書を1回目で合格にしていましたが、担当者が読み直すと、5件に1件で戻しの手順が抜けていました。\n\n\n\n\nこのループを最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "生成役のプロンプトに、最後に6つの確認項目を自分で点検する手順を加える。",
+        "correct": false,
+        "explanation": "自己点検はすでに行われており、その文が評価役の判定を甘くしている側にあります。生成役に点検を増やしても、書いた本人の確認になるだけで、別の目で確かめるという評価役の役割を取り戻せません。"
+      },
+      {
+        "index": 1,
+        "text": "評価役に、合格を返す前に確認項目を1つずつ書き出させる。",
+        "correct": false,
+        "explanation": "項目を書き出させると、評価役が確認を飛ばしにくくなることはあります。しかし評価役は生成役の経緯と「すべて満たしている」という自己点検の文を読んだうえで判定しており、その結論に引きずられたまま項目を書き出すので、抜けを見落とす原因は残ります。"
+      },
+      {
+        "index": 2,
+        "text": "評価役の判定を3回行い、2回以上合格したものだけを通す。",
+        "correct": false,
+        "explanation": "同じ判定を複数回行う投票は、判定が揺れる場面で結果を安定させます。しかし本問の評価役は毎回同じ自己点検の文を読んで合格に傾いているので、3回判定しても同じ側に偏り、抜けのある手順書は通り続けます。"
+      },
+      {
+        "index": 3,
+        "text": "評価役には生成役の会話を渡さず、完成した手順書と確認項目だけを渡す。",
+        "correct": true,
+        "explanation": "正解。評価役が生成の経緯や自己点検の文を見ると、その推論に引きずられて同じ見落としをしやすくなります。評価役に渡すのを成果物と確認項目だけにすれば、評価役は書いた側の推論を見ていない別の目として手順書そのものを確かめられ、戻しの手順の抜けを指摘できます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "evaluator-optimizerは、1つの呼び出しが回答を作り、別の呼び出しが評価と指摘を返すループで、Anthropicのエージェント設計の解説では、明確な評価の基準があるときに特に効果があるとされています。評価の役割が働くのは、評価役が書いた側とは別の目で成果物を見られる場合です。Claude Codeのベストプラクティスも、自分の会話を見ていない新しいレビュー役は、コードを作った推論に左右されないとし、同じ作業を任せ直すことと、推論を見ていない別の目で見直すことは別だと説明しています。\n\n本問の評価役は、確認項目は明確なのに、生成役の会話と自己点検の文まで受け取っています。そのため書いた側の結論をなぞって合格を出し、担当者の見直しで抜けが見つかりました。評価役への入力を成果物と確認項目に絞れば、評価役が独立した確認になります。\n\n評価のループの合格率が高いのに見直しで誤りが出るときは、評価役に何を渡しているかをトレースで確かめます。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題40",
+    "questionText": "ゲームのシナリオを担当する開発者が、Claude Agent SDKのエージェントで新しいイベントの台詞を作っています。メインのエージェントは章ごとにchapter-writerのサブエージェントを呼び、chapter-writerは登場人物ごとにvoice-writerのサブエージェントを呼んで、その人物の口調で台詞を書かせる設計です。設定は次のとおりです。\n\n\n\n\noptions = ClaudeAgentOptions(\n    allowed_tools=[\"Read\", \"Write\", \"Agent\"],\n    env={\"CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH\": \"1\"},\n    agents={\n        \"chapter-writer\": AgentDefinition(\n            description=\"章の台詞をまとめる。章の作成を頼まれたら使う。\",\n            prompt=\"登場人物ごとにvoice-writerを呼び、結果をまとめる。\",\n            tools=[\"Read\", \"Write\", \"Agent\"]),\n        \"voice-writer\": AgentDefinition(\n            description=\"1人の登場人物の台詞を、その口調で書く。\",\n            prompt=VOICE_PROMPT, tools=[\"Read\"]),\n    },\n)\n\n\n\n\nトレースを見ると、chapter-writerは呼ばれていますが、voice-writerは一度も起動されず、chapter-writerがすべての人物の台詞を自分で書いていました。メインのエージェントに直接頼んだときは、voice-writerが呼ばれて口調どおりの台詞を返します。トレースにエラーのメッセージはありません。\n\n\n\n\n原因として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "voice-writerのdescriptionが短く、呼ぶ相手として選ばれていない。",
+        "correct": false,
+        "explanation": "descriptionは、どの作業をそのサブエージェントに任せるかを決める手がかりで、説明が足りないと呼ばれないことがあります。しかし本問では、メインのエージェントからは同じ定義のvoice-writerが呼ばれており、説明は呼ぶ相手を選ぶのに足りています。"
+      },
+      {
+        "index": 1,
+        "text": "Agent SDKのサブエージェントは、ほかのサブエージェントを起動できない仕組みになっている。",
+        "correct": false,
+        "explanation": "サブエージェントは、自分のサブエージェントを起動できます。既定では、メインのエージェントの下に3層まで入れ子にできます。本問で起動されないのは仕組みの制限ではなく、設定で深さの上限を1にしているためです。"
+      },
+      {
+        "index": 2,
+        "text": "環境変数で、サブエージェントがさらにサブエージェントを起動できる深さを1に限っている。",
+        "correct": true,
+        "explanation": "正解。CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTHは、メインのエージェントの下に何層までサブエージェントを入れ子にできるかの上限で、既定は3層です。1にすると、サブエージェントは自分のサブエージェントを起動できず、任された作業を自分で行います。chapter-writerは1層目なので、voice-writerを呼べずに台詞を自分で書いていました。"
+      },
+      {
+        "index": 3,
+        "text": "同時に動かせるサブエージェントの数の上限に達し、起動を断られている。",
+        "correct": false,
+        "explanation": "同時に動かせる数の上限に達すると、起動は断られ、Concurrent subagent limit reachedという結果が返ります。本問のトレースにはそのようなエラーのメッセージがなく、voice-writerは一度も起動を試みられていません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Agent SDKでは、サブエージェントが自分のサブエージェントを起動でき、1つの依頼がエージェントの木のように広がることがあります。この広がりを抑えるために、入れ子の深さ（CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH）、同時に動かせる数（CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS）、クエリ全体の費用（max_budget_usd）の上限を設けられます。深さの既定は3層で、1にするとサブエージェントは自分のサブエージェントを起動できず、任された作業を自分で行います。\n\n本問の設定はenvで深さを1にしているため、1層目のchapter-writerは、2層目にあたるvoice-writerを呼べません。そのためエラーは出ず、chapter-writerがすべての人物の台詞を自分で書いていました。メインのエージェントから直接呼ぶとvoice-writerが動くことも、定義ではなく深さの上限が原因であることを示しています。入れ子の設計を使うなら、深さの上限を設計の層の数に合わせます。\n\nサブエージェントの委任が途中の層で止まるときは、定義と一緒に、深さや同時の数の上限の設定を確かめます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/subagents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題45",
+    "questionText": "あなたのチームは、融資の審査の資料を調べて所見を書く調査のエージェントを、Messages APIで自作しています。エージェントは社内のサーバーで動き、決算書のファイルを読み、集計のスクリプトを実行し、所見のファイルを書きます。\n\nチームは、ツールを使うループ、ファイルの読み書きとコマンドの実行のツール、書き込みの前の権限の確認、長くなった会話の圧縮を、すべて自分たちで実装してきました。この半年の不具合の多くはこの自作の部分から出ており、直近では、権限の確認を通らずにファイルが書き換えられる誤りが見つかりました。審査の手順そのものには問題がありません。チームは次の2つの方針を比べています。\n\n方針A: Claude Agent SDKに移し、組み込みのツール、権限の設定、コンテキストの管理を使う\n\n方針B: Messages APIの自前のループのまま、ファイル操作や会話の圧縮などの汎用の部分を、既存のライブラリに順に置き換える\n\n\n\n\nこの要件に最も適した方針はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "方針Aを採用する。",
+        "correct": true,
+        "explanation": "正解。Agent SDKは、Claude Codeを動かしているのと同じエージェントのループ、ファイルの読み書きやコマンドの実行の組み込みのツール、権限の設定、コンテキストの管理を、自社のプロセスに組み込めるライブラリです。汎用の仕組みを自作して保守する代わりに、審査に固有の手順とツールだけを自分たちで書けばよくなります。"
+      },
+      {
+        "index": 1,
+        "text": "方針Bを採用し、自作のツールを1つのMCPサーバーにまとめる。",
+        "correct": false,
+        "explanation": "MCPサーバーにまとめると、ツールをほかのアプリやクライアントと共有しやすくなります。しかしツールの置き場所が変わるだけで、ループと、権限の確認や会話の圧縮のつなぎ込みは自作のまま残り、権限の確認を通らない書き込みのような不具合の出どころは変わりません。"
+      },
+      {
+        "index": 2,
+        "text": "方針Aと方針Bのどちらも適していない。",
+        "correct": false,
+        "explanation": "どちらも適さないのは、たとえば処理の手順が毎回同じで、ツールを使うループそのものが要らない場合です。本問の調査はファイルを読み、スクリプトを実行し、所見を書くエージェントの作業で、その汎用の部分をSDKに任せられるので、方針Aで要件を満たせます。"
+      },
+      {
+        "index": 3,
+        "text": "方針Bを採用する。",
+        "correct": false,
+        "explanation": "汎用の部分を既存のライブラリに替えると、自分たちで書くコードは減ります。しかしループは自作のまま残り、どのツールの呼び出しの前に権限を確かめ、いつ会話を圧縮するかといった部品のつなぎ込みは、自分たちで持ち続けます。権限の確認を通らない書き込みは、このつなぎ込みから出る不具合で、出どころは残ります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claudeでエージェントを作るときは、エージェントのループをどこで動かし、何を自分で実装するかを選びます。Client SDKでMessages APIを直接呼ぶ場合、ツールを使うループは自分で書きます。Agent SDKは、Claude Codeを動かしているのと同じツール、エージェントのループ、コンテキストの管理を、PythonとTypeScriptから使えるようにしたライブラリで、組み込みのツール、権限、セッション、フックなどの機能を、自分が運用するプロセスの中で使えます。\n\n本問のチームは、ファイル操作とコマンドの実行のツール、権限の確認、会話の圧縮という、どのエージェントにも要る汎用の部分を自作しており、不具合の多くがそこから出ています。審査の手順に問題はないので、汎用の部分をSDKの組み込みの機能に置き換えれば、不具合の出どころと保守の量をまとめて減らせます。エージェントを社内のサーバーで動かすという条件も、自社のプロセスに組み込むSDKの形と合います。\n\n自作のハーネスの不具合が汎用の仕組みから出ているときは、その部分を自分で持ち続ける理由があるかを先に確かめます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/overview",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題49",
+    "questionText": "あなたは、宿泊客からの予約の変更の依頼を処理するエージェントを運用しています。エージェントには、社内のすべての業務システムのAPIを、MCPサーバー経由で約60個のツールとして渡しています。\n\nトレースを見ると、個人の宿泊予約の変更の依頼で、売上の集計のget_sales_reportや清掃の割り当てのlist_housekeeping_tasksなど、作業に関係のないツールを呼んで遠回りし、1件の処理に時間がかかる会話が目立ちます。このエージェントの作業は、個人の宿泊予約の確認・変更・取り消しの3つです。\n\n\n\n\n原因と対策の組み合わせとして最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "作業に関係のないツールまで渡していることが原因なので、予約の操作のツールだけを渡す。",
+        "correct": true,
+        "explanation": "正解。ツールが多すぎると、エージェントは効率のよい進め方から気をそらされ、どれを使うべきか迷います。このエージェントの作業に要るのは個人の予約の確認・変更・取り消しのツールだけなので、それ以外を渡さなければ、関係のないツールを呼んで遠回りする余地がなくなります。"
+      },
+      {
+        "index": 1,
+        "text": "ツールの結果が長いことが原因なので、各ツールが返す結果を必要な項目に絞る。",
+        "correct": false,
+        "explanation": "結果を必要な項目に絞ることは、コンテキストの消費を減らし、モデルが結果を読み違えないようにするのに役立ちます。しかし本問の誤りは、どのツールを呼ぶかの選択で起きており、結果を受け取る前の段階の問題です。"
+      },
+      {
+        "index": 2,
+        "text": "ツールの名前が短いことが原因なので、すべてのツールの名前に担当部署の接頭辞を付ける。",
+        "correct": false,
+        "explanation": "共通の接頭辞で名前を分ける名前空間は、多くのツールを持つエージェントで境界を分かりやすくする手段です。しかし名前を分けても、作業に要らないツールが60個並んでいることは変わらず、関係のないツールに気をそらされる原因は残ります。"
+      },
+      {
+        "index": 3,
+        "text": "判断の揺れが原因なので、同じ依頼を2回処理させ、呼ぶツールが一致したときだけ進める。",
+        "correct": false,
+        "explanation": "同じ処理を複数回行って結果を比べる投票は、判断の揺れを抑えたい場面で使われます。しかし本問では、作業に関係のないツールが60個の中に並んでいることが遠回りを招いており、2回処理しても同じ並びから選ぶことは変わらず、処理の時間と費用も倍になります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Anthropicのエージェント向けのツール設計の解説は、ツールが多いほど良い結果になるとは限らないとし、ツールが多すぎたり用途が重なったりすると、エージェントが効率のよい進め方から気をそらされ、どれを使うべきか迷うと述べています。そのうえで、影響の大きい作業に絞って少数のよく考えたツールを作り、それぞれに明確で重ならない目的を持たせるよう勧めています。\n\n本問のエージェントには、社内のすべてのAPIが約60個のツールとして渡されており、その中には売上の集計や清掃の割り当てのような、予約の変更と関係のないツールが含まれています。一方、エージェントの作業は個人の宿泊予約の3つの操作だけです。作業に必要なツールに絞って渡せば、遠回りの原因そのものがなくなり、ツールの定義が占めるコンテキストも減ります。\n\n「作業は3つだけ」という条件と、「関係のないツールを呼んで遠回りする」という症状が結びつきます。ツールの使い方の乱れを見たら、そのエージェントに渡しているツールの一覧が作業の範囲に合っているかを確かめます。\n\n参考: https://www.anthropic.com/research/writing-tools-for-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題57",
+    "questionText": "ある製薬会社は、医療従事者からの医薬品についての問い合わせに答えるチャットを、Messages APIで作っています。問い合わせの中には、承認されていない用法の推奨を求めるものや、競合品を貶める回答を引き出そうとするものが混ざるため、回答の前に依頼の内容を確かめる必要があります。\n\n要件は、不適切な依頼を確実に見分けることと、利用者が回答を待つ時間を今より長くしないことです。開発チームは次の2つの方針を比べています。\n\n方針A: 1回の呼び出しのシステムプロンプトに、依頼が適切かの判定と回答の作成の両方を書き、同じ呼び出しで行わせる\n\n方針B: 回答を作る呼び出しが終わってから、その依頼と回答を別の呼び出しで審査し、通ったものだけを表示する\n\n\n\n\nこの要件に最も適した方針はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "方針Bを採用する。",
+        "correct": false,
+        "explanation": "回答の後に別の呼び出しで審査する構成は、出力を確かめる仕組みとしては有効です。しかし審査は回答を作り終えてから始まるので、利用者が待つ時間は回答と審査の合計になり、待ち時間を今より長くしないという要件に反します。"
+      },
+      {
+        "index": 1,
+        "text": "方針Aを採用する。",
+        "correct": false,
+        "explanation": "1回の呼び出しは単純で速く、依頼の確認が要らない用途には最も適した構成です。しかし本問では不適切な依頼を確実に見分ける必要があり、安全の確認と回答を同じ呼び出しに担わせる形は、別の呼び出しに分けた形より見分ける力が落ちやすくなります。"
+      },
+      {
+        "index": 2,
+        "text": "方針Aと方針Bのどちらも適していない。",
+        "correct": true,
+        "explanation": "正解。審査を回答とは別の呼び出しに分けると、その呼び出しは安全の確認だけを担うので、同じ呼び出しに両方を担わせるより不適切な依頼を見分けやすくなります。さらに審査は回答の結果を待たずに進められるので、2つの呼び出しを同時に動かし、結果をコードで合わせれば、待ち時間もほとんど増えません。"
+      },
+      {
+        "index": 3,
+        "text": "方針Aを採用し、判定の手順をシステムプロンプトの先頭に置く。",
+        "correct": false,
+        "explanation": "判定の手順を前に置いても、判定と回答を同じ呼び出しがまとめて担う構成は変わりません。Anthropicの解説は、安全のための確認と本来の回答を1つの呼び出しに担わせるより、別の呼び出しに分けたほうがよく働く傾向があるとしており、確実に見分けるという要件に合いません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Anthropicのエージェント設計の解説は、LLMは考慮すべき点ごとに別の呼び出しで扱うと結果が良くなるとし、その例としてガードレールを挙げています。1つのモデルの呼び出しが利用者の問い合わせに答え、別の呼び出しがその問い合わせに不適切な内容や依頼がないかを審査する形で、同じ呼び出しに安全の確認と本来の回答の両方を担わせるよりよく働く傾向があるとされています。この例は、タスクを独立した部分に分けて同時に動かす並列化（sectioning）のパターンとして紹介されています。\n\n本問の要件は「確実に見分ける」と「待ち時間を長くしない」の2つです。判定を別の呼び出しに分ければ1つ目を満たせ、その呼び出しを回答の後ではなく回答と同時に動かせば2つ目も満たせます。審査で不適切と判定された依頼は、コードで回答を表示せずに断りの文に差し替えます。\n\n方針を比べる問題では、それぞれの方針が要件のどれを満たし、どれを満たさないかを1つずつ照らし合わせると、どちらも適さない場合を見落としません。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題67",
+    "questionText": "全国の配送ルートを見直すエージェントで、オーケストレーターが地域ごとに10体のサブエージェントへ並列に作業を割り当て、各サブエージェントは担当地域のルート案を作ります。\n\n各サブエージェントは作業の最初に、共通の長い「配送規程」と「今週の道路規制の一覧」を読み込み、要点を抜き出してから担当地域の作業に入ります。トレースを見ると、各サブエージェントのトークンの約7割がこの読み込みに使われており、抜き出した要点もサブエージェントごとに少しずつ違っていました。\n\n要件は、コストを下げ、全地域で同じ前提に基づいてルート案を作らせることです。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "サブエージェントに渡すツールから資料の読み込みを外し、資料なしで担当地域のルート案を作らせる。",
+        "correct": false,
+        "explanation": "読み込みを外せばトークンは減りますが、配送規程と道路規制という判断に必要な前提が失われます。規程に反するルートや通れない道を含む案が作られ、要件の「同じ前提に基づいて」も満たせません。"
+      },
+      {
+        "index": 1,
+        "text": "共通の資料の要点を前の段で1回だけ抜き出し、各サブエージェントに渡す。",
+        "correct": true,
+        "explanation": "正解。共通の前処理を先に1回だけ行う段を置き、その出力を並列の作業者に渡せば、10体が同じ資料を読み直すトークンがなくなります。全員が同じ要点を受け取るので、地域ごとに前提がずれることもなくなります。"
+      },
+      {
+        "index": 2,
+        "text": "サブエージェントを10体から3体に減らし、1体が受け持つ地域を増やす。",
+        "correct": false,
+        "explanation": "サブエージェントを減らせば、資料を読み直す回数は減ります。しかし残った3体はそれぞれ同じ資料を読んで要点を抜き出すので、前提のずれは残ります。1体あたりの作業が増え、並列化による時間の短縮も小さくなります。"
+      },
+      {
+        "index": 3,
+        "text": "各サブエージェントのリクエストでプロンプトキャッシュを有効にし、共通の資料の読み込みを安くする。",
+        "correct": false,
+        "explanation": "プロンプトキャッシュは、同じ前置きをくり返し送るときに入力のコストを下げる手段です。しかし各サブエージェントが要点を抜き出す作業はそれぞれ別に行われるので、抜き出した要点がサブエージェントごとにずれる問題は残ります。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Anthropicのエージェント設計の解説は、プロンプトチェイニング（前の段の出力を次の段が処理する分割）と、並列化（独立したサブタスクを並列に実行する分割）を、組み合わせて使える基本の部品として紹介しています。どの段で何をするかは、処理の性質に合わせて決めます。\n\n本問では、10体のサブエージェントが同じ共通の資料をそれぞれ読み込み、トークンの約7割を使っていました。さらに、各自が要点を抜き出しているので、地域ごとに前提が少しずつ違っています。共通の資料の要点づくりは、どの地域にも同じ結果が必要な作業なので、並列の作業者に任せず、前の段で1回だけ行うのが合っています。その出力を各サブエージェントへの依頼に含めれば、読み直しのコストがなくなり、全地域が同じ前提で作業できます。\n\nコストの削減と前提のそろえ方の両方が要件にある点が、ほかの選択肢との違いを生みます。並列の作業者が同じ作業をくり返していないかをトレースで確かめ、共通の作業を前の段に移せないかを考えます。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題69",
+    "questionText": "あなたは、Claude Agent SDK（Python）のエージェントに、ツアーの料金表のファイル（作業ディレクトリの中のYAMLのファイル群）を、仕入れ先から届いた変更の連絡に合わせて書き換えさせています。エージェントはファイルの編集に組み込みのEditとWriteを使います。\n\n書き換えの後には検査のスクリプトを流しています。検査に落ちたときは、その回のエージェントの書き換えをすべて取り消し、作業の前の状態のファイルに戻してから担当者に回したいと考えています。このディレクトリはGitで管理しておらず、今は戻す手段がありません。\n\n\n\n\nこの要件を満たす実装として正しいものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "検査に落ちたら、同じセッションをresumeで再開し、書き換えをすべて元に戻すようエージェントに頼む。",
+        "correct": false,
+        "explanation": "resumeは、前の会話の続きから作業を再開したいときに使います。エージェントに元へ戻すよう頼んでも、どの変更をどう戻すかはモデルの判断に任され、作業の前の状態に確実に戻る保証はありません。"
+      },
+      {
+        "index": 1,
+        "text": "検査に落ちたら、控えたuuidをrewind_files()に渡し、ファイルを作業の前の状態に戻す。",
+        "correct": true,
+        "explanation": "正解。rewind_files（TypeScriptではrewindFiles）に控えたUUIDを渡すと、SDKはその時点の後に作ったファイルを消し、変えたファイルをその時点の内容に戻します。会話の履歴は残り、ディスクの上のファイルだけが戻ります。ストリームを読み終えた後で戻すときは、同じセッションを空のプロンプトで再開してから呼び出します。"
+      },
+      {
+        "index": 2,
+        "text": "検査に落ちたら、fork_sessionで会話を分け、分ける前の時点から作業をやり直させる。",
+        "correct": false,
+        "explanation": "セッションの分岐は、同じ会話から別の方向の試みを始めたいときに使います。分かれるのは会話の履歴だけで、ディスクの上のファイルは書き換えられたまま戻りません。"
+      },
+      {
+        "index": 3,
+        "text": "書き換えの作業をサブエージェントに任せ、検査に落ちたらサブエージェントの会話を破棄する。",
+        "correct": false,
+        "explanation": "サブエージェントは、作業のコンテキストを親から分けたいときに使います。しかし会話を破棄しても書き換えたファイルは戻りません。サブエージェントの編集はファイルのチェックポイントでも記録されないので、かえって戻しにくくなります。"
+      },
+      {
+        "index": 4,
+        "text": "enable_file_checkpointingを有効にし、最初のuserメッセージのuuidを控えておく。",
+        "correct": true,
+        "explanation": "正解。ファイルのチェックポイントを有効にすると、SDKはEdit・Write・NotebookEditでファイルを変える前に控えを作ります。復元の目印になるのは各ターンを始めるuserメッセージのUUIDです。UUIDを受け取るにはextra_argsにreplay-user-messagesも指定し、最初のuserメッセージのUUIDを作業の前の状態の目印として控えます。"
+      }
+    ],
+    "correctIndexes": [
+      1,
+      4
+    ],
+    "overallExplanation": "Agent SDKのファイルのチェックポイントは、セッションの中で組み込みのWrite・Edit・NotebookEditが行ったファイルの変更を記録し、前の時点の状態に戻せる機能です。Pythonではenable_file_checkpointing=True、TypeScriptではenableFileCheckpointing: trueで有効にし、ストリームでチェックポイントのUUIDを受け取るためにreplay-user-messagesの指定も加えます。各ターンを始めるuserメッセージのUUIDが復元の目印で、rewind_filesにそのUUIDを渡すと、ファイルがその時点の内容に戻ります。\n\n本問のエージェントは組み込みのEditとWriteでファイルを書き換えているので、記録の対象になります。最初のuserメッセージのUUIDを控えておけば、検査に落ちたときに作業の前の状態へ決定論的に戻せ、Gitが無くても戻す手段を持てます。戻るのはファイルだけで、会話の履歴は残ります。どの変更を戻すかをモデルの判断に任せない点が、エージェントに戻させる方法との違いです。\n\nなお、メインの会話がWriteやEditで触っていないファイルをBashのコマンドが変えた場合や、サブエージェントの編集は戻らず、ディレクトリの作成や削除も取り消されません。チェックポイントに頼る前に、エージェントがどのツールでファイルを変えているかを確かめます。\n\n参考: https://code.claude.com/docs/en/agent-sdk/file-checkpointing",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.4（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題2",
+    "questionText": "あなたは、圃場で収穫量が落ちた原因を調べる仕組みを作っています。使えるツールは、気象データの取得、土壌センサーの記録の検索、病害虫の発生報告の検索、灌漑の記録の検索の4つです。\n\n過去の調査を振り返ると、ある圃場では最初に見た気象データで原因が分かった一方、別の圃場では土壌、病害虫、灌漑の記録と次々に調べ直す必要がありました。どの記録を何回調べるかは、前に調べた結果によって変わります。次の2つの方針を比べています。\n\n方針A: 気象、土壌、病害虫、灌漑の順にすべての記録を必ず取得し、最後にまとめて原因を判断する固定のワークフローにする\n\n方針B: モデルがツールの結果を見て次に調べる記録を決めるエージェント型にし、ツールを呼ぶ回数に上限を設ける\n\n\n\n\nこの要件に最も適した方針はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "方針Aを採用する。",
+        "correct": false,
+        "explanation": "固定のワークフローは、工程の数と順番が事前に決まっているタスクで予測可能性と一貫性をもたらします。しかし本問では、調べるべき記録と回数が前の結果で変わり、同じ記録を調べ直すこともあります。すべての記録を1回ずつ決まった順に取得する方針では、調べ直しが必要な圃場に対応できず、すぐ原因が分かる圃場でも不要な取得を続けます。"
+      },
+      {
+        "index": 1,
+        "text": "方針Aと方針Bを両方動かし、2つの結論が一致した圃場だけを報告する。",
+        "correct": false,
+        "explanation": "2つの方式の結論を突き合わせる方法は、判断の信頼性を上げたい場面で検討されることがあります。しかし本問の課題は、調べる手順そのものが圃場ごとに変わることで、方針Aを並べて動かしても調べ直しが必要な圃場では結論が出ません。コストも2倍になり、一致しない圃場は報告から漏れます。"
+      },
+      {
+        "index": 2,
+        "text": "方針Bを採用する。",
+        "correct": true,
+        "explanation": "正解。エージェントは、各工程で環境からのフィードバック（ツールの結果）を見て次の行動を決めます。必要な工程の数を事前に予測できず、経路を固定できない調査に向く型で、ツールを呼ぶ回数の上限という停止条件を置くことで、制御を保ったまま調べる順番をモデルに任せられます。"
+      },
+      {
+        "index": 3,
+        "text": "方針Aと方針Bのどちらも適していない。",
+        "correct": false,
+        "explanation": "どちらも適さないのは、たとえば1回の呼び出しで答えられる単純なタスクに複雑な構成を持ち込む場合などです。本問の調査は、前の結果を見て次の調査を決める必要があり、上限付きのエージェント型である方針Bがその性質に合っています。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Anthropicのエージェント設計の解説は、エージェントが向くのは、問題が開かれていて必要な工程の数を予測できず、経路をあらかじめ決めてコードに書けない場合だとしています。エージェントはツールの結果などの環境からのフィードバックを各工程で受け取って次の行動を決め、制御を保つためにくり返しの最大回数のような停止条件を置くのが一般的です。\n\n「どの記録を何回調べるかは、前に調べた結果によって変わる」という条件が、正解を分けます。この性質のタスクを固定のワークフローにすると、調べ直しに対応できず、不要な取得も増えます。方針Bは、モデルに次の調査を選ばせながら、呼び出しの上限でコストと暴走を抑えています。\n\n本番では、工程の数と順番を事前に書き出せるかを最初に確かめ、書き出せないときにエージェント型と停止条件の組み合わせを選びましょう。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題7",
+    "questionText": "現場の工程を答えるエージェントが、工程表をget_site_scheduleツールで取得します。ツールは現場のIDと期間の開始日と終了日を受け取ります。工程表のシステムは、期間が31日を超える指定を受け付けません。\n\nあるトレースは次のとおりでした。ツールの実装は、例外が起きると空の文字列を結果として返します。\n\n\n\n\n[assistant] tool_use get_site_schedule\n            {\"site\": \"BLD-0012\", \"from\": \"2026-01-01\", \"to\": \"2026-06-30\"}\n[user]      tool_result content=\"\"\n[assistant] tool_use get_site_schedule\n            {\"site\": \"BLD-0012\", \"from\": \"2026-01-01\", \"to\": \"2026-06-30\"}\n[user]      tool_result content=\"\"\n（同じ呼び出しがさらに4回続く）\n[assistant] この現場の工程表は登録されていないようです。\n\n\n\n\nこの動作を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "失敗した呼び出しの後はtool_choiceをnoneにし、ツールを呼ばずに回答させる。",
+        "correct": false,
+        "explanation": "tool_choiceのnoneは、その応答でツールを使わせたくない場面で使う設定です。くり返しは止まりますが、モデルは工程表を取得できないまま回答することになり、「登録されていない」という誤った回答が残ります。"
+      },
+      {
+        "index": 1,
+        "text": "同じツールを同じ引数で3回続けて呼んだら、ループの側で処理を打ち切って担当者に引き継ぐ。",
+        "correct": false,
+        "explanation": "くり返しの回数に上限を置くことは、エラーの後にモデルがツールを呼び直すループで暴走を防ぐ安全策として有効です。しかし、上限で止めてもモデルは失敗の原因を知らないままで、期間を分けて取得し直すという回復の道は開けません。症状を抑えるだけで、原因に効きません。"
+      },
+      {
+        "index": 2,
+        "text": "get_site_scheduleの入力スキーマで、fromとtoを日付の形式の文字列として定義し直す。",
+        "correct": false,
+        "explanation": "入力スキーマで日付の形式を決めると、日付の書き方の誤りを防げます。しかし本問の呼び出しの日付はすでに正しい形式で、失敗の原因は期間が31日を超えていることです。形式を決めても、空の結果から原因が伝わらない点は変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "失敗時はis_errorをtrueにし、期間が31日を超えていることと指定し直し方を書いた結果を返す。",
+        "correct": true,
+        "explanation": "正解。ツールが失敗したときは、tool_resultのis_errorをtrueにして、何が起きたかと次に何を試せばよいかを書いて返すのが公式の推奨です。空の結果は成功と区別がつかず、モデルは原因を知らないまま同じ呼び出しをくり返していました。原因と指定し直し方が分かれば、期間を31日以内に分けて呼び直せます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Claudeがクライアント側のツールを呼んだとき、アプリはtool_useごとにtool_resultを返します。ツールが失敗した場合や呼び出しが不正だった場合は、is_errorをtrueにしたtool_resultを返し、Claudeはそれを見て呼び直すか、ユーザーに状況を伝えます。公式ドキュメントは、「failed」のような一般的なエラーではなく、何が問題で次に何を試すべきかをエラーの内容に書くよう勧めています。\n\n本問のツールは、例外を空の文字列に変えて返していました。モデルには成功して中身が空だったのか、失敗したのかが分からず、同じ引数で呼び直したうえで「登録されていない」と誤って結論づけています。決め手は、トレースの結果がすべて空で、原因を示す情報がモデルに一度も渡っていないことです。\n\n本番では、エージェントが同じ呼び出しをくり返すトレースを見たら、ツールが失敗をどう返しているかを見るとよいでしょう。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題9",
+    "questionText": "あなたは、Claude Agent SDKで求職者の情報を更新するエージェントを作っています。更新はSDKのMCPサーバーとして用意したカスタムツールmcp__ats__update_candidateで行います。\n\nコンプライアンス上、更新のたびに、ツール名、入力、実行結果、時刻を監査ログに残す必要があります。今はシステムプロンプトで「更新したら必ずlog_actionツールで記録すること」と指示していますが、監査ログを突き合わせると、更新の約5%で記録が抜けていました。\n\n\n\n\nこの要件を最も確実に満たす実装はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "Stopフックを登録し、セッションの終わりにその回のすべての更新内容をまとめて監査ログに書き出す。",
+        "correct": false,
+        "explanation": "Stopフックは、エージェントの実行が終わるときにセッションの状態を保存するような用途に向きます。終わりにまとめて書く方式では、更新1回ごとの入力と結果を正確に残すには会話を後からたどる必要があり、ターン数の上限で終わった場合などには、フックが実行される前にセッションが終わることもあります。"
+      },
+      {
+        "index": 1,
+        "text": "更新ツールに一致するPostToolUseフックを登録し、入力と結果を監査ログに書き出す。",
+        "correct": true,
+        "explanation": "正解。PostToolUseフックは、ツールが結果を返したときにSDKが実行するコールバックで、ツールの入力と結果を受け取れます。マッチャーで更新ツールに絞って登録すれば、モデルの判断と関係なく、更新が実行されるたびにアプリのコードが記録を書き出します。"
+      },
+      {
+        "index": 2,
+        "text": "更新ツールに一致するPreToolUseフックを登録し、実行前に呼び出しの内容を監査ログに書き出す。",
+        "correct": false,
+        "explanation": "PreToolUseフックは、ツールの実行前に呼び出しを検査し、拒否したり入力を書き換えたりする用途に向きます。実行前の時点では結果がまだ無いため、要件にある実行結果を残せません。また、後の権限の判定で拒否された呼び出しも、実行されたかのように記録されてしまいます。"
+      },
+      {
+        "index": 3,
+        "text": "システムプロンプトの指示を「更新のたびに例外なくlog_actionを呼ぶこと」という強い表現に書き直す。",
+        "correct": false,
+        "explanation": "指示の表現を強めると、記録の抜けが減ることはあります。しかし、記録するかどうかを決めるのはモデルのままで、毎回の記録は保証されません。コンプライアンス上必ず残す必要がある処理を、モデルの裁量に任せる構成そのものが問題です。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Claude Agent SDKのフックは、ツールの呼び出しやセッションの終了などのイベントに応じて、アプリのコードを実行するコールバックです。公式ドキュメントは、フックの用途の1つとしてコンプライアンスやデバッグのためのツール呼び出しの記録と監査を挙げ、PostToolUseの使用例に「ファイルの変更を監査ログに記録する」を示しています。\n\n本問の決め手は、記録が「更新のたびに」必要で、しかもプロンプトの指示では約5%が抜けているという点です。プロンプトによる指示はモデルが従うかどうかを決めるため、必ず実行したい処理には向きません。PostToolUseフックはツールの実行後に毎回動き、入力と結果の両方を受け取れるので、要件の項目をすべて決定論的に残せます。\n\n本番では、「必ず実行する」と書かれた要件を見たら、それをモデルの判断ではなくフックやコードのどこで実行するかを考えましょう。\n\n参考: https://code.claude.com/docs/en/agent-sdk/hooks",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題23",
+    "questionText": "あなたは、Claude Agent SDKでビルドスクリプトを保守するエージェントを作り、夜間に無人で実行しています。エージェントはBashツールでビルドとテストを実行し、修正をブランチにコミットしてプッシュします。\n\n共有ブランチへの強制プッシュは、ほかの開発者の変更を消すため禁止しています。システムプロンプトにも禁止と書いていますが、先週、テストの失敗を解消しようとしたエージェントがgit push --forceを実行し、ほかの開発者のコミットが消えました。\n\n\n\n\n強制プッシュを最も確実に防ぐ実装はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "PostToolUseフックで、git push --forceが実行されたことを検知したら担当者に通知する。",
+        "correct": false,
+        "explanation": "PostToolUseフックはツールの実行後に動くため、記録や通知のような用途に向きます。強制プッシュを検知した時点では、ほかの開発者のコミットはすでに消えています。通知は事後の対応を早めるだけで、実行そのものは防げません。"
+      },
+      {
+        "index": 1,
+        "text": "Bashに一致するPreToolUseフックで、強制オプション付きのgit pushにはdenyを返す。",
+        "correct": true,
+        "explanation": "正解。PreToolUseフックはツールが実行される前に呼び出しを受け取り、permissionDecisionにdenyを返すとその呼び出しを止めます。判定はアプリのコードが毎回行うため、モデルがどう判断しても強制プッシュのコマンドは実行されません。拒否の理由はモデルに伝わり、別の方法を探させることもできます。"
+      },
+      {
+        "index": 2,
+        "text": "システムプロンプトに、強制プッシュを禁止する理由と、代わりに使うべきコマンドの例を書き足す。",
+        "correct": false,
+        "explanation": "理由や代わりの手段を書くと、モデルが禁止の意図を理解しやすくなり、違反が減ることはあります。しかし、実行するかどうかを決めるのはモデルのままで、すでに禁止の指示があっても実行された本問では、防げることの保証になりません。"
+      },
+      {
+        "index": 3,
+        "text": "allowed_toolsからBashを外し、Bashの呼び出しがすべて権限の確認に回るようにする。",
+        "correct": false,
+        "explanation": "allowed_toolsから外すと、Bashの呼び出しは自動では承認されず、権限モードやcanUseToolの判断に回ります。夜間の無人実行では承認する人がいないため、強制プッシュだけでなくビルドやテストのコマンドも止まり、エージェントが本来の仕事をできなくなります。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Claude Agent SDKのPreToolUseフックは、ツールの呼び出しが実行される前に動き、許可、拒否、入力の書き換えを決められます。公式ドキュメントは、危険なシェルコマンドを実行前に止める用途の例としてPreToolUseを挙げ、permissionDecisionにdenyを返すと呼び出しが止まり、permissionDecisionReasonがモデルに理由として伝わると説明しています。権限の評価ではフックが最初に実行され、フックによる拒否はbypassPermissionsのモードでも有効です。\n\nシステムプロンプトで禁止していても実行されたことから、指示では止められないと分かります。指示はモデルの判断を通るため、守られる保証がありません。強制プッシュを「必ず」防ぐには、アプリのコードがコマンドを検査して止める決定論的な仕組みが必要です。\n\n本番では、禁止事項がプロンプトにしか書かれていないエージェントを見たら、実行前に止める仕組みがあるかを確かめましょう。\n\n参考: https://code.claude.com/docs/en/agent-sdk/hooks",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題26",
+    "questionText": "あなたの編集部は、Claude Agent SDKで記事の企画を手伝うエージェントを使っています。親のエージェントは、過去の記事を調べる作業をarchive-searcherというサブエージェントに任せます。サブエージェントの定義のpromptには「見つけた記事の本文をすべて返すこと」と書かれています。\n\n1回の企画で5〜6回調べ物を任せると、親の会話がすぐに大きくなり、自動のコンパクションが何度も起きます。その後、親のエージェントは、編集者が最初に伝えた企画の条件を忘れたような提案をするようになりました。\n\n\n\n\nこの問題に最も直接的に対処する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "親のエージェントのモデルを、より大きなコンテキストウィンドウを持つものに切り替える。",
+        "correct": false,
+        "explanation": "コンテキストウィンドウの大きいモデルは、多くの資料を一度に扱う必要がある場合には有効です。しかし、調べ物のたびに本文がすべて積み上がる構造は変わらず、コンパクションが起きるまでの時間が延びるだけです。不要な本文を毎回読み直す費用も増えます。"
+      },
+      {
+        "index": 1,
+        "text": "親のエージェントに過去記事の検索ツールを直接持たせ、サブエージェントを経由せずに記事を読ませる。",
+        "correct": false,
+        "explanation": "親が直接調べる方法は、調べ物が小さく、結果をすべて手元に置く必要がある場合には単純で済みます。しかし本問では、検索で読んだ記事の本文が親の会話にそのまま積み上がり、コンテキストの肥大化はかえって悪くなります。"
+      },
+      {
+        "index": 2,
+        "text": "サブエージェントの指示を、記事ごとにIDと見出しと該当箇所の要約だけを返す形に書き換える。",
+        "correct": true,
+        "explanation": "正解。サブエージェントは自分の会話の中で作業し、親に戻るのは最後のメッセージだけです。その最後のメッセージに本文をすべて入れていたため、分離の効果が失われていました。返す内容を要約に絞れば、親のコンテキストは要約の分しか増えず、コンパクションで企画の条件が失われる事態も避けられます。"
+      },
+      {
+        "index": 3,
+        "text": "サブエージェントをフォーク（fork）で起動し、親の会話を引き継いだ状態で調べさせる。",
+        "correct": false,
+        "explanation": "フォークは、それまでの会話をコピーしてサブエージェントを始める方法で、親の文脈をそのまま使わせたいときに向きます。しかし、親に戻る最後のメッセージの大きさは変わらず、本文をすべて返す指示がある限り、親の会話は同じように膨らみます。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claude Agent SDKのサブエージェントは、親とは別の会話で動きます。公式ドキュメントは、途中のツールの呼び出しと結果はサブエージェントの中にとどまり、親に戻るのは最後のメッセージだけだとし、多くのファイルを調べても親の会話には簡潔な要約だけが届くことを、コンテキストを分離する利点に挙げています。\n\n本問のサブエージェントは、指示によって最後のメッセージに記事の本文をすべて入れていました。そのため、分離していても親の会話は本文の分だけ膨らみ、くり返されるコンパクションで、最初の企画の条件が要約から抜け落ちました。決め手は、膨らみの原因がサブエージェントの「返す内容」にあることで、それを要約に絞ることが原因への対処になります。\n\n本番では、親のコンテキストが膨らむときは、サブエージェントが何を返しているかを最初に確かめましょう。\n\n参考: https://code.claude.com/docs/en/agent-sdk/subagents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題31",
+    "questionText": "あなたは、Messages APIの上に自前のループを書き、整備の予約を受け付けるアシスタントを作りました。ループは次のとおりです。\n\n\n\n\nwhile True:\n    resp = client.messages.create(model=MODEL, max_tokens=2048,\n                                  tools=tools, messages=messages)\n    messages.append({\"role\": \"assistant\", \"content\": resp.content})\n    results = run_tools(resp.content)  # tool_use が無ければ空リスト\n    messages.append({\"role\": \"user\",\n                     \"content\": results or \"続けてください\"})\n\n\n\n\n予約そのものは正しく登録されますが、登録が終わった後もループが止まらず、アシスタントは予約の確認の文面を何度もくり返し書き続けます。1件の予約で数十回のリクエストが送られることもあります。\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "システムプロンプトに「作業が終わったら完了とだけ書くこと」と加え、応答にその語があればループを抜ける。",
+        "correct": false,
+        "explanation": "特定の語を合図に終える方法は、構造化された終了の信号が無い場合の回避策としては考えられます。しかし、APIはすでにstop_reasonで応答が終わったことを返しており、自由な文章の中の語に頼ると、語が無い、言い回しが変わるといった場合に止まりません。"
+      },
+      {
+        "index": 1,
+        "text": "「続けてください」の代わりに「ほかに必要な作業はありますか」と送り、モデルに終わりを判断させる。",
+        "correct": false,
+        "explanation": "送る文面を変えると、モデルの返事の内容は変わるかもしれません。しかし、終わった応答の後にも毎回ユーザーのメッセージを足して送り直す構造はそのままで、ループの終了をアプリが判断していないという原因は残ります。"
+      },
+      {
+        "index": 2,
+        "text": "stop_reasonがtool_useのときだけツールを実行して続け、end_turnならループを抜ける。",
+        "correct": true,
+        "explanation": "正解。stop_reasonのtool_useは、アプリがツールを実行して結果を返す必要があることを示し、end_turnはClaudeが応答を自然に終えたことを示します。この値で分岐すれば、応答が終わった時点でループを抜けられます。ツールの呼び出しが続きすぎる場合に備え、反復回数の上限を停止条件として置くことも推奨されています。"
+      },
+      {
+        "index": 3,
+        "text": "stop_sequencesに確認の文面の結びの語を指定し、確認を書き終えたところで生成を止める。",
+        "correct": false,
+        "explanation": "stop_sequencesは、指定した文字列が出たところで生成を止める設定で、出力の終わりを自分で決めたい場面で使います。1回の応答は短く止まりますが、終わった応答にも「続けてください」を送る構造は変わらず、ループは止まりません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Messages APIの応答のstop_reasonは、なぜ生成が止まったかを示します。tool_useはClaudeがアプリ側で実行するツールを呼んでいることを示し、アプリはツールを実行してtool_resultを返して続けます。end_turnはClaudeが応答を自然に終えたことを示し、その応答をそのまま使います。ツールを使うループは、この値を見て続けるか終えるかを決めるのが基本で、制御を保つために反復回数の上限のような停止条件も置きます。\n\n本問のコードは、stop_reasonを読まずに、ツールの呼び出しが無い応答にも「続けてください」を足して送り直しています。予約が終わってend_turnが返っても、アプリが新しいユーザーのメッセージを送るため、モデルは返事を書き続けます。決め手は、終了の判断がコードのどこにも無いことです。\n\n本番では、自前のループを見たら、stop_reasonで分岐しているかと、上限の停止条件があるかをまず確かめましょう。\n\n参考: https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題33",
+    "questionText": "あなたは、ファンからの問い合わせに答えるアシスタントを運用しています。問い合わせは主に、チケットの払い戻し、グッズの配送状況、試合の戦術についての質問の3種類です。\n\n今は1つのプロンプトですべてに答えています。払い戻しの回答の正確さを上げるために規程の説明と回答例を増やしたところ、戦術の質問への回答が規程の説明のような硬い文章になり、評価が下がりました。3種類の問い合わせは、文面から高い精度で見分けられることが分かっています。\n\n\n\n\nこの要件に最も適したワークフローのパターンはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "1つのプロンプトに3種類の問い合わせそれぞれの回答例を同じ数ずつ入れ、どの種類にも対応させる。",
+        "correct": false,
+        "explanation": "回答例を種類ごとに入れるフューショットプロンプティングは、1つのプロンプトで扱う入力が似ている場合には有効です。しかし本問では、ある種類に合わせて調整すると別の種類の回答が悪くなることがすでに起きています。例の数をそろえても、1つのプロンプトで性質の違う3種類を同時に最適化する問題は残ります。"
+      },
+      {
+        "index": 1,
+        "text": "最初に問い合わせを3種類に分類し、種類ごとに用意した専用のプロンプトへ送るroutingにする。",
+        "correct": true,
+        "explanation": "正解。routingは入力を分類し、それぞれに特化した後続の処理へ送るワークフローです。種類ごとにプロンプトを分ければ、払い戻しのプロンプトに規程の説明を増やしても戦術の回答には影響しません。種類を高い精度で見分けられるという条件も、routingが向く前提に合っています。"
+      },
+      {
+        "index": 2,
+        "text": "オーケストレーターが問い合わせを小さな作業に分け、ワーカーに回答させてから1つにまとめる。",
+        "correct": false,
+        "explanation": "orchestrator-workersは、必要なサブタスクが入力ごとに変わり、事前に決められない複雑なタスクに向く構成です。ファンの問い合わせは1件ずつが単純で、分解する必要はありません。種類ごとに回答の性質が違うという本問の課題にも直接は効きません。"
+      },
+      {
+        "index": 3,
+        "text": "同じ問い合わせを3つのプロンプトに並列で答えさせ、多数決で最終の回答を選ぶ。",
+        "correct": false,
+        "explanation": "投票（voting）は、同じタスクを複数回実行して判断の信頼性を上げたいときに使う並列化の型です。本問の課題は、種類によって必要な回答の書き方が違うことで、同じプロンプトの系統で何度答えさせても、種類に合った回答にはなりません。呼び出しの回数も3倍になります。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "routingは、入力をLLMや従来の分類器で分類し、種類ごとに用意した後続のタスクへ送るワークフローです。Anthropicのエージェント設計の解説は、扱いを分けたほうがよい明確な種類があり、その分類を正確にできる場合に向くとし、ある種類の入力に合わせた最適化がほかの種類の性能を下げることがある、と説明しています。\n\n本問では、払い戻しの回答を良くするために増やした規程の説明が、戦術の質問の回答を悪くしたことが決め手です。これは1つのプロンプトで性質の違う入力を扱うときに起きる典型的な問題で、種類を分けて専用のプロンプトにすれば、それぞれを独立して改善できます。3種類を高い精度で見分けられるという条件が、分類を前段に置く構成を後押ししています。\n\n本番では、ある種類の改善が別の種類の劣化を招いていないかを見て、そうなっていればroutingを検討しましょう。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題35",
+    "questionText": "あなたは、住民から届く問い合わせを8つの担当課のどれかに振り分ける仕組みを作りました。オーケストレーターが問い合わせを受け取り、分類・分類結果の確認・回答文の整形の3つのサブエージェントに順に任せる構成です。\n\n運用を始めて1か月の使用量のデータでは、問い合わせ1件あたりのトークン数は、開発の初期に試した「1回のモデル呼び出しで担当課を返す」試作の約12倍でした。同じ評価セットで比べると、振り分けの正解率はどちらも97%で差がありません。振り分けは問い合わせを受けてから5分以内に終える必要があります。\n\n\n\n\nこの結果を踏まえて、最も適した構成の変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "3つのサブエージェントを並列に動かし、振り分けにかかる時間を短くする。",
+        "correct": false,
+        "explanation": "並列化は、互いに独立した作業の待ち時間を減らす手段です。本問の課題は時間ではなくトークンの消費で、並列に動かしても3つのサブエージェントが使うトークンは減りません。分類の確認は分類の結果を待つため、そもそも並列にできない段もあります。"
+      },
+      {
+        "index": 1,
+        "text": "3つのサブエージェントのモデルを軽いティアに変え、構成はそのまま残す。",
+        "correct": false,
+        "explanation": "軽いティアにすると1トークンあたりの単価は下がりますが、3つのサブエージェントとオーケストレーターがそれぞれ呼び出しを重ねる構造は残り、トークンの消費は試作の何倍もかかったままです。正解率が同じなら、複雑な構成を残す理由がありません。"
+      },
+      {
+        "index": 2,
+        "text": "Message Batches APIで1日分の問い合わせをまとめて送り、単価を下げる。",
+        "correct": false,
+        "explanation": "Message Batches APIは、すぐに結果が要らない大量の処理の費用を下げる手段です。結果が出るまでに時間がかかることがあり、5分以内に振り分けるという要件を満たせません。また、構成が使うトークンの量そのものは変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "1回のモデル呼び出しで担当課を判定する構成に変え、サブエージェントを使わない。",
+        "correct": true,
+        "explanation": "正解。マルチエージェントの構成は、単純な会話の何倍ものトークンを使います。同じ評価セットで正解率に差がない以上、増えたトークンに見合う品質の向上はありません。1回の呼び出しで足りる作業はその形に戻すのが、費用と保守の両面で適しています。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Anthropicのマルチエージェントの研究システムの記事は、マルチエージェントの構成は通常の会話のおよそ15倍のトークンを使うと報告し、増えた費用に見合うだけ価値の高い作業でなければ経済的に成り立たないと述べています。構成を選ぶときは、性能の向上とトークンの増加を比べる必要があります。\n\n本問では、使用量のデータが試作の約12倍のトークンを示す一方で、同じ評価セットでの正解率は97%で変わっていません。8つの担当課から1つを選ぶ振り分けは、1回の呼び出しで十分にこなせる単純な作業で、複数のサブエージェントに分けても得られるものがなく、消費だけが増えています。5分以内という要件は、時間のかかるバッチ処理を外す条件です。\n\nマルチエージェントの構成を見直すときは、評価の結果が単純な構成と比べてどれだけ良くなったかと、トークンが何倍になったかを並べて判断します。\n\n参考: https://www.anthropic.com/research/multi-agent-research-system",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題38",
+    "questionText": "品質保証の担当者が、出荷前の外観検査の記録を読み、部品を出荷してよいかを判定する仕組みを作っています。判定を誤って不良品を出荷すると、取引先での回収にかかる費用が大きくなります。\n\n検証では、同じ検査記録を何度か判定させると、「出荷可」と「出荷停止」で結果が分かれることがありました。担当者は、1回の判定に頼らず、判定の信頼性を上げたいと考えています。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "検査記録を寸法、外観、材質の観点に分け、観点ごとの呼び出しを並列に走らせて結果をまとめる。",
+        "correct": false,
+        "explanation": "観点ごとに分けるsectioningは、独立したサブタスクを並列に処理したい場合や、観点ごとに集中して見たい場合に向く並列化の型です。各観点の判定はそれぞれ1回に頼るため、本問で起きている同じ判定の揺れを抑える効果はありません。"
+      },
+      {
+        "index": 1,
+        "text": "判定の呼び出しの前に、検査記録を要約する呼び出しを挟むprompt chainingにする。",
+        "correct": false,
+        "explanation": "prompt chainingは、タスクを決まった順の工程に分けて各工程の精度を上げる型です。要約を挟んでも最終の判定は1回のままで、揺れは残ります。要約の段階で判定に必要な細部が落ちるおそれもあります。"
+      },
+      {
+        "index": 2,
+        "text": "判定を構造化出力の真偽値で返させ、結果の形をそろえる。",
+        "correct": false,
+        "explanation": "構造化出力は、判定の結果をアプリが確実に読み取れる形で受け取りたいときに使います。しかし形がそろっても判定は1回のままで、同じ記録で「出荷可」と「出荷停止」に分かれる揺れは残り、1回の判定に頼らないという要件も満たしません。"
+      },
+      {
+        "index": 3,
+        "text": "同じ記録を独立した3回の呼び出しで判定させ、1票でも出荷停止なら止める投票（voting）にする。",
+        "correct": true,
+        "explanation": "正解。votingは、同じタスクを複数回実行して多様な出力を得て、判定の信頼性を上げる並列化の型です。結果が分かれやすい判定を独立した複数回の評価にかけ、票数のしきい値で最終の判定を決めます。不良品の出荷の費用が大きい本問では、しきい値を出荷停止の側に寄せることで、見逃しを減らす方向に調整できます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Anthropicのエージェント設計の解説は、並列化をsectioningとvotingの2つの型に分けています。sectioningは独立したサブタスクを同時に処理する型、votingは同じタスクを複数回実行して多様な出力を得る型で、より高い確信が必要な場合に向くとされています。例として、複数のプロンプトでコードの脆弱性を確かめることや、票のしきい値で誤検出と見逃しのバランスを取るコンテンツの審査が挙げられています。\n\n同じ検査記録でも判定の結果が分かれることと、見逃しの費用が大きいことの2つが、正解を分ける条件です。判定を独立に複数回行い、票のしきい値で最終の判定を決めれば、1回の判定の揺れに左右されにくくなり、しきい値の置き方で見逃しと過剰な停止のどちらを重く見るかも調整できます。\n\n本番では、課題が「1回の判定の信頼性」なのか「観点ごとの見落とし」なのかを見分けて、votingとsectioningを選び分けましょう。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題40",
+    "questionText": "ある病院の開発チームは、Claude Agent SDKで患者の診療記録を要約するエージェントを作り、外部と隔離したコンテナで夜間に一括実行しています。無人で動かすため、permission_modeはbypassPermissionsにしています。\n\n患者の情報を外部に送らないよう、allowed_toolsにはRead、Grep、Globだけを指定し、システムプロンプトでもWebの検索と取得を禁止しています。ところが、ある夜の実行ログに、薬の名前を調べるためのWebFetchの呼び出しが記録されていました。\n\n\n\n\nWebFetchとWebSearchを絶対に使わせないための、最も確実な設定はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "disallowed_toolsにWebFetchとWebSearchを指定する。",
+        "correct": true,
+        "explanation": "正解。disallowed_toolsの項目は拒否のルールになり、名前だけで書いたツールは定義そのものがリクエストから外れます。拒否のルールはbypassPermissionsのモードでも、フックがallowを返した場合でも優先されるため、無人の実行でもWebのツールは使われません。"
+      },
+      {
+        "index": 1,
+        "text": "システムプロンプトの禁止の指示を冒頭に移し、外部への送信が法令違反になる理由を書き足す。",
+        "correct": false,
+        "explanation": "指示の位置を変えたり理由を書いたりすると、モデルが禁止を守りやすくなることはあります。しかし、ツールを使うかどうかを決めるのはモデルのままで、すでに禁止の指示があっても呼び出しが起きた本問では、絶対に使わせないという要件を満たせません。"
+      },
+      {
+        "index": 2,
+        "text": "can_use_toolにコールバックを渡し、ツール名がWebFetchかWebSearchなら拒否を返す。",
+        "correct": false,
+        "explanation": "canUseToolのコールバックは、それより前のどの段階でも決まらなかった呼び出しの判断に使います。bypassPermissionsのモードでは、ほとんどの呼び出しが権限モードの段階で承認されるため、コールバックまで届かず、ここに置いた拒否は効きません。"
+      },
+      {
+        "index": 3,
+        "text": "allowed_toolsの指定を見直し、Read、Grep、Glob以外が含まれていないことを確かめる。",
+        "correct": false,
+        "explanation": "allowed_toolsは列挙したツールを自動で承認する設定で、ほかのツールを使えなくするものではありません。とくにbypassPermissionsのモードでは、列挙していないツールの呼び出しも承認されます。本問の設定はすでに3つだけで、見直しても状況は変わりません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Agent SDKの権限の評価では、フックの次に拒否のルールを確かめます。disallowed_toolsや設定ファイルの拒否のルールに一致した呼び出しは、その場で拒否され、canUseToolも呼ばれません。公式ドキュメントは、この拒否がbypassPermissionsのモードでも、フックがallowを返した場合でも働くとし、bypassPermissionsを使いながら特定のツールを止めたいならdisallowed_toolsを使うよう案内しています。\n\nbypassPermissionsで無人実行していることと、allowed_toolsで3つに絞ったつもりでもWebFetchが呼ばれたことが、正解を分ける条件です。allowed_toolsは自動承認の一覧であって制限ではなく、bypassPermissionsでは列挙していないツールも承認されます。「絶対に使わせない」には、モードに関係なく優先される拒否のルールが必要です。\n\n本番では、許可の一覧で制限したつもりになっていないかを確かめ、禁止したいツールは拒否の側に書きましょう。\n\n参考: https://code.claude.com/docs/en/agent-sdk/permissions",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題59",
+    "questionText": "ある法律事務所の開発チームは、Claude Agent SDKで契約書の下書きを作り、依頼者に送るエージェントを作っています。依頼者への送付は、カスタムツールmcp__dms__send_to_clientで行います。送付の前には必ず弁護士が承認する決まりで、承認の画面はcan_use_toolに渡したコールバックask_lawyerで出しています。設定は次のとおりです。\n\n\n\n\noptions = ClaudeAgentOptions(\n    allowed_tools=[\"Read\", \"Grep\", \"Write\",\n                   \"mcp__dms__send_to_client\"],\n    can_use_tool=ask_lawyer,\n)\n\n\n\n\n運用を始めると、承認の画面が一度も出ないまま、契約書が依頼者に送られていました。ログを見ると、ask_lawyerは送付ツールの呼び出しで一度も呼ばれていません。\n\n\n\n\n送付の前に必ず承認を通すための変更として正しいものはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "permission_modeをdontAskにし、確認が必要な呼び出しを承認の画面に回すようにする。",
+        "correct": false,
+        "explanation": "dontAskは、確認が必要になる呼び出しをcanUseToolに回さずに拒否するモードで、承認する人がいない無人の実行に向きます。allowed_toolsで承認済みのツールはこのモードでも実行されるため、送付ツールは引き続き承認なしで動き、承認の画面も出ません。"
+      },
+      {
+        "index": 1,
+        "text": "allowed_toolsからmcp__dms__send_to_clientを外し、送付の呼び出しがcan_use_toolに回るようにする。",
+        "correct": true,
+        "explanation": "正解。allowed_toolsに名前だけで書いたツールは、許可のルールの段階で自動で承認され、canUseToolのコールバックには届きません。送付ツールを外せば、承認が要る呼び出しはどのルールにも一致せず、最後の段階でask_lawyerが呼ばれます。読み取りのツールはそのまま自動で承認できます。"
+      },
+      {
+        "index": 2,
+        "text": "送付ツールに一致するPreToolUseフックで承認の記録を確かめ、未承認ならdenyを返す。",
+        "correct": true,
+        "explanation": "正解。PreToolUseフックは権限の評価の最初に実行され、許可のルールで自動承認される呼び出しにも動きます。公式ドキュメントも、許可のルールで承認される呼び出しを検査したい場合はPreToolUseフックを使うよう案内しています。フックの中で承認の記録を確かめ、承認されていなければdenyを返せば、送付の前に承認を通せます。"
+      },
+      {
+        "index": 3,
+        "text": "disallowed_toolsにmcp__dms__send_to_clientを入れ、送付の呼び出しが自動で承認されないようにする。",
+        "correct": false,
+        "explanation": "disallowed_toolsは、使わせたくないツールを拒否のルールとして止める設定で、名前だけで書くとツールの定義そのものがリクエストから外れます。承認なしの送付は止まりますが、弁護士が承認しても送付できなくなり、送付の前に承認を通すという要件を満たせません。"
+      },
+      {
+        "index": 4,
+        "text": "ask_lawyerの中で送付ツールの判定を最初に行うよう、条件の順番を入れ替える。",
+        "correct": false,
+        "explanation": "コールバックの中の判定の順番は、コールバックが呼ばれる呼び出しについて、どの条件を優先するかを決めるものです。本問ではask_lawyerが送付ツールの呼び出しで一度も呼ばれておらず、その前の許可のルールで承認が済んでいます。中身の順番を変えても、呼ばれない点は変わりません。"
+      }
+    ],
+    "correctIndexes": [
+      1,
+      2
+    ],
+    "overallExplanation": "Claude Agent SDKは、ツールの呼び出しを、フック、拒否のルール、確認のルール、権限モード、許可のルール、canUseToolのコールバックの順に評価し、途中の段階で決まった呼び出しは後の段階に進みません。allowed_toolsの項目は許可のルールに加わり、名前だけで書いたツールはすべての呼び出しが自動で承認されます。公式ドキュメントは、自動で承認されたツールはcanUseToolに届かず、そこに置いた権限の確認は黙って飛ばされると警告しています。\n\n本問の決め手は、送付ツールがallowed_toolsに入っていることと、ask_lawyerが送付の呼び出しで一度も呼ばれていないことです。承認を通すには、送付ツールを許可のルールから外して最後の段階に回すか、許可のルールより前に動くPreToolUseフックで検査します。\n\n本番では、承認のコールバックが呼ばれないときは、まずallowed_toolsと権限モードで先に承認されていないかを確かめましょう。\n\n参考: https://code.claude.com/docs/en/agent-sdk/permissions",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題62",
+    "questionText": "データ解析のチームが、Claude Agent SDKで解析を手伝うエージェントを使っています。研究者は親のエージェントと1時間ほどやり取りし、解析に使うデータセットのパス、2019年以前の測定値を除くという条件、結果を表で返す形式を決めました。\n\nその後、親のエージェントは外れ値の調査を、Agentツールでoutlier-checkerというサブエージェントに任せました。トレースを見ると、委任の指示は「データの外れ値を調べてください」の一文だけでした。サブエージェントは別のデータセットを解析し、2019年以前の測定値も含めた結果を文章で返しました。\n\n\n\n\nこの動作を最も確実に修正できる改訂はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "委任の指示に、データセットのパス、除外の条件、返す表の形式を書いてからサブエージェントに任せる。",
+        "correct": true,
+        "explanation": "正解。フォークでないサブエージェントは親の会話を受け取らず、親から渡るのはAgentツールの指示の文字列だけです。親との1時間のやり取りで決めた内容は、指示に書かない限りサブエージェントには届きません。必要な情報を指示に含めれば、正しいデータを条件どおりに解析し、決めた形式で返せます。"
+      },
+      {
+        "index": 1,
+        "text": "outlier-checkerのmodelをopusにし、依頼の意図をくみ取る能力を上げる。",
+        "correct": false,
+        "explanation": "上位のモデルは、複雑な推論が必要なサブタスクで品質を上げたいときに有効です。しかし本問では、サブエージェントに必要な情報そのものが渡っておらず、どれだけ能力の高いモデルでも、知らされていない条件を推測で当てることはできません。"
+      },
+      {
+        "index": 2,
+        "text": "サブエージェントの定義にBashとGlobを加え、データセットを自分で探せるようにする。",
+        "correct": false,
+        "explanation": "ツールを増やすと、サブエージェントが自分で調べられる範囲は広がります。しかし、どのデータセットが正しいか、どの測定値を除くかは研究者と親のやり取りで決まったことで、ファイルを探しても分かりません。範囲を広げると、別のデータを選ぶ余地もかえって増えます。"
+      },
+      {
+        "index": 3,
+        "text": "サブエージェントの結果を受け取った後に、条件に合うかを親のエージェントに確かめさせる。",
+        "correct": false,
+        "explanation": "サブエージェントの結果を親で確かめるのは、返ってきた内容の誤りを見つける検証として役立ちます。しかし委任の指示が一文のままでは、サブエージェントは条件を知らないまま作業するので、外れた結果を見つけてやり直させても同じずれが起きます。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Agent SDKのサブエージェントは、フォークでない限り新しいコンテキストで始まり、親の会話の履歴やツールの結果、親のシステムプロンプトを受け取りません。公式ドキュメントは、親からサブエージェントに渡せる内容はAgentツールの指示の文字列だけであり、サブエージェントが必要とするファイルのパス、エラーメッセージ、決定事項はその指示に直接書くよう案内しています。\n\n親と研究者がデータセットや除外の条件を決めていた一方で、委任の指示が一文しかなかったことから、原因は委任の指示にあると分かります。サブエージェントの作業がずれたのは、能力や道具の不足ではなく、必要な情報が渡っていなかったためです。分離はコンテキストを清潔に保つ利点がある反面、委任の指示の書き方が結果を左右します。\n\n本番では、サブエージェントの作業がずれるときは、まず委任の指示だけを読んで、別の担当者でもその作業を始められるかを確かめましょう。\n\n参考: https://code.claude.com/docs/en/agent-sdk/subagents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.5（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題2",
+    "questionText": "あなたは、圃場の管理アプリを長時間動くコーディングエージェントに作らせています。機能の一覧と進捗のメモは用意してあり、各セッションの最初に読ませています。\n\nところがエージェントは、1回のセッションで「センサーとの連携」「作業日誌」「収量のグラフ」など複数の機能を同時に作り始めます。セッションの途中でコンテキストが尽きると、どの機能も半端なまま残ってビルドが通らず、次のセッションはまず壊れた状態の修復から始めることになっています。\n\n\n\n\nこの不具合の原因に最も直接的に対処する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "セッションごとに未完了の機能を1つだけ選び、仕上げてからコミットさせる。",
+        "correct": true,
+        "explanation": "正解。Anthropicの記事では、エージェントに一度に1つの機能だけを進めさせることが、一度にやりすぎる傾向を抑えるうえで重要だったとされています。1つの機能を仕上げて動作を確かめ、コミットしてから次へ進めば、セッションが途中で終わっても壊れた状態が残りにくくなります。"
+      },
+      {
+        "index": 1,
+        "text": "出力の上限を上げ、1回のセッションで書けるコードの量を増やす。",
+        "correct": false,
+        "explanation": "出力の上限の引き上げは、1つの応答が途中で切れている場合の対処です。本問ではセッション全体のコンテキストが尽きることで作業が中断しており、1回の応答の長さを増やしてもコンテキストの消費は減りません。複数の機能を同時に手がける進め方も変わりません。"
+      },
+      {
+        "index": 2,
+        "text": "機能ごとにサブエージェントを起動し、すべての機能を同時に作らせる。",
+        "correct": false,
+        "explanation": "サブエージェントは、独立した調査や作業を別のコンテキストで進めたいときに役立ちます。しかし同じアプリの機能を同時に作らせると、互いの変更がぶつかり、壊れた状態がかえって増えます。一度に多くを進めようとする原因はそのまま残ります。"
+      },
+      {
+        "index": 3,
+        "text": "セッションの最初に、作るべき機能をすべて並べた詳しい設計書を書かせる。",
+        "correct": false,
+        "explanation": "設計書を書かせることは、機能どうしのつながりを整理したいときには有効です。しかし本問はすでに機能の一覧を読ませており、問題は1回のセッションで多くの機能に手をつけることです。設計書を書く分だけコンテキストを使い、途中で尽きやすくなります。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Anthropicの長時間エージェントのハーネスの記事では、エージェントが一度に多くをやろうとしてアプリ全体を一気に作ろうとする失敗が報告されています。その結果、コンテキストが途中で尽きて機能が半分だけ実装されたまま記録もなく残り、次のセッションは壊れた状態の修復に時間を使うことになります。\n\n対策として、エージェントには機能の一覧から優先度の高い未完了の機能を1つだけ選ばせ、その機能を仕上げて動作を確かめ、説明付きでコミットさせます。メモリツールの解説でも、一度に1つの機能を進め、エンドツーエンドで確かめてから完了とすることが要点として挙げられています。\n\n一覧と進捗のメモは読ませているのに、1回のセッションで複数の機能を同時に作り始めているという観察に注目します。引き継ぎの仕組みはあるので、欠けているのは1回に進める範囲を絞るパターンです。\n\nセッションをまたぐ作業では、1回のセッションで終える単位を小さく決めると、途中で止まっても安全な状態を保てます。\n\n参考: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題3",
+    "questionText": "あなたは、Messages APIで新メニューの開発を支援するエージェントを作りました。店舗の担当者が数日にわたって相談しながら使っており、相談は日ごとに新しい会話として始まります。\n\n初日の相談で「ナッツ類は使わない」「原価率は30%以下にする」と決めたのに、翌日の相談ではナッツを使った案や原価率の高い案が出てきました。トレースを見ると、翌日の会話のmessagesにはその日の依頼しか入っていません。\n\n\n\n\n欠けている設計パターンを補う変更として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "コンテキストウィンドウの大きいモデルに切り替え、1回の会話に入れられる量を増やす。",
+        "correct": false,
+        "explanation": "コンテキストウィンドウの大きいモデルは、1つの会話の中で長い資料や履歴を扱いたい場合に役立ちます。しかし本問の会話は日ごとに新しく始まり、前日の決定は翌日の会話に入っていません。入れられる量を増やしても、会話をまたいで情報を引き継ぐ仕組みにはなりません。"
+      },
+      {
+        "index": 1,
+        "text": "コンパクションを有効にし、長くなった会話の古い部分を要約に置き換える。",
+        "correct": false,
+        "explanation": "コンパクションは、1つの長い会話がコンテキストの上限に近づいたときに古い部分を要約して続けるための機能です。本問の問題は会話の長さではなく、日ごとに会話が新しく始まって前日の決定が失われることなので、効果がありません。"
+      },
+      {
+        "index": 2,
+        "text": "メモリツールを有効にし、決まった方針をファイルに書かせて次の会話の最初に読ませる。",
+        "correct": true,
+        "explanation": "正解。メモリツールを使うと、Claudeは会話をまたいで残るメモリのディレクトリにファイルを作り、後の会話で読み返せます。ツールを有効にすると、作業の前にメモリのディレクトリを確かめる指示がシステムプロンプトに自動で加わるため、前日に決めた方針を翌日の最初に読み込めます。"
+      },
+      {
+        "index": 3,
+        "text": "システムプロンプトとツール定義の後にキャッシュのブレークポイントを置く。",
+        "correct": false,
+        "explanation": "プロンプトキャッシュは、毎回同じ先頭部分を再利用して入力のコストと待ち時間を減らす機能です。どの内容をモデルに渡すかは変わらないため、前日の会話で決めた方針が翌日の会話に入ることはありません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "エージェントが想定どおりに動かないときは、ツール使用ループの終了、サブエージェントの分離、メモリ、コンテキストウィンドウの管理など、欠けている設計パターンを探します。会話をまたいで決定が引き継がれない症状は、メモリが欠けているときに起きます。\n\nメモリツールはクライアント側のツールで、Claudeが/memoriesのディレクトリにファイルを作ったり読んだりする操作を要求し、アプリがそれを自分のストレージで実行します。同じストアを使えば後の会話でも同じメモリから続けられ、ツールを有効にするとAPIが「作業の前にメモリのディレクトリを確かめる」指示をシステムプロンプトに加えます。\n\n相談が日ごとに新しい会話として始まり、翌日のmessagesにその日の依頼しか入っていないという観察から、欠けているのは会話をまたぐメモリだと分かります。\n\n症状が1つの会話の中で起きているのか、会話をまたいで起きているのかを最初に切り分けると、選ぶべき手法を絞り込めます。\n\n参考: https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題4",
+    "questionText": "あなたは、Claude Agent SDKで社内のリポジトリのコードを調べて修正するエージェントを作っています。開発者はターミナルで出力を見ながら指示を出し、使い方はClaude Codeとほぼ同じです。\n\n社内の規約（日時はすべてUTCで保存する、予約IDは決まった形式で生成する）を守らせるため、system_promptに規約だけを書いた独自の文字列を指定しました。すると、ファイルの編集やコマンドの使い方がClaude Codeより明らかに雑になり、安全上の指示も入っていないことが分かりました。\n\n\n\n\nこの要件に最も適した設定はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "出力スタイルを作って有効にし、keep-coding-instructionsをfalseにする。",
+        "correct": false,
+        "explanation": "出力スタイルは、役割や口調、出力の形を保存して使い回すための仕組みです。keep-coding-instructionsをfalseにすると、プリセットのソフトウェア開発向けの指示が外れるため、コードを修正するエージェントでは本問の症状がかえって悪化します。"
+      },
+      {
+        "index": 1,
+        "text": "system_promptを指定せず、setting_sourcesを空のリストにして規約をCLAUDE.mdに書く。",
+        "correct": false,
+        "explanation": "CLAUDE.mdはプロジェクトの規則を会話に入れる仕組みですが、setting_sourcesを空のリストにすると読み込まれません。さらにsystem_promptを指定しないので最小限の既定のプロンプトになり、ツールの使い方と安全上の指示が欠けたままです。"
+      },
+      {
+        "index": 2,
+        "text": "system_promptをclaude_codeのプリセットにし、appendに社内の規約を書く。",
+        "correct": true,
+        "explanation": "正解。claude_codeのプリセットには、Claude CodeのCLIと同じツールの使い方と安全上の指示が入っています。appendに書いた内容はプリセットの後ろに追加され、何も削られないため、公式ドキュメントではプロダクト固有の規則を足す最もリスクの低い方法とされています。"
+      },
+      {
+        "index": 3,
+        "text": "system_promptを指定せず、社内の規約を最初のユーザーメッセージに書く。",
+        "correct": false,
+        "explanation": "system_promptを指定しないときの既定のプロンプトは、ツールを呼び出すことだけを扱う最小限のもので、振る舞いをすべてユーザーメッセージで与える薄いループ向けです。Claude Codeのツールの使い方や安全上の指示は入らないため、本問の症状は直りません。"
+      }
+    ],
+    "correctIndexes": [
+      2
+    ],
+    "overallExplanation": "Claude Agent SDKのシステムプロンプトには、指定しないときの最小限の既定、claude_codeのプリセット、独自の文字列の3つの出発点があります。公式ドキュメントは、作るエージェントがClaude Codeにどれだけ近いかで選ぶよう勧めています。人が出力を見ながら操作するコーディングのツールに規約や出力の形を足したい場合は、プリセットにappendで追記する方法が対応します。\n\n問題文で効いているのは、エージェントの使い方がClaude Codeとほぼ同じであることと、独自の文字列にしたことでツールの使い方と安全上の指示が失われたという症状です。独自の文字列は自分が書いた内容だけが送られるため、失われた指示を補う責任が開発者に移ります。プリセットにappendで規約を足せば、既定の指示を保ったまま規約を追加できます。\n\nシステムプロンプトを選ぶときは、名乗り方・出力を読む場所・権限のモデルがClaude Codeと同じかどうかを最初に確かめましょう。\n\n参考: https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題6",
+    "questionText": "あなたは、Claude Agent SDKで助成金の申請書の下書きを作るエージェントを運用しています。調べる範囲があいまいな依頼で実行が長引き、1回の実行で想定の10倍を超える費用がかかったことがありました。\n\nそこで「1回の実行の費用に上限を設けたい」「上限で止まった実行も含めて、実行ごとの費用を漏れなく記録したい」という2つの要件を決めました。\n\n\n\n\nこの要件を満たすために行うべきことはどれですか。（2つ選択してください。）",
+    "choices": [
+      {
+        "index": 0,
+        "text": "max_budget_usdに1回の実行の上限の金額を設定する。",
+        "correct": true,
+        "explanation": "正解。max_budget_usd（TypeScriptではmaxBudgetUsd）は、見積もりの費用が設定した額に達した時点でループを止めるオプションで、サブエージェントの費用も合計に含まれます。上限に達した応答はそのまま完了して合計に数えられるため、少し余裕を持たせた額にします。"
+      },
+      {
+        "index": 1,
+        "text": "実行の後にusageのトークン数から費用を計算し、上限を超えたら通知する。",
+        "correct": false,
+        "explanation": "usageのトークン数は、ステップごとの使用量を調べるのに使えます。しかし費用が分かるのは実行が終わった後なので、1回の実行の費用に上限を設けることにはなりません。また、予算の上限で止まった実行では、usageに上限を超えた応答の分が含まれないため、記録する費用も少なくなります。"
+      },
+      {
+        "index": 2,
+        "text": "effortをlowにして、1ターンあたりのトークンを減らす。",
+        "correct": false,
+        "explanation": "effortを下げると、1ターンの推論が浅くなってトークンとコストが減るため、単純な作業の費用を抑えたいときに有効です。しかし費用が減る傾向になるだけで、上限を超えたら止める仕組みにはなりません。調べる作業の質が下がるおそれもあります。"
+      },
+      {
+        "index": 3,
+        "text": "max_turnsだけを設定し、ターンの数で実行を止める。",
+        "correct": false,
+        "explanation": "max_turnsは、ループが回りすぎるのを防ぐ上限として役に立ちます。しかし1ターンで使うトークンは、読み込むファイルや出力の量によって大きく変わるため、ターンの数を決めても費用の上限にはなりません。金額で止めるという要件に合っていません。"
+      },
+      {
+        "index": 4,
+        "text": "上限で止まった実行も、usageではなくtotal_cost_usdで記録する。",
+        "correct": true,
+        "explanation": "正解。total_cost_usdは、サブエージェントの分も含めた1回の実行の見積もりの費用です。予算の上限で止まったerror_max_budget_usdの結果では、usageには上限を超えた応答の分が入りませんが、total_cost_usdとmodelUsageには入ります。なお、この値はクライアント側の見積もりで、請求の正式な額ではありません。"
+      }
+    ],
+    "correctIndexes": [
+      0,
+      4
+    ],
+    "overallExplanation": "Claude Agent SDKでは、max_turnsとmax_budget_usdでループに上限を設けられます。max_budget_usdは見積もりの費用が上限に達した時点でループを止め、結果メッセージのsubtypeはerror_max_budget_usdになります。公式ドキュメントは、本番のエージェントでは予算を設定することを良い既定としています。\n\n費用の判定はモデルの応答が届いた後に行われるため、上限に達した応答はそのまま完了し、実行中のサブエージェントの分とあわせて上限を少し超えることがあります。上限の額は余裕を持たせて決めます。\n\n本問の決め手は、上限を金額で決めたいことと、上限で止まった実行も含めて費用を漏れなく記録したいことの2つです。前者はmax_budget_usdの設定で、後者はtotal_cost_usdでの記録で満たせます。公式ドキュメントは、error_max_budget_usdの結果ではusageに上限を超えた応答が含まれないため、費用はtotal_cost_usdかmodelUsageから取るよう案内しています。\n\n上限を設けたら、上限で止まった実行の費用と結果をどう扱うかも、あわせて決めておきましょう。\n\n参考: https://code.claude.com/docs/en/agent-sdk/cost-tracking",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題16",
+    "questionText": "あなたは、運営中のスマートフォンゲームの改修依頼をClaudeで実装するワークフローを作っています。依頼は「イベントの演出を変えたい」「新しいゲーム内通貨を追加したい」「ランキングの集計期間を変えたい」のように多様で、変更すべきファイルの数と場所は依頼ごとに大きく変わります。\n\n現在は「クライアントの画面のファイルを直す→サーバーのAPIを直す→テストを直す」という固定の3段階の手順で処理していますが、データベースの移行や設定ファイルの変更が必要な依頼では、必要な変更が漏れてしまいます。\n\n\n\n\nこの要件に最も適したワークフローのパターンはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "固定の3段階の手順を残したまま、各段階の指示に変更対象のファイルの例を追加する。",
+        "correct": false,
+        "explanation": "指示に例を足すことは、各段階の作業の質を上げたいときには有効です。しかし手順そのものが3段階に固定されているため、データベースの移行や設定ファイルのように、どの段階にも含まれない変更は相変わらず扱えません。"
+      },
+      {
+        "index": 1,
+        "text": "中心のモデルが依頼ごとに変更箇所を洗い出し、作業者のモデルに割り当てる。",
+        "correct": true,
+        "explanation": "正解。orchestrator-workersでは、中心のモデルが入力に応じてサブタスクを決めて作業者に割り当て、その結果をまとめます。サブタスクが事前に決まっておらず入力によって決まる点がparallelizationとの違いで、変更すべきファイルの数と場所を予測できない改修に向いています。"
+      },
+      {
+        "index": 2,
+        "text": "同じ依頼を複数の呼び出しで並行して処理させ、最も多く提案された変更案を採用する。",
+        "correct": false,
+        "explanation": "同じタスクを複数回実行して多数決を取るvotingは、判定の信頼度を上げたい場面で使います。どの呼び出しも同じ考え方で変更箇所を探すため、必要な変更を洗い出す仕組みにはならず、呼び出しの回数とコストが増えるだけです。"
+      },
+      {
+        "index": 3,
+        "text": "依頼を種類ごとに分類し、あらかじめ用意した種類別の固定の手順へ振り分ける。",
+        "correct": false,
+        "explanation": "routingは、入力にはっきり区別できる種類があり、種類ごとに別々に扱ったほうがうまくいく場合に向いています。しかし本問では同じ種類の依頼でも変更箇所が依頼ごとに変わるため、種類別の固定の手順を用意しても、手順に含まれない変更が漏れる問題は残ります。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Anthropicのエージェント設計の記事は、orchestrator-workersを、必要なサブタスクを予測できない複雑なタスクに向くワークフローとして紹介しています。例として、変更すべきファイルの数とそれぞれの変更内容がタスクによって変わるコーディングの作業が挙げられています。parallelizationとの違いは柔軟さで、サブタスクは事前に決められておらず、中心のモデルが入力に応じて決めます。\n\n「変更すべきファイルの数と場所は依頼ごとに大きく変わる」という条件と、固定の手順では手順の外にある変更が漏れるという症状から、固定の流れでは足りないと分かります。依頼のたびに中心のモデルが変更箇所を洗い出して割り当てる構成にすれば、データベースの移行のような変更も作業として切り出せます。\n\nパターンを選ぶときは、サブタスクを事前に列挙できるかどうかを最初に確かめると、固定の手順とorchestrator-workersを見分けやすくなります。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題19",
+    "questionText": "あなたは、電力需要の予測を表示するダッシュボードを、長時間動くコーディングエージェントに作らせています。仕様には20項目の機能があります。\n\n数回のセッションの後、エージェントは「すべての機能が完了しました」と報告しました。しかしブラウザで確かめると、グラフの期間の切り替えやCSVの出力など、いくつもの機能が動きません。トレースを見ると、エージェントはコードを書いた時点で機能を完了と判断しており、画面での動作は確かめていませんでした。\n\n\n\n\nこの動作を最も直接的に防ぐ変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "機能ごとに単体テストを書かせ、テストが通った機能を完了とさせる。",
+        "correct": false,
+        "explanation": "単体テストは、関数やモジュールの誤りを早く見つけるのに役立ちます。しかしAnthropicの記事では、単体テストやcurlのコマンドで確かめても、機能がエンドツーエンドで動かないことに気づけない例が報告されています。本問で動かないのはグラフの期間の切り替えやCSVの出力のような画面の操作で、単体テストが通っても画面での動作を確かめたことにはなりません。"
+      },
+      {
+        "index": 1,
+        "text": "完了と報告されたら、同じ作業をもう一度最初から実行させて結果を比べる。",
+        "correct": false,
+        "explanation": "同じ作業を繰り返して結果を比べる方法は、出力がばらつく判定の信頼度を上げたい場合に使います。本問の問題は動作を確かめていないことなので、作業を繰り返しても同じように確かめずに完了と判断し、費用と時間だけが増えます。"
+      },
+      {
+        "index": 2,
+        "text": "完了と報告されたら、別のモデルにコードの差分を読ませて完了かを判定させる。",
+        "correct": false,
+        "explanation": "別のモデルにコードを読ませるレビューは、実装の誤りや抜けを見つける助けになります。しかし本問で動かないのは、画面で操作して初めて分かる機能で、コードを読むだけでは動作を確かめたことになりません。何をもって完了とするかの基準も変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "機能の一覧を用意し、ブラウザで動作を確かめた機能に完了の印を付けさせる。",
+        "correct": true,
+        "explanation": "正解。Anthropicの記事では、機能ごとに完了の状態を持つJSONの一覧を用意し、エージェントには状態の欄だけを変えさせています。完了の印を付ける条件を、人が使うのと同じようにブラウザで操作して動作を確かめることにすれば、コードを書いただけで完了とする判断を防げます。"
+      }
+    ],
+    "correctIndexes": [
+      3
+    ],
+    "overallExplanation": "Anthropicの長時間エージェントのハーネスの記事では、後のセッションのエージェントがある程度進んだ状態を見て作業が終わったと宣言してしまう失敗と、十分なテストをせずに機能を完了とする失敗が報告されています。\n\n対策は、仕様をエンドツーエンドの機能の一覧として構造化されたJSONのファイルに書き出し、エージェントには各機能の状態の欄だけを変更させることです。テストの削除や書き換えは許さず、完了の印は人が使うのと同じ手順で動作を確かめた後にだけ付けさせます。ブラウザを操作する自動化のツールで確かめさせると結果が良くなったとされています。\n\nエージェントがコードを書いた時点で完了と判断し、画面での動作を確かめていなかったという観察が、正解を選ぶ手がかりです。完了の基準を外から確かめられる形にすることが、早すぎる完了の宣言への直接の対処になります。\n\nエージェントに作業を任せるときは、完了と判断してよい条件を先に決めて渡しておきましょう。\n\n参考: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題30",
+    "questionText": "あなたは、通販サイトの商品ページの説明文をClaudeで作っています。説明文には明確な基準があり、「120〜160字で書く」「素材と手入れの方法を必ず書く」「『最高』『No.1』のような表現を使わない」と決められています。\n\nこれまでは編集者が原稿を読んで基準に合わない点を指摘し、Claudeに書き直させていました。指摘を返すと2回目の原稿はほぼ基準を満たしますが、商品数が増えて編集者の手が回らなくなっています。\n\n\n\n\nこの要件に最も適したパターンはどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "別の呼び出しが基準で評価して指摘を返し、書き直させることを繰り返す。",
+        "correct": true,
+        "explanation": "正解。evaluator-optimizerでは、1つの呼び出しが文章を作り、別の呼び出しが評価と指摘を返す流れを繰り返します。明確な評価基準があり、指摘を返すと結果が良くなることが分かっている場合に効果があるとされ、本問では編集者の指摘の役割を評価の呼び出しが担えます。"
+      },
+      {
+        "index": 1,
+        "text": "中心のモデルが商品ごとに必要な作業を判断し、作業者のモデルに説明文を書かせる。",
+        "correct": false,
+        "explanation": "orchestrator-workersは、必要なサブタスクを事前に決められない複雑なタスクに向いています。本問の作業は説明文を1つ書くことに決まっており、作業を分ける必要はありません。基準による評価と書き直しの工程も含まれないため、編集者の指摘の代わりにはなりません。"
+      },
+      {
+        "index": 2,
+        "text": "商品のカテゴリーで入力を分類し、カテゴリーごとの専用のプロンプトへ振り分ける。",
+        "correct": false,
+        "explanation": "routingは、入力の種類ごとに処理を分けたほうがうまくいく場合に有効です。しかし本問の基準はカテゴリーに関係なくすべての説明文に共通で、問題は1回目の原稿が基準を外れることにあります。振り分けても、基準に照らして指摘し書き直させる工程は生まれません。"
+      },
+      {
+        "index": 3,
+        "text": "素材・手入れ・訴求の3つの部分を別々の呼び出しで同時に書かせ、最後につなげる。",
+        "correct": false,
+        "explanation": "部分ごとに並行して書かせるsectioningは、独立した部分を速く仕上げたい場合に使います。本問の基準には全体の字数や表現の禁止のように説明文全体で判断するものが含まれ、つなげた後の文章が基準を満たすかを確かめて直す仕組みにはなりません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Anthropicのエージェント設計の記事では、evaluator-optimizerを、1つの呼び出しが応答を作り、別の呼び出しが評価と指摘を返すループとして説明しています。このパターンが特に効くのは、明確な評価基準があり、反復して直すことで目に見えて結果が良くなる場合です。人が指摘を返すと結果が良くなることと、モデル自身がその指摘を出せることの2つが目安とされています。\n\n本問では、字数・必須の項目・禁止の表現という明確な基準があり、指摘を返すと2回目の原稿がほぼ基準を満たすことが分かっています。この2つの条件がそろっているので、編集者の指摘を評価の呼び出しに置き換えて、基準を満たすまで書き直させる構成が要件に合います。\n\n評価の基準を文章で書き出せるか、指摘で結果が良くなるかを確かめると、evaluator-optimizerが合う場面かどうかを判断しやすくなります。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題33",
+    "questionText": "開発者が、Claude Agent SDKで試合日程の調整を手伝うエージェントを作っています。リポジトリには、日程ファイルの命名規則を書いたCLAUDE.mdと、選手の登録状況を確かめる手順のスキル.claude/skills/roster-check/があります。\n\nエージェントは命名規則を守らず、スキルも使いません。セッションの開始時のメッセージを見ても、プロジェクトのスキルは一覧にありません。オプションは次のとおりです。\n\n\n\n\noptions = ClaudeAgentOptions(\n    cwd=\"/srv/club-ops\",\n    setting_sources=[\"user\"],\n    allowed_tools=[\"Read\", \"Grep\", \"Glob\"],\n)\n\n\n\n\nこの不具合を最も直接的に修正する変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "max_turnsを増やし、エージェントがファイルを探す回数を増やす。",
+        "correct": false,
+        "explanation": "max_turnsは、ツールを使うループの回数の上限です。調べる作業が途中で打ち切られている場合には引き上げが効きますが、本問はセッションの開始時にプロジェクトの設定が読み込まれていないことが原因です。ターンを増やしても、CLAUDE.mdが規則として読み込まれることはありません。"
+      },
+      {
+        "index": 1,
+        "text": "setting_sourcesに\"project\"を加える。",
+        "correct": true,
+        "explanation": "正解。setting_sourcesは、SDKがどの場所のファイルの設定を読み込むかを決めます。\"project\"を含めると、cwdのプロジェクトのCLAUDE.mdと.claude/rules/、スキル・コマンド・サブエージェントが読み込まれます。今は\"user\"だけを明示しているため、プロジェクトの設定が読み込まれていません。"
+      },
+      {
+        "index": 2,
+        "text": "allowed_toolsに\"Skill\"を加える。",
+        "correct": false,
+        "explanation": "allowed_toolsは、一覧にあるツールを確認なしで実行できるようにする設定です。スキルが見つかっているのに呼び出しが承認待ちで止まる場合には意味がありますが、本問ではプロジェクトのスキルがそもそも読み込まれていません。CLAUDE.mdが読み込まれない問題も残ります。"
+      },
+      {
+        "index": 3,
+        "text": "system_promptをclaude_codeのプリセットにする。",
+        "correct": false,
+        "explanation": "claude_codeのプリセットは、Claude CodeのCLIと同じツールの使い方や安全上の指示をシステムプロンプトに入れたいときに使います。しかし公式ドキュメントのとおり、CLAUDE.mdの読み込みはプリセットではなくsetting_sourcesで決まるため、プリセットにしてもプロジェクトのCLAUDE.mdとスキルは読み込まれません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Claude Agent SDKは、Claude Codeと同じファイルの設定を使えます。どの場所から読み込むかはsetting_sources（TypeScriptではsettingSources）で決まり、\"user\"は~/.claude/、\"project\"はcwdの.claude/やCLAUDE.md、\"local\"はCLAUDE.local.mdなどを読み込みます。指定を省略すると3つすべてを読み込みますが、リストを明示すると、そのリストにある場所だけが読み込まれます。\n\nオプションにsetting_sources=[\"user\"]と明示されていることと、開始時のメッセージにプロジェクトのスキルがないという観察から、原因は読み込む設定の範囲だと分かります。\"project\"が含まれていないので、プロジェクトのCLAUDE.mdも.claude/skills/も読み込まれていません。\n\nSDKのエージェントがプロジェクトの規則を無視するときは、まずsetting_sourcesとcwdがプロジェクトを指しているかを確かめるのが近道です。\n\n参考: https://code.claude.com/docs/en/agent-sdk/claude-code-features",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題42",
+    "questionText": "ある鉄道会社の社内システム部門は、運行管理画面の改修を長時間動くコーディングエージェントに数日かけて進めさせています。コンテキストの上限があるため、作業はいくつものセッションに分かれます。\n\n新しいセッションは毎回リポジトリ全体を読み直すところから始まり、前のセッションで済んだ実装を作り直したり、途中まで進んでいた変更を上書きしたりしています。前のセッションが何をどこまで終えたかは、どこにも記録されていません。\n\n\n\n\nこの動作を最も確実に修正できる改訂はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "セッションごとに新しいブランチを作らせ、前のセッションの変更と分けて進めさせる。",
+        "correct": false,
+        "explanation": "ブランチを分けることは、並行する作業の変更を混ぜたくないときに役立ちます。しかし前のセッションが何をどこまで終えたかの記録がない状態は変わらず、新しいセッションは前の作業を知らないまま作り直しを続けます。ブランチが増えるほど、済んだ作業をまとめる手間も増えます。"
+      },
+      {
+        "index": 1,
+        "text": "説明付きでコミットさせ、次のセッションはgit logと進捗のメモから始めさせる。",
+        "correct": true,
+        "explanation": "正解。Anthropicの長時間エージェントの記事では、進捗を説明付きのメッセージでgitにコミットさせ、新しいセッションの最初にgitのログと進捗のファイルを読ませています。gitの履歴から済んだ作業が分かるので作り直しや上書きを防げ、問題のある変更はコミットを戻して動く状態から再開できます。"
+      },
+      {
+        "index": 2,
+        "text": "コンパクションを有効にし、上限に近づいたら会話を要約して同じセッションを続けさせる。",
+        "correct": false,
+        "explanation": "コンパクションは、1つの会話がコンテキストの上限に近づいたときに古い部分を要約して続けるための機能です。Anthropicの記事は、長時間のエージェントではコンパクションだけでは足りないとしています。要約からは、どの実装が完成していてどの変更が途中なのかを確かめられず、セッションが分かれた後に引き継ぐ記録も残りません。"
+      },
+      {
+        "index": 3,
+        "text": "新しいセッションの最初に、前のセッションの会話の記録をすべて読み込ませる。",
+        "correct": false,
+        "explanation": "会話の記録を渡す方法は、短い作業を少しだけ引き継ぐ場合には使えます。しかし本問のセッションはコンテキストの上限まで使って分かれており、前の記録をすべて読み込むとすぐに上限に近づきます。何が済んだかを要点で示す記録になっていない点も変わりません。"
+      }
+    ],
+    "correctIndexes": [
+      1
+    ],
+    "overallExplanation": "Anthropicの長時間動くエージェントのハーネスの記事では、新しいセッションは前に何があったかの記憶を持たずに始まることが主な課題として挙げられています。対策として、最初のセッションで進捗を記録するファイル（claude-progress.txt）とgitのリポジトリを用意し、各セッションでは進捗をファイルに書いて説明付きでコミットさせます。\n\n新しいセッションは、作業ディレクトリを確かめ、gitのログと進捗のファイルを読んで直近の作業を把握してから始めます。gitの履歴があれば、問題のある変更を戻して動く状態から再開することもできます。\n\n「前のセッションが何をどこまで終えたかは、どこにも記録されていない」という条件が、正解を分けます。セッションが分かれること自体は避けられないので、分かれても状態を引き継げる記録を残すことが原因への対処になります。\n\n長い作業をエージェントに任せるときは、セッションの終わりに何を残し、次の始まりに何を読むかを最初に決めておきましょう。\n\n参考: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題45",
+    "questionText": "あなたは、物件の掲載原稿を公開前にClaudeで点検するワークフローを作っています。点検の観点は「広告の表示規制に沿っているか」「写真と間取りの記載が一致しているか」「誇大な表現がないか」の3つで、それぞれの観点は互いの結果に依存しません。\n\n現在は1回の呼び出しで3つの観点を順に確認させていますが、1件の点検が終わるまでの待ち時間が長く、担当者から短くしてほしいという要望が出ています。\n\n\n\n\nこの要件に最も適した構成はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "3つの観点をそれぞれ別の呼び出しで同時に実行し、結果をコードでまとめる。",
+        "correct": true,
+        "explanation": "正解。互いに依存しないサブタスクを分けて並行に実行するparallelizationのsectioningです。各呼び出しは1つの観点だけを扱うので短く終わり、3つを同時に進めれば全体の待ち時間は最も遅い1つの呼び出しの分で済みます。観点ごとに注意を集中できるため、見落としも起きにくくなります。"
+      },
+      {
+        "index": 1,
+        "text": "同じ点検の呼び出しを3回実行し、多数決で原稿の合否を決める。",
+        "correct": false,
+        "explanation": "同じタスクを複数回実行して結果を比べる方法は、parallelizationのうちvotingと呼ばれる型で、判定の信頼度を上げたいときに使います。本問の要件は待ち時間の短縮であり、3回とも3つの観点をまとめて確認する重い呼び出しのままなので、1件あたりの待ち時間は短くなりません。"
+      },
+      {
+        "index": 2,
+        "text": "観点ごとの呼び出しを1つずつ順番につなぎ、前の結果を次の呼び出しに渡す。",
+        "correct": false,
+        "explanation": "呼び出しを順につなぐprompt chainingは、前の工程の結果を次の工程が使う、固定の手順に分けられるタスクに向いています。本問の観点は互いの結果を必要としないため、順番につなぐ理由がなく、3つの呼び出しを待つ分だけ待ち時間はむしろ長くなります。"
+      },
+      {
+        "index": 3,
+        "text": "中心のモデルが原稿ごとに必要な点検を判断し、作業者のモデルに割り当てる。",
+        "correct": false,
+        "explanation": "orchestrator-workersは、必要なサブタスクを事前に決められない複雑なタスクで、中心のモデルが入力に応じて作業を分けるときに使います。本問の点検の観点は3つに決まっているため、割り当てを判断する呼び出しを挟む分だけ手間と時間が増えます。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Anthropicのエージェント設計の記事では、parallelizationには、タスクを独立したサブタスクに分けて並行に実行するsectioningと、同じタスクを複数回実行するvotingの2つの型があるとしています。分けたサブタスクを並行に進めて速度を上げたい場合や、観点ごとに別の呼び出しで注意を集中させたい場合に効果があるとされています。\n\n点検の観点が3つに決まっていて互いの結果に依存しないことと、求められているのが待ち時間の短縮であることが、正解を分ける条件です。観点ごとに呼び出しを分けて同時に実行すれば、全体の待ち時間は最も遅い1つの観点の分に近づき、結果はコードで機械的にまとめられます。\n\nサブタスクが前もって決まっているか、互いに依存するかを最初に確かめると、parallelization・prompt chaining・orchestrator-workersを見分けやすくなります。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題52",
+    "questionText": "あなたは、Claude Agent SDKで広告キャンペーンの成果をまとめるエージェントを作り、max_turns=15で夜間に一括で実行しています。結果の処理は次のとおりです。\n\n\n\n\nasync for message in query(prompt=task, options=options):\n    if isinstance(message, ResultMessage):\n        report = message.result or \"\"\n        save_report(campaign_id, report)\n        mark_done(campaign_id)\n\n\n\n\n翌朝、いくつかのキャンペーンが完了として記録されているのに、レポートが空になっていました。ログを見ると、それらの結果メッセージのsubtypeはerror_max_turnsでした。\n\n\n\n\nこの欠陥を最も確実に修正できる変更はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "subtypeを確かめ、successのときだけ保存して完了と記録する。",
+        "correct": true,
+        "explanation": "正解。結果メッセージのsubtypeは、ループが正常に終わったか上限に達したかを示す主な手がかりです。resultはsuccessのときだけ存在するため、先にsubtypeを確かめ、error_max_turnsのときは未完了として記録し、セッションIDを使って上限を上げて再開するなどの処理に回します。"
+      },
+      {
+        "index": 1,
+        "text": "resultが空のときは、同じプロンプトでquery()を最初から実行し直す。",
+        "correct": false,
+        "explanation": "実行し直す方法は、一時的なエラーで途中終了した場合の回復策としては使えます。しかし上限という決まった停止条件を一時的な失敗として扱っており、同じ条件ならまた上限に達します。subtypeを見ずにresultの有無で判断している点も直っていません。"
+      },
+      {
+        "index": 2,
+        "text": "システムプロンプトに「15ターン以内に必ずレポートを書き終える」と追記する。",
+        "correct": false,
+        "explanation": "システムプロンプトの指示で作業の進め方の傾向は変えられますが、ターン数の上限を守らせる強制力はありません。上限に達することはなくならず、達したときに完了と記録してしまう処理の欠陥もそのまま残ります。"
+      },
+      {
+        "index": 3,
+        "text": "max_turnsを50に上げ、上限に達しにくくする。",
+        "correct": false,
+        "explanation": "上限の引き上げは、作業量に対して上限が明らかに小さすぎる場合の調整としては意味があります。しかし上限に達する頻度が減るだけで、達したときに空のレポートを完了として記録してしまう処理は残ります。上限に達したことを検出する手段にはなりません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "Claude Agent SDKのエージェントのループが終わると、ResultMessageが返ります。subtypeはsuccess・error_max_turns・error_max_budget_usd・error_during_execution・error_max_structured_output_retriesのいずれかで、公式ドキュメントはsubtypeを終了の状態を確かめる主な方法としています。最終の文章を持つresultはsuccessのときだけ存在するため、読む前に必ずsubtypeを確かめる必要があります。\n\nレポートが空のまま完了として記録されたキャンペーンのsubtypeがerror_max_turnsだったことに注目すると、原因が見えます。コードはsubtypeを見ずに、resultが無いときは空文字で保存して完了にしているため、上限に達した実行が成功と同じ扱いになっています。\n\n上限に達した実行でも、total_cost_usdやsession_idは結果メッセージに入っています。本番では、未完了として記録したうえで同じセッションを再開できるようにしておくと安全です。\n\n参考: https://code.claude.com/docs/en/agent-sdk/agent-loop",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  },
+  {
+    "questionLabel": "問題57",
+    "questionText": "ある研究機関の事務部門は、研究費の精算を自動化するエージェントを設計しています。設計案では、エージェントが領収書を読み取り、学内の規程と照合し、問題がないと判断すれば振込APIを呼び出して支払いまで実行します。\n\n監査部門からは「誤った振込は取り消せないため、支払いは誰がいつ承認したかを記録できる形にしてほしい」「規程の照合の結果に誤りが混じることは前提にしてほしい」という指摘が出ています。\n\n\n\n\n監査部門の指摘に最も適切に対応できる設計はどれですか。",
+    "choices": [
+      {
+        "index": 0,
+        "text": "照合の結果を担当者が承認した申請を、決まった処理で振込APIに送る。",
+        "correct": true,
+        "explanation": "正解。誤りを許容できず取り消せない操作は、モデルの裁量に置かず、承認を経た申請だけを決定論的な処理で実行します。エージェントは読み取りと照合という判断の部分を担い、振込は人の承認とコードで行うので、承認者と日時も記録でき、監査部門の2つの指摘を満たせます。"
+      },
+      {
+        "index": 1,
+        "text": "振込APIをエージェントのツールに残し、システムプロンプトに「金額に迷ったら振り込まない」と書く。",
+        "correct": false,
+        "explanation": "システムプロンプトの指示は、エージェントの判断の傾向を変えたいときには役に立ちます。しかし振込を実行するかどうかは引き続きモデルの裁量に残るため、照合の誤りが混じる前提では、取り消せない誤った振込を防ぐ保証になりません。誰が承認したかの記録も残りません。"
+      },
+      {
+        "index": 2,
+        "text": "振込の前にエージェント自身に照合の結果を見直させ、問題がなければ振り込ませる。",
+        "correct": false,
+        "explanation": "モデルに自分の結果を見直させる方法は、出力の質を上げたいときに使えます。しかし見直しも同じモデルの判断なので、照合の誤りが混じる前提では見直しにも誤りが残りえます。支払いの実行がモデルの裁量にあることも、承認の記録がないことも変わりません。"
+      },
+      {
+        "index": 3,
+        "text": "振込APIに1回あたりの金額の上限を設け、上限を超える申請は止める。",
+        "correct": false,
+        "explanation": "金額の上限は、誤った振込が起きたときの被害を小さくする安全策として役立ちます。しかし上限より少ない額の誤った振込は取り消せないまま実行され、振込を実行するかどうかもモデルの裁量に残ります。誰がいつ承認したかの記録も残りません。"
+      }
+    ],
+    "correctIndexes": [
+      0
+    ],
+    "overallExplanation": "ワークフロー型にするかエージェント型にするかは、業務の要件、エラーの許容度、監査上の制約で判断します。Anthropicのエージェント設計の記事は、エージェントの自律性はコストの増加と誤りの積み重なりの可能性を伴うと指摘し、適切なガードレールと、チェックポイントで人の確認を受ける設計を勧めています。\n\n「誤った振込は取り消せない」「誰がいつ承認したかを記録する」「照合の誤りが混じることを前提にする」という3つの条件が、設計を決めます。判断に誤りがありうる部分はモデルに任せても、その誤りが取り消せない結果につながる操作はモデルの裁量から外し、人の承認と決まった処理で実行する必要があります。\n\n取り消せない操作をどこで実行するかを最初に決めると、エージェントに任せる範囲とコードで固める範囲を分けやすくなります。\n\n参考: https://www.anthropic.com/research/building-effective-agents",
+    "domain": "エージェントとワークフロー",
+    "sourceFile": "CCDV-F_問題集No.6（日本語問題集）.json"
+  }
+]</script>
+<script>
+"use strict";
+
+// ---------- データ ----------
+const allQuestions = JSON.parse(document.getElementById("quiz-data").textContent);
+let questions = [];   // 絞り込み・並べ替えをした後の出題リスト
+let current = 0;      // いま表示している問題の位置
+let answers = new Map(); // 問題のキー -> 選んだindexの配列（回答済みのものだけ）
+
+const $ = (id) => document.getElementById(id);
+
+// 問題を一意に区別するキー（問題番号は問題集ごとに重なるため、ファイル名と組み合わせる）
+const keyOf = (q) => (q.sourceFile || "") + "#" + q.questionLabel;
+
+// 「CCDV-F_問題集No.1（日本語問題集）.json」→「No.1」
+const shortSource = (f) => (f && (f.match(/No\.\d+/) || [f])[0]) || "";
+
+// ---------- 表示用の小さな部品 ----------
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else node.setAttribute(k, v);
+  }
+  for (const c of [].concat(children)) node.append(c);
+  return node;
+}
+
+// 段落の中のURLだけをリンクにする（innerHTMLを使わないので、データ中の記号がHTMLとして解釈されることはない）
+function textWithLinks(text) {
+  const frag = document.createDocumentFragment();
+  const re = /https?:\/\/[^\s）)」]+/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    frag.append(text.slice(last, m.index));
+    frag.append(el("a", { href: m[0], target: "_blank", rel: "noopener", text: m[0] }));
+    last = m.index + m[0].length;
+  }
+  frag.append(text.slice(last));
+  return frag;
+}
+
+// 英数字や記号が大半を占める塊をコードとみなす（コード中の日本語コメントは許す）
+function looksLikeCode(block) {
+  const chars = block.replace(/\s/g, "");
+  if (chars.length === 0) return false;
+  const ascii = chars.replace(/[^\x21-\x7e]/g, "").length;
+  return ascii / chars.length > 0.6 && /[=(){}\[\]:<>$#-]/.test(block);
+}
+
+// 空行（3つ以上の改行）で区切られた塊ごとに、コードは<pre>、それ以外は段落として描く
+function renderRichText(text, container) {
+  container.replaceChildren();
+  for (const block of text.split(/\n{3,}/)) {
+    if (!block.trim()) continue;
+    if (looksLikeCode(block)) {
+      container.append(el("pre", { text: block.replace(/^\n+|\s+$/g, "") }));
+    } else {
+      for (const para of block.split(/\n{2}/)) {
+        if (para.trim()) container.append(el("p", {}, textWithLinks(para.trim())));
+      }
+    }
+  }
+}
+
+// ---------- 出題リストの作成 ----------
+function setupFilters() {
+  const fill = (select, values, labelOf) => {
+    select.length = 1; // 「すべて」だけ残す
+    for (const v of values) select.append(el("option", { value: v, text: labelOf(v) }));
+  };
+  const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort();
+  fill($("filterCategory"), uniq(allQuestions.map((q) => q.pythonCategory)), (v) => v);
+  fill($("filterSource"), uniq(allQuestions.map((q) => q.sourceFile)), shortSource);
+  $("filterCategory").parentElement.classList.toggle("hidden", $("filterCategory").length === 1);
+  $("filterSource").parentElement.classList.toggle("hidden", $("filterSource").length === 1);
+}
+
+function buildQuestionList() {
+  const cat = $("filterCategory").value;
+  const src = $("filterSource").value;
+  questions = allQuestions.filter((q) => (!cat || q.pythonCategory === cat) && (!src || q.sourceFile === src));
+  if ($("shuffle").checked) {
+    // Fisher-Yatesのシャッフル
+    for (let i = questions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [questions[i], questions[j]] = [questions[j], questions[i]];
+    }
+  }
+  current = 0;
+  $("result").classList.add("hidden");
+  $("quiz").classList.remove("hidden");
+  render();
+}
+
+// ---------- 1問の表示 ----------
+function render() {
+  const q = questions[current];
+  const total = questions.length;
+  $("count").textContent = total ? `${current + 1}/${total}` : "0/0";
+  $("barFill").style.width = total ? `${countAnswered() / total * 100}%` : "0";
+  if (!q) { $("label").textContent = "該当する問題がありません"; return; }
+
+  const isMulti = q.correctIndexes.length > 1;
+  const picked = answers.get(keyOf(q)); // 未回答ならundefined
+  const answered = picked !== undefined;
+
+  $("meta").textContent = [shortSource(q.sourceFile), q.pythonCategory].filter(Boolean).join(" ／ ");
+  $("label").textContent = q.questionLabel + ":";
+
+  // 問題文の最後の塊（「〜はどれですか。」）は本文と分けて表示する
+  const blocks = q.questionText.split(/\n{3,}/);
+  const ask = blocks.length > 1 ? blocks.pop() : "";
+  renderRichText(blocks.join("\n\n\n"), $("qtext"));
+  $("ask").textContent = ask.trim();
+
+  // 選択肢
+  const box = $("choices");
+  box.replaceChildren();
+  for (const c of q.choices) {
+    const isCorrect = q.correctIndexes.includes(c.index);
+    const isPicked = answered && picked.includes(c.index);
+    const wrap = el("div", { class: "choice" });
+    const input = el("input", { type: isMulti ? "checkbox" : "radio", name: "choice", value: String(c.index) });
+    if (isPicked) input.checked = true;
+    if (answered) input.disabled = true;
+
+    const textCol = el("div");
+    if (answered && isCorrect) textCol.append(el("span", { class: "tag ok", text: "正解" }), el("br"));
+    if (answered && isPicked && !isCorrect) textCol.append(el("span", { class: "tag ng", text: "回答は不正解です" }), el("br"));
+    textCol.append(c.text);
+    wrap.append(el("label", {}, [input, textCol]));
+
+    if (answered) {
+      wrap.classList.add("answered");
+      if (isCorrect) wrap.classList.add("correct");
+      else if (isPicked) wrap.classList.add("wrong");
+      const expl = el("div", { class: "expl" }, [el("h4", { text: "説明" })]);
+      const body = el("div");
+      renderRichText(c.explanation || "", body);
+      expl.append(body);
+      wrap.append(expl);
+    }
+    box.append(wrap);
+  }
+
+  // 正解・不正解のバナー
+  const banner = $("banner");
+  if (answered) {
+    const ok = isCorrectAnswer(q, picked);
+    banner.className = "banner " + (ok ? "ok" : "ng");
+    banner.replaceChildren(
+      el("span", { class: "icon", text: ok ? "✔" : "!" }),
+      el("span", { text: ok ? "正解です。" : "不正解です。詳細については、説明とリソースを確認してください。" })
+    );
+  } else {
+    banner.className = "banner hidden";
+  }
+
+  // 全体的な説明
+  $("overall").classList.toggle("hidden", !answered);
+  if (answered) {
+    renderRichText(q.overallExplanation || "", $("overallBody"));
+    $("domain").textContent = q.domain || "";
+  }
+
+  $("answerBtn").classList.toggle("hidden", answered);
+  $("prevBtn").disabled = current === 0;
+  $("nextBtn").disabled = current >= total - 1;
+  window.scrollTo(0, 0);
+}
+
+function countAnswered() {
+  return questions.filter((q) => answers.has(keyOf(q))).length;
+}
+
+// 選んだものと正解の集合が完全に一致したときだけ正解（2つ選ぶ問題で1つだけ合っていても不正解）
+function isCorrectAnswer(q, picked) {
+  const a = [...picked].sort().join(",");
+  const b = [...q.correctIndexes].sort().join(",");
+  return a === b;
+}
+
+// ---------- 操作 ----------
+$("answerBtn").addEventListener("click", () => {
+  const q = questions[current];
+  const picked = [...document.querySelectorAll('input[name="choice"]:checked')].map((i) => Number(i.value));
+  const need = q.correctIndexes.length;
+  if (picked.length === 0) { alert("選択肢を選んでください。"); return; }
+  if (need > 1 && picked.length !== need) { alert(`${need}つ選択してください。`); return; }
+  answers.set(keyOf(q), picked);
+  render();
+});
+$("prevBtn").addEventListener("click", () => { if (current > 0) { current--; render(); } });
+$("nextBtn").addEventListener("click", () => { if (current < questions.length - 1) { current++; render(); } });
+$("finishBtn").addEventListener("click", showResult);
+for (const id of ["filterCategory", "filterSource", "shuffle"]) $(id).addEventListener("change", buildQuestionList);
+
+// 別のJSON（元の問題集など）を読み込む。ファイル選択で渡されたものはブラウザが読ませてくれる
+$("fileInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data) || !data[0] || !data[0].choices) throw new Error("問題の配列ではありません");
+    allQuestions.length = 0;
+    // 元の問題集にはsourceFileがないので、ファイル名を入れておく（回答の記録のキーに使う）
+    data.forEach((q) => allQuestions.push({ ...q, sourceFile: q.sourceFile || file.name }));
+    answers = new Map();
+    document.title = file.name;
+    setupFilters();
+    buildQuestionList();
+  } catch (err) {
+    alert("読み込めませんでした: " + err.message);
+  }
+  e.target.value = "";
+});
+
+// ---------- 結果 ----------
+function showResult() {
+  const rows = questions.map((q, i) => {
+    const picked = answers.get(keyOf(q));
+    const state = picked === undefined ? "未回答" : isCorrectAnswer(q, picked) ? "正解" : "不正解";
+    return { q, i, state };
+  });
+  const ok = rows.filter((r) => r.state === "正解").length;
+  const done = rows.filter((r) => r.state !== "未回答").length;
+
+  const table = el("table", {}, [el("tr", {}, ["問題集", "問題", "ドメイン", "結果"].map((t) => el("th", { text: t })))]);
+  for (const r of rows) {
+    const jump = el("button", { class: "link", text: r.q.questionLabel });
+    jump.addEventListener("click", () => {
+      current = r.i;
+      $("result").classList.add("hidden");
+      $("quiz").classList.remove("hidden");
+      render();
+    });
+    table.append(el("tr", {}, [
+      el("td", { text: shortSource(r.q.sourceFile) }),
+      el("td", {}, jump),
+      el("td", { text: r.q.domain || "" }),
+      el("td", { class: r.state === "正解" ? "ok" : r.state === "不正解" ? "ng" : "", text: r.state }),
+    ]));
+  }
+
+  const back = el("button", { class: "btn", text: "問題に戻る" });
+  back.addEventListener("click", () => { $("result").classList.add("hidden"); $("quiz").classList.remove("hidden"); });
+  $("result").replaceChildren(
+    el("h2", { text: `結果: ${ok} / ${questions.length} 問正解` }),
+    el("p", { text: `回答した問題: ${done} 問（正答率 ${done ? Math.round((ok / done) * 100) : 0}%）` }),
+    back,
+    table
+  );
+  $("quiz").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+
+setupFilters();
+buildQuestionList();
+</script>
+</body>
+</html>
