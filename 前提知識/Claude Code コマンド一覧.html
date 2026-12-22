@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code コマンド一覧（CCDV-F対策問題集より）</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#1d1d1b; --sub:#5d5d58; --line:#d9d8d2;
+  --app:#e8f0fb; --app-b:#3b6fb6; --claude:#fbeee6; --claude-b:#c4623a;
+  --ext:#eaf5ec; --ext-b:#3e8a52; --warn:#fff6dc; --warn-b:#b88a12; --code:#f1f0ec;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+    --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+    --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:1120px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:40px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:1rem;margin:24px 0 6px}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:.88rem;color:var(--sub)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:.86rem}
+code{background:var(--code);padding:1px 5px;border-radius:4px;white-space:nowrap}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+.warn{background:var(--warn);border:2px solid var(--warn-b)}
+.claude{background:var(--claude);border:2px solid var(--claude-b)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:.9rem;margin:8px 0}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--code);font-weight:700;white-space:nowrap}
+td:first-child{white-space:nowrap}
+td.q{white-space:nowrap;font-size:.82rem;color:var(--sub)}
+.ok{color:var(--ext-b);font-weight:700}
+.trap{color:var(--claude-b);font-weight:700}
+.legend span{display:inline-block;margin-right:14px}
+nav.toc{columns:2;font-size:.92rem}
+nav.toc a{color:var(--app-b);text-decoration:none}
+#filter{width:100%;padding:8px 12px;font-size:.95rem;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);margin:10px 0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Claude Code コマンド一覧</h1>
+<p class="lead">CCDV-F対策問題集（No.1〜No.6、Python.json の計 497 問）の問題文・選択肢・解説に出てくるコマンドを洗い出して、種類ごとにまとめた表です。</p>
+<p class="legend note">
+  <span><span class="ok">★</span> その問題でこのコマンドを使う選択肢が<b>正解</b></span>
+  <span>無印 = 不正解の選択肢か、問題文・解説に出てくるだけ</span>
+  <span>表記：<code>No.1-10</code> = 問題集No.1 の問題10</span>
+</p>
+<p class="note">「何をする」「ひっかけ」は問題集の解説を要約したものです。公式ドキュメントでの確認結果は最後の「11. 裏どり」に書いています。</p>
+
+<input id="filter" type="search" placeholder="絞り込み（例：compact、dontAsk、No.5-27）">
+
+<nav class="toc card">
+  <a href="#slash">1. スラッシュコマンド（組み込み）</a><br>
+  <a href="#compare-ctx">2. 間違えやすい組み合わせ</a><br>
+  <a href="#cli">3. claude コマンドの起動フラグ</a><br>
+  <a href="#perm">4. 権限モード（--permission-mode の値）</a><br>
+  <a href="#output">5. 出力の形式（--output-format の値）</a><br>
+  <a href="#sub">6. claude のサブコマンド</a><br>
+  <a href="#keys">7. キー操作</a><br>
+  <a href="#custom">8. 自作のスラッシュコマンド（スキル・プラグイン）</a><br>
+  <a href="#shell">9. Claude Code 以外のコマンド（git・docker・npm）</a><br>
+  <a href="#index">10. 出題の索引（問題 → コマンド）</a><br>
+  <a href="#verify">11. 裏どり（公式ドキュメント）</a>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="slash">1. スラッシュコマンド（組み込み）</h2>
+<p class="note">対話のセッションの中で <code>/</code> から入力するコマンドです。</p>
+<table class="f">
+<tr><th>コマンド</th><th>何をする</th><th>ひっかけ・注意</th><th>出題</th></tr>
+<tr><td><code>/context</code></td><td>今のコンテキストの使用量を<b>色分けした格子</b>で表示し、ツールの定義・記憶のファイルなど<b>項目ごとの内訳</b>を見せる。最適化の提案も出る。</td><td>表示するだけでコンテキストは<b>空かない</b>。ファイルの編集もできない。サブディレクトリの CLAUDE.md は必要になったときに読まれるので、起動時の Memory files には出ない。</td><td class="q"><span class="ok">★</span>No.1-10<br>No.1-23<br>No.1-70<br>No.5-30</td></tr>
+<tr><td><code>/usage</code></td><td>セッションの費用、プランの使用量の上限、利用の統計を表示する。</td><td>費用の内訳から「コンテキストの中で何が大きいか」は分からない（それは <code>/context</code>）。</td><td class="q">No.1-10</td></tr>
+<tr><td><code>/compact</code></td><td>これまでの会話を<b>要約</b>してコンテキストを空ける。引数で「何を残すか」の焦点を指示できる。</td><td><b>同じ作業を続ける</b>ときに使う。関係ない作業に移るなら <code>/clear</code>。要約で細部（会話だけで伝えた規則など）が失われうる。ファイルは戻らない。プロジェクトのルートの CLAUDE.md は compact の後にディスクから読み直される。</td><td class="q"><span class="ok">★</span>No.5-30<br>No.1-10 / No.1-19<br>No.2-27 / No.3-14<br>No.4-26 / No.5-17<br>No.5-27 / No.6-31</td></tr>
+<tr><td><code>/clear</code></td><td>会話を<b>空にして</b>新しい会話を始める。プロジェクトの記憶（CLAUDE.md・自動メモリ）は<b>残る</b>。</td><td><b>関係のない作業</b>の間で使う（公式ベストプラクティス）。自動メモリのメモは消えない。ファイルも戻らない。2回直してダメなら <code>/clear</code> ＋「分かった条件を入れた新しい依頼」で始め直す（同じ依頼を送り直すのは×）。</td><td class="q"><span class="ok">★</span>No.4-26<br><span class="ok">★</span>No.5-27<br>No.1-70 / No.5-30<br>No.6-31</td></tr>
+<tr><td><code>/memory</code></td><td>読み込まれている記憶のファイル（ユーザー・プロジェクトの CLAUDE.md、CLAUDE.local.md、自動メモリ）を一覧し、選んだものを<b>エディタで開いて編集</b>する。自動メモリの有効・無効も切り替えられる。</td><td>他の項目（MCP のツール定義など）との大きさ比べはできない。中身を書くのは開発者で、コードベースを調べて書いてはくれない（それは <code>/init</code>）。CLAUDE.md の指示は「お願い」なので権限の代わりにならない。</td><td class="q"><span class="ok">★</span>No.1-70<br>No.1-10 / No.2-43<br>No.3-14</td></tr>
+<tr><td><code>/init</code></td><td>Claude がコードベースを調べ、ビルドのコマンド・テストの方法・規約を書いた <b>CLAUDE.md の下書きを作る</b>。</td><td>新しいリポジトリ向け。作り直しても自動メモリの古いメモやユーザーの CLAUDE.md は変わらない。</td><td class="q"><span class="ok">★</span>No.3-14<br>No.1-70 / No.4-66</td></tr>
+<tr><td><code>/permissions</code></td><td>すべての権限のルールと、それぞれが<b>どの settings.json から来たか</b>を一覧し、その画面でルールを追加・削除できる。</td><td>MCP サーバーの<b>認証</b>はここではできない（それは <code>/mcp</code>）。</td><td class="q"><span class="ok">★</span>No.2-43<br>No.4-29</td></tr>
+<tr><td><code>/config</code></td><td>設定の画面。Config タブはテーマやエディタのモードなど個人向けの限られた項目。</td><td>権限のルールの一覧や出どころは見られない。</td><td class="q">No.2-43</td></tr>
+<tr><td><code>/status</code></td><td>Setting sources の行で、セッションが<b>どの設定ファイルを読み込んだか</b>を示す。</td><td>どのファイルが<b>どのルール</b>を与えたかまでは分からない（それは <code>/permissions</code>）。</td><td class="q">No.2-43</td></tr>
+<tr><td><code>/mcp</code></td><td>接続している MCP サーバーの状態を確かめ、OAuth 2.0 が必要なリモートのサーバーに<b>ブラウザで認証</b>する。</td><td>未認証が原因なら、<code>--continue</code> での再開や <code>/permissions</code> での許可では直らない。</td><td class="q"><span class="ok">★</span>No.4-29</td></tr>
+<tr><td><code>/rewind</code></td><td>チェックポイントのメニューを開き、送ったプロンプトの時点を選んで「<b>Restore code and conversation</b>」「<b>Restore code</b>」などで戻す。入力が空のとき <b>Esc を2回</b>でも開く。</td><td><b>Bash のコマンドだけが変えたファイルは追跡しない</b>ので戻せない（→ git で戻す）。<b>同じセッションの中</b>しか戻れない（昨日の別セッションには戻れない）。「変更させない」要件には事後の対処なので×（→ plan モード）。</td><td class="q"><span class="ok">★</span>No.6-31<br>No.2-69 / No.5-3<br>No.6-28</td></tr>
+<tr><td><code>/btw</code></td><td>今のセッションについての<b>ちょっとした質問</b>を、会話の履歴に加えずに聞く。</td><td>ファイルの編集を伴う一連の作業を進める手段ではない。</td><td class="q">No.5-27</td></tr>
+<tr><td><code>/model</code></td><td>モデルを切り替える（例：<code>/model haiku</code>）。<span class="trap">公式</span> 選んだモデルは<b>新しいセッションの既定としても保存</b>される（今のセッションだけにするなら選択画面で <code>s</code>）。</td><td>戻し忘れるとその後もそのモデルのまま。毎回手で切り替える必要があり、チームで共有する仕組みにならない。</td><td class="q">No.6-20</td></tr>
+<tr><td><code>/plan</code></td><td>対話の途中で plan モードに切り替える（<code>Shift+Tab</code> でも可）。</td><td>—</td><td class="q">No.6-28</td></tr>
+<tr><td><code>/plugin</code></td><td>プラグインの管理画面。<code>/plugin marketplace add 組織/リポジトリ</code> でマーケットプレイスを追加。既定のスコープは <b>user</b>（自分のすべてのプロジェクト）。</td><td>チーム全員に配るなら、手順の案内ではなく設定ファイルで：マーケットプレイスは <code>extraKnownMarketplaces</code>、プラグインの有効化は <code>enabledPlugins</code> をプロジェクトの <code>.claude/settings.json</code> に書いてコミット。</td><td class="q">No.2-56<br>No.4-2<br>No.4-48</td></tr>
+<tr><td><code>/teleport</code></td><td>クラウド（web 版）のセッションを<b>手元のターミナルに引き取る</b>（<code>claude --teleport</code> と同じ方向）。</td><td>引き継ぎは<b>一方向</b>。手元のセッションをクラウドへ送ることはできない。</td><td class="q">No.6-58</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="compare-ctx">2. 間違えやすい組み合わせ</h2>
+<p class="note">選択肢に並べて出てくる「似ているけど役割が違う」コマンドの見分け方です。</p>
+
+<h3>2-1. 会話を「どうしたいか」で選ぶ</h3>
+<table class="f">
+<tr><th>やりたいこと</th><th>使うもの</th><th>会話</th><th>ファイル</th><th>出題</th></tr>
+<tr><td>同じ作業を続けたいが、コンテキストが残り少ない</td><td><code>/compact 残したい内容…</code></td><td>要約に置き換わる</td><td>そのまま</td><td class="q">No.5-30</td></tr>
+<tr><td>関係のない新しい作業を始める</td><td><code>/clear</code>（または新しく起動）</td><td>空になる</td><td>そのまま</td><td class="q">No.5-27</td></tr>
+<tr><td>途中で誤った前提が入った。その前まで戻したい</td><td><code>/rewind</code>（Esc×2）</td><td>その時点に戻る</td><td>戻る（Bash だけの変更は除く）</td><td class="q">No.6-31</td></tr>
+<tr><td>今のディレクトリの<b>直近</b>の会話を続ける</td><td><code>claude --continue</code></td><td>丸ごと復元</td><td>—</td><td class="q">No.5-3</td></tr>
+<tr><td><b>特定の</b>セッション（IDや名前）を再開する</td><td><code>claude --resume 名前</code></td><td>丸ごと復元</td><td>—</td><td class="q">No.5-3</td></tr>
+<tr><td>履歴に残さずちょっと質問する</td><td><code>/btw</code></td><td>加えない</td><td>—</td><td class="q">No.5-27</td></tr>
+</table>
+
+<h3>2-2. 「確かめたいもの」で選ぶ</h3>
+<table class="f">
+<tr><th>確かめたいもの</th><th>使うもの</th><th>出題</th></tr>
+<tr><td>コンテキストを何が占めているか（内訳）</td><td><code>/context</code></td><td class="q">No.1-10</td></tr>
+<tr><td>費用・プランの使用量</td><td><code>/usage</code></td><td class="q">No.1-10</td></tr>
+<tr><td>記憶のファイルを開いて直したい</td><td><code>/memory</code></td><td class="q">No.1-70</td></tr>
+<tr><td>権限のルールとその出どころ（ファイル）</td><td><code>/permissions</code></td><td class="q">No.2-43</td></tr>
+<tr><td>読み込んだ設定ファイルの一覧だけ</td><td><code>/status</code></td><td class="q">No.2-43</td></tr>
+<tr><td>MCP サーバーの状態・認証</td><td><code>/mcp</code></td><td class="q">No.4-29</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="cli">3. claude コマンドの起動フラグ</h2>
+<p class="note">ターミナルで <code>claude …</code> と起動するときに付けるオプションです。CI やスクリプト（<code>claude -p</code>）の問題でよく出ます。</p>
+<table class="f">
+<tr><th>フラグ</th><th>何をする</th><th>ひっかけ・注意</th><th>出題</th></tr>
+<tr><td><code>-p</code></td><td><b>対話なし</b>で1回の依頼を実行するヘッドレスのモード。スクリプトや CI 向け。</td><td>変更を1つずつ確かめる手段はない。<b>信頼の確認の画面が出ず、フォルダーを信頼したものとして扱う</b>ので、コミットされたフックは CI でも動く。モデルを CI だけ変えたいなら環境変数 <code>ANTHROPIC_MODEL</code>（設定ファイルの model より優先）。</td><td class="q">No.1-18 / No.2-54<br>No.3-35 / No.3-36<br>No.3-49 / No.3-60<br>No.4-8 / No.4-36<br>No.4-62 / No.6-50<br>No.6-64</td></tr>
+<tr><td><code>--allowedTools</code></td><td>確認なしで使ってよいツールを事前に許可する。権限ルールの書き方が使える：<code>"Edit,Bash(npm test *)"</code></td><td>素の <code>Bash</code> は<b>どのコマンドも</b>許す（curl も git push も通る）。作業ディレクトリの中の読み取りはもともと確認不要。<code>allowManagedPermissionRulesOnly</code> が管理設定にあると、ここのルールは無視される。</td><td class="q"><span class="ok">★</span>No.1-18<br>No.1-20 / No.3-60<br>No.4-68</td></tr>
+<tr><td><code>--permission-mode</code></td><td>権限モードを指定して起動する（値は <a href="#perm">4.</a>）。</td><td>—</td><td class="q"><span class="ok">★</span>No.3-60（dontAsk）<br><span class="ok">★</span>No.6-28（plan）<br>No.1-18 / No.2-66<br>No.4-62 / No.6-38</td></tr>
+<tr><td><code>--dangerously-skip-permissions</code></td><td>bypassPermissions のモードで起動する（確認なしでほぼ全部を承認）。</td><td>会社として禁止したいなら CLAUDE.md や defaultMode ではなく、<b>管理設定</b>で <code>permissions.disableBypassPermissionsMode: "disable"</code>（<code>permissions</code> の中に書く）。</td><td class="q">No.4-6</td></tr>
+<tr><td><code>--permission-prompt-tool</code></td><td>許可の一覧に無い操作の確認を、指定した <b>MCP のツール</b>（例：社内チャットに送る）に任せる。</td><td>夜間など誰も答えないと承認待ちで止まる → <code>--permission-mode dontAsk</code> で確認なしに拒否させる。</td><td class="q">No.3-60</td></tr>
+<tr><td><code>--max-turns</code></td><td>1回の実行でエージェントが進める<b>ターン数の上限</b>。既定では上限なし。</td><td>「延々と繰り返して終わらない」なら正解。「そもそも何も確かめない」（GitHub Actions に prompt が無い）問題には効かない。</td><td class="q"><span class="ok">★</span>No.4-62<br>No.1-37</td></tr>
+<tr><td><code>--output-format</code></td><td>出力の形を選ぶ（値は <a href="#output">5.</a>）。</td><td>出力の形を変えるだけで、余計な観点の指摘や暴走そのものは止まらない。</td><td class="q"><span class="ok">★</span>No.6-50（json）<br><span class="ok">★</span>No.6-64（stream-json）<br>No.1-18 / No.3-35<br>No.4-62</td></tr>
+<tr><td><code>--verbose</code></td><td>詳しいログを出す。公式の例では <code>stream-json</code> とあわせて指定する。</td><td>—</td><td class="q">No.6-64</td></tr>
+<tr><td><code>--include-partial-messages</code></td><td>stream-json で<b>トークン単位</b>に表示したいときに付ける。</td><td>—</td><td class="q">No.6-64</td></tr>
+<tr><td><code>--continue</code></td><td>今のディレクトリで<b>最も新しい</b>会話を読み込んで続ける。</td><td>最新が別の作業だと、その会話が開かれる。履歴は丸ごと復元されるのでコンテキストは減らない。実行中のセッションに横から問い合わせる仕組みではない。出力の形はテキストのまま。</td><td class="q">No.4-29 / No.5-3<br>No.5-27 / No.5-30<br>No.6-50 / No.6-64</td></tr>
+<tr><td><code>--resume</code></td><td><b>ID や名前を指定して</b>特定のセッションを再開する。<span class="note">（一覧から選ぶ画面は公式では <code>/resume</code> として説明。<code>--resume</code> を引数なしで使ったときの動きは CLI リファレンスでは確認できず）</span></td><td>翌日に同じ会話を続けるなら、<code>--output-format json</code> の <code>session_id</code> を渡す。</td><td class="q"><span class="ok">★</span>No.5-3<br>No.6-50</td></tr>
+<tr><td><code>--bare</code></td><td>フック・スキル・サブエージェント・プラグイン・MCP サーバー・自動メモリ・CLAUDE.md を<b>自動で探して読み込まない</b>。どのマシンでも同じ結果が要る CI 向け。</td><td>必要なものは <code>--append-system-prompt-file</code>・<code>--settings</code>・<code>--mcp-config</code> などで明示して渡す。</td><td class="q"><span class="ok">★</span>No.3-35</td></tr>
+<tr><td><code>--append-system-prompt-file</code></td><td>ファイルの内容をシステムプロンプトに<b>追加</b>する。</td><td>—</td><td class="q">No.3-35</td></tr>
+<tr><td><code>--append-system-prompt</code></td><td>文字列をシステムプロンプトに追加する。</td><td>「進み具合をファイルに書け」と指示するのは確実な方法ではない（→ stream-json）。</td><td class="q">No.6-64</td></tr>
+<tr><td><code>--settings</code></td><td>設定（ファイルのパスか JSON の文字列）を渡す。例：<code>claude --settings '{"cleanupPeriodDays": 90}'</code></td><td>そのセッションに限り、ユーザー・プロジェクト・ローカルの設定より<b>優先</b>。ただし<b>管理者の設定には勝てない</b>。</td><td class="q">No.3-35<br>No.5-42</td></tr>
+<tr><td><code>--mcp-config</code></td><td>使う MCP サーバーの設定を渡す。</td><td>—</td><td class="q">No.3-35</td></tr>
+<tr><td><code>--model</code></td><td>使うモデルの ID を指定する。</td><td>モデルをそろえても、ランナーに残った CLAUDE.md やフックの読み込みは防げない。</td><td class="q">No.3-35</td></tr>
+<tr><td><code>--plugin-dir</code></td><td>ローカルのディレクトリのプラグインを読み込んで試す。例：<code>claude --plugin-dir ./match-analytics</code></td><td>プラグインの構成：<code>.claude-plugin/</code> の中は <b>plugin.json だけ</b>。skills/・agents/・hooks/ はプラグインの<b>ルート</b>に置く。</td><td class="q">No.2-56</td></tr>
+<tr><td><code>--cloud</code></td><td>今のリポジトリ・今のブランチから、Anthropic の隔離された VM で<b>新しいクラウドのセッション</b>を始める。<code>claude -p --cloud セッションID</code> なら既存のセッションにメッセージを入れる。</td><td>並行で進めたいなら依頼ごとに <code>claude --cloud</code>（1つのセッションに入れると順番に処理される）。</td><td class="q"><span class="ok">★</span>No.3-36<br>No.6-58</td></tr>
+<tr><td><code>--teleport</code></td><td>クラウドのセッションを<b>手元のターミナルに取り込む</b>（ブランチを取得してチェックアウトし、会話も読み込む）。</td><td>一方向。手元 → クラウドはできない。</td><td class="q"><span class="ok">★</span>No.3-36<br>No.6-58</td></tr>
+<tr><td><code>--remote-control</code></td><td>ローカルのセッションをブラウザから見守る・操作する。</td><td>ローカルで動くので、クラウドで並行して動かす要件には合わない。</td><td class="q">No.3-36</td></tr>
+</table>
+<div class="card claude">
+<b>GitHub Actions の <code>claude_args</code></b>：claude-code-action の <code>with:</code> の中で、上の起動フラグ（<code>--max-turns</code>・<code>--allowedTools</code> など）を渡す入力です。<code>prompt</code> が無いと対話モード（@claude を待つ）になり、何もせずに終わる（No.1-37）。ワークフローの権限は <code>id-token: write</code> 以外 read で足りる（No.4-68）。詳しくは <a href="../html/Claude Code GitHub Actions キー一覧.html">Claude Code GitHub Actions キー一覧</a>。
+</div>
+
+<!-- ============================================================ -->
+<h2 id="perm">4. 権限モード（--permission-mode の値）</h2>
+<p class="note">起動時は <code>--permission-mode 値</code>、対話中は <code>Shift+Tab</code> で切り替え。SDK では <code>permission_mode</code>。</p>
+<table class="f">
+<tr><th>値</th><th>確認なしで通るもの</th><th>向いている場面</th><th>出題</th></tr>
+<tr><td><code>default</code></td><td>作業ディレクトリの中の読み取りなど</td><td>普段の対話</td><td class="q">No.4-6</td></tr>
+<tr><td><code>acceptEdits</code></td><td>作業ディレクトリの中のファイルの作成・編集、<code>mkdir</code>・<code>mv</code> などのファイル操作のコマンド</td><td>編集は任せたいが、<b>ほかのシェルのコマンドは確認したい</b>。<br><span class="trap">注意</span> <code>npm test</code> はファイル操作ではないので通らない。</td><td class="q"><span class="ok">★</span>No.2-66<br>No.1-18 / No.3-60<br>No.4-16 / No.6-28</td></tr>
+<tr><td><code>plan</code></td><td>調査と計画だけ。<b>ソースは編集しない</b>（計画の承認まで編集は止まる）</td><td>変更させずに調査・計画だけさせたい。</td><td class="q"><span class="ok">★</span>No.6-28<br>No.2-66 / No.4-62<br>No.6-38</td></tr>
+<tr><td><code>dontAsk</code></td><td>許可のルール（<code>--allowedTools</code>）にあるものと作業ディレクトリの中の読み取りだけ。<b>確認が要る操作はすべて自動で拒否</b></td><td>CI・スクリプト。入力待ちで止まらせたくない。<br><span class="trap">注意</span> 許可のルールが無いと編集もテストも拒否される。</td><td class="q"><span class="ok">★</span>No.3-60<br>No.1-18 / No.2-66<br>No.4-16</td></tr>
+<tr><td><code>bypassPermissions</code></td><td>ほぼすべて</td><td>隔離されたコンテナや VM だけ。<code>--dangerously-skip-permissions</code> と同じ。</td><td class="q">No.2-66 / No.3-60<br>No.4-6</td></tr>
+<tr><td><code>auto</code></td><td>裏で動く安全確認が判断する</td><td>—</td><td class="q">No.3-60</td></tr>
+</table>
+<div class="card warn"><b>「読ませない」を確実にするのはモードではなく deny のルール</b>：<code>permissions.deny</code> に <code>Read(./.env)</code> などを書く。plan モードは「変更できない」だけで読むことはできる（No.6-38）。</div>
+
+<!-- ============================================================ -->
+<h2 id="output">5. 出力の形式（--output-format の値）</h2>
+<table class="f">
+<tr><th>値</th><th>出るもの</th><th>いつ届く</th><th>出題</th></tr>
+<tr><td><code>text</code>（既定）</td><td>文章だけ</td><td>最後</td><td class="q">No.6-50</td></tr>
+<tr><td><code>json</code></td><td><code>result</code>（文章）、<code>session_id</code>、<code>total_cost_usd</code> など。jq で取り出せる</td><td><b>実行が終わった後</b>にまとめて</td><td class="q"><span class="ok">★</span>No.6-50<br>No.1-18 / No.3-35<br>No.4-62 / No.6-64</td></tr>
+<tr><td><code>stream-json</code></td><td>メッセージやイベントが<b>1行に1つの JSON</b>。最後の行に result と費用</td><td><b>実行中に順に</b>（進み具合を表示したいとき）</td><td class="q"><span class="ok">★</span>No.6-64<br>No.4-62</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="sub">6. claude のサブコマンド</h2>
+<table class="f">
+<tr><th>コマンド</th><th>何をする</th><th>ひっかけ・注意</th><th>出題</th></tr>
+<tr><td><code>claude mcp add</code></td><td>MCP サーバーを追加する。<br><code>claude mcp add --transport http lms https://…/mcp</code></td><td><code>--scope</code> の既定は local（自分だけ・このプロジェクトだけ）。チーム全員で使うなら <code>--scope project</code> → できた <code>.mcp.json</code> をコミット。<code>--scope user</code> は自分のすべてのプロジェクト。プラグインに同梱するなら <code>${CLAUDE_PLUGIN_ROOT}</code> で起動を書けば各自の mcp add は不要。</td><td class="q"><span class="ok">★</span>No.2-2（project）<br>No.3-16</td></tr>
+<tr><td><code>claude setup-token</code></td><td>ブラウザでログインできない CI などのために、サブスクリプションで認証する<b>長期（1年）のトークン</b>を作る（<code>CLAUDE_CODE_OAUTH_TOKEN</code> に設定）。</td><td>「キーを1時間で失効させる」規程には合わない。</td><td class="q">No.3-24</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="keys">7. キー操作</h2>
+<table class="f">
+<tr><th>キー</th><th>何をする</th><th>出題</th></tr>
+<tr><td><code>Shift+Tab</code></td><td>対話中に権限モードを切り替える。順番は default → acceptEdits → plan（有効なら bypassPermissions・auto も）。<b>dontAsk はこの切り替えに入らない</b>。</td><td class="q"><span class="ok">★</span>No.2-66<br>No.6-28</td></tr>
+<tr><td><code>Esc</code> を2回</td><td>入力が空のとき、<code>/rewind</code> のメニューを開く。</td><td class="q">No.6-31</td></tr>
+<tr><td><code>Option+K</code>（Windows・Linux は <code>Alt+K</code>）</td><td>VS Code の拡張機能で、ファイルのパスと行番号の参照を入れる。拡張機能では選んだ範囲が自動で渡り、編集は差分を見せて確認を求める。</td><td class="q"><span class="ok">★</span>No.3-49</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="custom">8. 自作のスラッシュコマンド（スキル・プラグイン）</h2>
+<p class="note">問題文に出てくる <code>/名前</code> の多くはチームが作ったスキルです。コマンド名そのものより「なぜ動かないか」が問われます。</p>
+<table class="f">
+<tr><th>出てくるコマンド</th><th>問われていること（正解のポイント）</th><th>出題</th></tr>
+<tr><td><code>/contract-review</code></td><td><code>/名前</code> では動くのに自動では使われない → <b>description の先頭に用途と使う場面</b>を書く（description と when_to_use は合わせて 1,536 字で切られる）。</td><td class="q">No.1-14</td></tr>
+<tr><td><code>/grant-checklist</code></td><td>メインの会話で呼んでも、<b>サブエージェントは親のスキルを受け継がない</b> → サブエージェントの定義の <code>skills</code> に挙げる。</td><td class="q">No.2-55</td></tr>
+<tr><td><code>/match-analytics:scouting-report</code></td><td>プラグインのスキルは <code>/プラグイン名:スキル名</code>。見つからない原因は、skills/ などを <code>.claude-plugin/</code> の中に置いていたこと。</td><td class="q">No.2-56</td></tr>
+<tr><td><code>/review</code>・<code>/プラグイン名:review</code></td><td>プラグインのスキルは名前空間を持つので、プロジェクトや別のプラグインの同名スキルと<b>衝突しない</b>。</td><td class="q">No.4-56</td></tr>
+<tr><td><code>/compare-candidates C-1024 C-2048</code></td><td>本文の <code>$N</code> は <code>$ARGUMENTS[N]</code> の略で <b>0 から数える</b>。<code>$0</code> が1つ目。</td><td class="q">No.3-33</td></tr>
+<tr><td><code>/release-checklist</code></td><td>同じ名前のスキルが個人（<code>~/.claude/skills/</code>）とプロジェクトにあると<b>個人が優先</b> → 個人の古い方を消すか名前を変える。</td><td class="q">No.3-53</td></tr>
+<tr><td><code>/publish-fares</code></td><td>人が呼んだときだけ使わせたい → <code>disable-model-invocation: true</code>。（<code>user-invocable: false</code> は逆で、Claude だけが使える）</td><td class="q">No.6-27</td></tr>
+<tr><td><code>/format</code></td><td>「毎回確実に」整形するならコマンドを作って人に頼るのではなく、<b>Edit|Write の PostToolUse フック</b>。</td><td class="q">No.5-69</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="shell">9. Claude Code 以外のコマンド（git・docker・npm）</h2>
+<table class="f">
+<tr><th>コマンド</th><th>文脈と正解のポイント</th><th>出題</th></tr>
+<tr><td><code>git push</code></td><td>共有の設定の <code>deny: ["Bash(git push *)"]</code> と、ローカルの設定の allow がそろうと → <b>deny が勝つ</b>（ルールは deny → ask → allow の順に評価）。</td><td class="q">No.2-35<br>No.1-18</td></tr>
+<tr><td><code>git push --force</code></td><td>確実に防ぐなら、システムプロンプトの禁止や PostToolUse の通知ではなく、<b>Bash に一致する PreToolUse フックで deny</b>。</td><td class="q">No.5-23</td></tr>
+<tr><td><code>git restore src/generated/</code></td><td><code>npm run codegen</code>（Bash）で作り直したファイルは <code>/rewind</code> で戻せない → コミット済みなら <b>そのディレクトリだけ</b> git で戻す（<code>src/</code> 全体だと正しい変更まで消える）。</td><td class="q"><span class="ok">★</span>No.2-69</td></tr>
+<tr><td><code>git diff</code></td><td>変更の後に見るだけでは見落とす → VS Code の拡張機能で変更ごとに差分を確認。</td><td class="q">No.3-49</td></tr>
+<tr><td><code>git log</code></td><td>長い作業は説明付きでコミットさせ、次のセッションは <code>git log</code> と進捗のメモから始めさせる。</td><td class="q"><span class="ok">★</span>No.6-42</td></tr>
+<tr><td><code>docker run --network none --cap-drop ALL --read-only</code></td><td><code>--cap-drop ALL</code>（Linux の権限を外す）と <code>--read-only</code>（ルートのファイルシステムを読み取り専用）はコンテナを固めるが、<code>-v</code> で<b>マウントしたホームディレクトリは守れない</b>。</td><td class="q">No.1-26</td></tr>
+<tr><td><code>npm test</code>・<code>npm run …</code></td><td>許可のルールの例として登場（<code>Bash(npm test *)</code>、<code>Bash(npm run lint)</code> など）。SDK で編集が全部拒否されたのは permission_mode 未指定のため。</td><td class="q">No.1-18 / No.2-43<br>No.2-69 / No.3-60<br>No.4-16 / Python-16</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="index">10. 出題の索引（問題 → コマンド）</h2>
+<table class="f">
+<tr><th>問題</th><th>出てくるコマンド（<span class="ok">★</span>＝正解の選択肢）</th></tr>
+<tr><td>No.1-10</td><td><span class="ok">★</span><code>/context</code>　<code>/memory</code>　<code>/usage</code>　<code>/compact</code></td></tr>
+<tr><td>No.1-14</td><td><code>/contract-review</code></td></tr>
+<tr><td>No.1-18</td><td><span class="ok">★</span><code>claude -p --allowedTools "Edit,Bash(npm test *)"</code>　<code>--permission-mode dontAsk / acceptEdits</code>　<code>--output-format json</code></td></tr>
+<tr><td>No.1-19</td><td><code>/compact</code></td></tr>
+<tr><td>No.1-20</td><td><code>--allowedTools</code></td></tr>
+<tr><td>No.1-23</td><td><code>/context</code></td></tr>
+<tr><td>No.1-26</td><td><code>docker run --network none --cap-drop ALL --read-only</code></td></tr>
+<tr><td>No.1-37</td><td><code>claude_args --max-turns</code></td></tr>
+<tr><td>No.1-70</td><td><span class="ok">★</span><code>/memory</code>　<code>/clear</code>　<code>/context</code>　<code>/init</code></td></tr>
+<tr><td>No.2-2</td><td><span class="ok">★</span><code>claude mcp add --scope project</code>　<code>--transport http</code>　<code>--scope user</code></td></tr>
+<tr><td>No.2-27</td><td><code>/compact</code></td></tr>
+<tr><td>No.2-35</td><td><code>git push</code></td></tr>
+<tr><td>No.2-43</td><td><span class="ok">★</span><code>/permissions</code>　<code>/config</code>　<code>/memory</code>　<code>/status</code></td></tr>
+<tr><td>No.2-54</td><td><code>claude -p</code>（＋環境変数 <code>ANTHROPIC_MODEL</code>）</td></tr>
+<tr><td>No.2-55</td><td><code>/grant-checklist</code></td></tr>
+<tr><td>No.2-56</td><td><code>claude --plugin-dir</code>　<code>/plugin</code>　<code>/match-analytics:scouting-report</code></td></tr>
+<tr><td>No.2-66</td><td><span class="ok">★</span><code>Shift+Tab</code>（acceptEdits）　<code>--permission-mode bypassPermissions / dontAsk</code></td></tr>
+<tr><td>No.2-69</td><td><span class="ok">★</span><code>git restore src/generated/</code>　<code>/rewind</code>　<code>npm run codegen</code></td></tr>
+<tr><td>No.3-14</td><td><span class="ok">★</span><code>/init</code>　<code>/compact</code>　<code>/memory</code></td></tr>
+<tr><td>No.3-16</td><td><code>claude mcp add</code></td></tr>
+<tr><td>No.3-24</td><td><code>claude setup-token</code></td></tr>
+<tr><td>No.3-33</td><td><code>/compare-candidates</code></td></tr>
+<tr><td>No.3-35</td><td><span class="ok">★</span><code>claude -p --bare</code>　<code>--append-system-prompt-file</code>　<code>--settings</code>　<code>--mcp-config</code>　<code>--output-format</code>　<code>--model</code></td></tr>
+<tr><td>No.3-36</td><td><span class="ok">★</span><code>claude --cloud</code>　<span class="ok">★</span><code>claude --teleport</code>　<code>claude -p --cloud</code>　<code>--remote-control</code></td></tr>
+<tr><td>No.3-49</td><td><span class="ok">★</span><code>Option+K / Alt+K</code>　<code>claude -p</code>　<code>git diff</code></td></tr>
+<tr><td>No.3-53</td><td><code>/release-checklist</code></td></tr>
+<tr><td>No.3-60</td><td><span class="ok">★</span><code>--permission-mode dontAsk</code>　<code>--permission-prompt-tool</code>　<code>--allowedTools</code>　<code>bypassPermissions / auto / acceptEdits</code></td></tr>
+<tr><td>No.4-2</td><td><code>/plugin</code>　<code>--scope local</code></td></tr>
+<tr><td>No.4-6</td><td><code>--dangerously-skip-permissions</code></td></tr>
+<tr><td>No.4-8</td><td><code>claude -p</code></td></tr>
+<tr><td>No.4-16</td><td><code>npm run lint</code>（SDK の permission_mode）</td></tr>
+<tr><td>No.4-26</td><td><span class="ok">★</span><code>/clear</code>　<code>/compact</code></td></tr>
+<tr><td>No.4-29</td><td><span class="ok">★</span><code>/mcp</code>　<code>claude --continue</code>　<code>/permissions</code></td></tr>
+<tr><td>No.4-36</td><td><code>claude -p</code></td></tr>
+<tr><td>No.4-48</td><td><code>/plugin marketplace add</code></td></tr>
+<tr><td>No.4-56</td><td><code>/review</code>　<code>/プラグイン名:review</code></td></tr>
+<tr><td>No.4-62</td><td><span class="ok">★</span><code>claude -p --max-turns</code>　<code>--output-format stream-json</code>　<code>--permission-mode plan</code></td></tr>
+<tr><td>No.4-66</td><td><code>/init</code></td></tr>
+<tr><td>No.4-68</td><td><code>claude_args --allowedTools</code></td></tr>
+<tr><td>No.5-3</td><td><span class="ok">★</span><code>claude --resume 名前</code>　<code>claude --continue</code>　<code>/rewind</code></td></tr>
+<tr><td>No.5-17</td><td><code>/compact</code></td></tr>
+<tr><td>No.5-23</td><td><code>git push --force</code></td></tr>
+<tr><td>No.5-27</td><td><span class="ok">★</span><code>/clear</code>　<code>claude --continue</code>　<code>/btw</code>　<code>/compact</code></td></tr>
+<tr><td>No.5-30</td><td><span class="ok">★</span><code>/compact 指示</code>　<code>claude --continue</code>　<code>/context</code>　<code>/clear</code></td></tr>
+<tr><td>No.5-42</td><td><code>claude --settings</code></td></tr>
+<tr><td>No.5-69</td><td><code>/format</code></td></tr>
+<tr><td>No.6-20</td><td><code>/model haiku</code></td></tr>
+<tr><td>No.6-27</td><td><code>/publish-fares</code></td></tr>
+<tr><td>No.6-28</td><td><span class="ok">★</span><code>claude --permission-mode plan</code>　<code>acceptEdits</code>　<code>/rewind</code>　<code>Shift+Tab</code>　<code>/plan</code></td></tr>
+<tr><td>No.6-31</td><td><span class="ok">★</span><code>/rewind</code>（コードと会話）　<code>/compact</code>　<code>/clear</code>　<code>Esc×2</code></td></tr>
+<tr><td>No.6-38</td><td><code>--permission-mode plan</code></td></tr>
+<tr><td>No.6-42</td><td><span class="ok">★</span><code>git log</code></td></tr>
+<tr><td>No.6-50</td><td><span class="ok">★</span><code>--output-format json</code>　<code>--continue</code>　<code>--resume</code></td></tr>
+<tr><td>No.6-58</td><td><code>/teleport</code>　<code>--teleport</code>　<code>--cloud</code></td></tr>
+<tr><td>No.6-64</td><td><span class="ok">★</span><code>--output-format stream-json</code>　<code>--verbose</code>　<code>--include-partial-messages</code>　<code>--continue</code>　<code>--append-system-prompt</code></td></tr>
+<tr><td>Python-16</td><td><code>npm run lint</code>（No.4-16 と同じ問題）</td></tr>
+</table>
+<p class="note">洗い出しの方法：7つの JSON の問題文・選択肢・解説から、<code>/英小文字</code>・<code>--フラグ</code>・<code>claude / git / npm / docker …</code> で始まる文字列を検索し、目で確認しました。<code>&lt;/review&gt;</code>（タグ）、<code>/memories</code>（メモリツールのパス）、URL の一部などコマンドでないものは除いています。</p>
+
+<!-- ============================================================ -->
+<h2 id="verify">11. 裏どり（公式ドキュメント）</h2>
+<div class="card">
+<p>確認に使える公式ページ：</p>
+<ul>
+<li>CLI のフラグ：<a href="https://code.claude.com/docs/en/cli-reference">CLI reference</a></li>
+<li>スラッシュコマンド：<a href="https://code.claude.com/docs/en/commands">Commands</a></li>
+<li>権限モード：<a href="https://code.claude.com/docs/en/permission-modes">Permission modes</a></li>
+<li>web版・--cloud・--teleport：<a href="https://code.claude.com/docs/en/claude-code-on-the-web">Claude Code on the web</a></li>
+<li>スキル（$ARGUMENTS）：<a href="https://code.claude.com/docs/en/skills">Skills</a></li>
+<li>権限モード・ルール：<a href="https://code.claude.com/docs/en/permissions">Permissions</a></li>
+<li>ヘッドレス（-p）と出力形式：<a href="https://code.claude.com/docs/en/headless">Headless mode</a></li>
+<li>チェックポイント（/rewind）：<a href="https://code.claude.com/docs/en/checkpointing">Checkpointing</a></li>
+<li>MCP（claude mcp add）：<a href="https://code.claude.com/docs/en/mcp">MCP</a></li>
+</ul>
+<p id="verify-result"><b>確認結果（2026-12-21、Claude のサブエージェントが公式ドキュメントと照合）</b>：この表の主な説明 37 項目のうち 33 項目は公式の記述と一致。以下の点を修正・補足しました。</p>
+<ul>
+<li><code>/model</code>：今のセッションだけでなく、<b>新しいセッションの既定としても保存</b>される（今だけにするなら選択画面で <code>s</code>）。</li>
+<li><code>disableBypassPermissionsMode</code>：正しくは <code>permissions.disableBypassPermissionsMode</code>（permissions の中のキー）。</li>
+<li><code>--resume</code>：ID・名前での再開は公式どおり。引数なしで一覧が出る点は CLI リファレンスで確認できず（一覧は <code>/resume</code> として説明あり）。</li>
+<li><code>Shift+Tab</code>：dontAsk は切り替えの順番に入らない。</li>
+<li>補足：<code>/usage</code> は <code>/cost</code>・<code>/stats</code> でも呼べる。モデルの優先順位は <code>--model</code> ＞ <code>ANTHROPIC_MODEL</code> ＞ 設定の <code>model</code> ＞ <code>ANTHROPIC_DEFAULT_MODEL</code>。<code>--include-partial-messages</code> は <code>-p</code> と <code>stream-json</code> が必要。<code>claude setup-token</code> は有料プランが必要。</li>
+</ul>
+<p class="note">⚠ AI が照合した結果なので、気になる項目は上のリンクから自分でも確かめてください。</p>
+</div>
+
+</main>
+<script>
+// 絞り込み：入力した文字を含む行だけを表示する（見出し行は常に表示）
+document.getElementById('filter').addEventListener('input', function(){
+  const word = this.value.trim().toLowerCase();
+  document.querySelectorAll('table.f tr').forEach(function(row){
+    if (row.querySelector('th')) return;
+    const hit = word === '' || row.textContent.toLowerCase().includes(word);
+    row.classList.toggle('hidden', !hit);
+  });
+});
+</script>
+</body>
+</html>

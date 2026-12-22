@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code GitHub Actions キー一覧</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#1d1d1b; --sub:#5d5d58; --line:#d9d8d2;
+  --app:#e8f0fb; --app-b:#3b6fb6; --claude:#fbeee6; --claude-b:#c4623a;
+  --ext:#eaf5ec; --ext-b:#3e8a52; --warn:#fff6dc; --warn-b:#b88a12; --code:#f1f0ec;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a9a8a1; --line:#3c3b37;
+    --app:#1f2b3d; --app-b:#7ea6e0; --claude:#3a2a22; --claude-b:#e48b62;
+    --ext:#1f3226; --ext-b:#7cc48f; --warn:#3a3220; --warn-b:#e0b84a; --code:#2f2e2b;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:1040px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:40px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:1rem;margin:24px 0 6px}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:.88rem;color:var(--sub)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:.86rem}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+.warn{background:var(--warn);border:2px solid var(--warn-b)}
+.claude{background:var(--claude);border:2px solid var(--claude-b)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:.9rem;margin:8px 0}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--code);font-weight:700;white-space:nowrap}
+td:first-child{white-space:nowrap}
+tr.hl td{background:var(--claude)}
+.gh{color:var(--app-b);font-weight:700}
+.cl{color:var(--claude-b);font-weight:700}
+.legend span{display:inline-block;margin-right:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Claude Code GitHub Actions キー一覧</h1>
+<p class="lead">ワークフローファイル（<code>.github/workflows/*.yml</code>）に書くキーと、そこに入る値の一覧です。</p>
+<p class="legend note"><span><span class="gh">■</span> GitHub Actions 共通のキー</span><span><span class="cl">■</span> claude-code-action 固有の入力（<code>with:</code> の中）</span></p>
+
+<h2>0. 問題37のワークフロー（全体の形）</h2>
+<pre><span class="gh">on</span>:                              # いつ動かすか
+  <span class="gh">pull_request</span>:
+    <span class="gh">types</span>: [opened, synchronize]
+<span class="gh">jobs</span>:                            # 何をするか
+  review:                         # ← ジョブ名（自由に付ける）
+    <span class="gh">runs-on</span>: ubuntu-latest         # どのマシンで
+    <span class="gh">permissions</span>:                  # GITHUB_TOKEN の権限
+      contents: read
+      pull-requests: read
+      id-token: write
+    <span class="gh">steps</span>:                        # 手順を上から順に
+      - <span class="gh">uses</span>: actions/checkout@v6
+      - <span class="gh">uses</span>: anthropics/claude-code-action@v1
+        <span class="gh">with</span>:                      # アクションへの引数
+          <span class="cl">anthropic_api_key</span>: ${{ secrets.ANTHROPIC_API_KEY }}
+          # <span class="cl">prompt</span>: が無い → 対話モード（@claude を待つ）</pre>
+
+<h2>1. GitHub Actions 共通のキー</h2>
+<p class="note">どのアクションを使う場合でも同じ意味を持つ、ワークフロー構文のキーです。</p>
+<table>
+<tr><th>キー</th><th>役割</th><th>入る値の例</th></tr>
+<tr><td><code>on</code></td><td>ワークフローを起動するイベント</td><td><code>pull_request</code>, <code>issue_comment</code>, <code>issues</code>, <code>pull_request_review</code>, <code>pull_request_review_comment</code>, <code>push</code>, <code>schedule</code>, <code>workflow_dispatch</code></td></tr>
+<tr><td><code>on.&lt;event&gt;.types</code></td><td>イベントの中の、どの種類で起動するか</td><td>pull_request なら <code>opened</code>（作成時）, <code>synchronize</code>（push で更新された時）, <code>reopened</code> など</td></tr>
+<tr><td><code>jobs</code></td><td>実行するジョブの集まり。中のキー（例: <code>review</code>）はジョブ名で、自由に付けてよい</td><td>—</td></tr>
+<tr><td><code>runs-on</code></td><td>ジョブを動かすマシン（ランナー）</td><td><code>ubuntu-latest</code>, <code>windows-latest</code>, <code>macos-latest</code></td></tr>
+<tr><td><code>permissions</code></td><td>ジョブ内で使う <code>GITHUB_TOKEN</code> の権限。値は <code>read</code> / <code>write</code> / <code>none</code></td><td><code>contents</code>（コード）, <code>pull-requests</code>（PR）, <code>issues</code>, <code>id-token</code>（OIDC トークンの発行。<code>write</code> で有効）, <code>actions</code></td></tr>
+<tr><td><code>steps</code></td><td>ジョブの中の手順。上から順に実行される</td><td>—</td></tr>
+<tr><td><code>uses</code></td><td>呼び出すアクション。<code>作者/リポジトリ@バージョン</code></td><td><code>actions/checkout@v6</code>, <code>anthropics/claude-code-action@v1</code></td></tr>
+<tr><td><code>with</code></td><td>アクションに渡す入力（引数）。使えるキーはアクションの <code>action.yml</code> の <code>inputs:</code> で決まる</td><td>下の表 2 を参照</td></tr>
+<tr><td><code>run</code></td><td><code>uses</code> の代わりにシェルコマンドを直接実行する</td><td><code>npm test</code></td></tr>
+<tr><td><code>env</code></td><td>環境変数を設定する</td><td><code>FOO: bar</code></td></tr>
+<tr><td><code>${{ secrets.X }}</code></td><td>リポジトリの Secrets に登録した値を参照する（ログでは伏せ字になる）</td><td><code>${{ secrets.ANTHROPIC_API_KEY }}</code></td></tr>
+</table>
+
+<h2>2. claude-code-action の入力（<code>with:</code> に書くキー）</h2>
+<p class="note">すべて <code>required: false</code>（必須の入力はありません）。ただし、認証のための入力はどれか1つ必要です。オレンジ色の行は試験で特に重要な入力です。</p>
+
+<div class="card claude">
+<p style="margin:0"><b>モードの決まり方</b>：<code>prompt</code> が<b>ある</b> → <b>自動化モード</b>（イベントが起きたらすぐ実行され、結果は既定でワークフローの実行ログに出る）／<code>prompt</code> が<b>ない</b> → <b>対話モード（tag mode）</b>（<code>@claude</code> などの起動の語句を待つ）。以前あった <code>mode</code> 入力は非推奨で、今は自動で判定されます。</p>
+</div>
+
+<h3>2-1. 何をさせるか</h3>
+<table>
+<tr><th>キー</th><th>役割</th><th>既定値</th><th>値の例</th></tr>
+<tr class="hl"><td><code>prompt</code></td><td>Claude への指示。直接書いた文章か、カスタムテンプレートを渡す。<b>指定すると自動化モードになる</b></td><td><code>""</code></td><td><code>"このPRの変更を読み、気になる点を挙げて"</code></td></tr>
+<tr class="hl"><td><code>claude_args</code></td><td>Claude Code の CLI にそのまま渡す追加の引数</td><td><code>""</code></td><td><code>--max-turns 10</code>, <code>--model ...</code>, <code>--allowedTools ...</code>, <code>--permission-mode ...</code></td></tr>
+<tr><td><code>settings</code></td><td>Claude Code の設定。JSON 文字列か、設定ファイルのパス</td><td><code>""</code></td><td><code>'{"model": "..."}'</code></td></tr>
+<tr><td><code>plugins</code></td><td>インストールするプラグイン（改行区切り）</td><td><code>""</code></td><td><code>code-review@claude-plugins-official</code></td></tr>
+<tr><td><code>plugin_marketplaces</code></td><td>プラグインマーケットプレイスの Git URL（改行区切り）</td><td><code>""</code></td><td>Git の URL</td></tr>
+</table>
+
+<h3>2-2. 認証（どれか1つが必要）</h3>
+<table>
+<tr><th>キー</th><th>役割</th><th>既定値</th><th>値の例</th></tr>
+<tr class="hl"><td><code>anthropic_api_key</code></td><td>Anthropic API のキー（API を直接使う場合）</td><td>なし</td><td><code>${{ secrets.ANTHROPIC_API_KEY }}</code></td></tr>
+<tr><td><code>claude_code_oauth_token</code></td><td>Claude Code の OAuth トークン（API キーの代わり）</td><td>なし</td><td><code>${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}</code></td></tr>
+<tr><td><code>use_bedrock</code></td><td>Anthropic API の代わりに Amazon Bedrock を使う（OIDC 認証）</td><td><code>"false"</code></td><td><code>"true"</code></td></tr>
+<tr><td><code>use_vertex</code></td><td>Google Vertex AI を使う（OIDC 認証）</td><td><code>"false"</code></td><td><code>"true"</code></td></tr>
+<tr><td><code>use_foundry</code></td><td>Microsoft Foundry を使う（OIDC 認証）</td><td><code>"false"</code></td><td><code>"true"</code></td></tr>
+<tr><td><code>anthropic_federation_rule_id</code></td><td>ワークロードアイデンティティ連携のルール ID。静的なキーの代わりに GitHub の OIDC トークンで認証する。<b><code>id-token: write</code> が必要</b></td><td>なし</td><td><code>fdrl_...</code></td></tr>
+<tr><td><code>anthropic_organization_id</code></td><td>連携に使う組織の UUID</td><td>なし</td><td>UUID</td></tr>
+<tr><td><code>anthropic_service_account_id</code></td><td>連携で使うサービスアカウント ID</td><td>なし</td><td><code>svac_...</code></td></tr>
+<tr><td><code>anthropic_workspace_id</code></td><td>連携で使うワークスペース ID</td><td>なし</td><td><code>wrkspc_...</code></td></tr>
+<tr><td><code>anthropic_oidc_audience</code></td><td>OIDC トークンで要求する audience</td><td><code>https://api.anthropic.com</code></td><td>—</td></tr>
+<tr><td><code>github_token</code></td><td>GitHub 操作用のトークン（GitHub App を使うなら省略可）</td><td>なし</td><td><code>${{ secrets.GITHUB_TOKEN }}</code></td></tr>
+</table>
+
+<h3>2-3. 起動のきっかけ（対話モードで使う）</h3>
+<table>
+<tr><th>キー</th><th>役割</th><th>既定値</th><th>値の例</th></tr>
+<tr class="hl"><td><code>trigger_phrase</code></td><td>コメントや issue 本文の中で反応する語句</td><td><code>"@claude"</code></td><td><code>"/claude"</code></td></tr>
+<tr><td><code>assignee_trigger</code></td><td>このユーザーが担当者に割り当てられたら起動する</td><td>なし</td><td><code>"claude"</code></td></tr>
+<tr><td><code>label_trigger</code></td><td>このラベルが付いたら起動する</td><td><code>"claude"</code></td><td><code>"ai-review"</code></td></tr>
+<tr><td><code>track_progress</code></td><td>PR や issue のイベントで、進み具合を追うコメント付きの tag mode に強制する</td><td><code>"false"</code></td><td><code>"true"</code></td></tr>
+</table>
+
+<h3>2-4. 誰が起動できるか（セキュリティ）</h3>
+<table>
+<tr><th>キー</th><th>役割</th><th>既定値</th><th>値の例</th></tr>
+<tr><td><code>allowed_bots</code></td><td>起動を許可する bot（カンマ区切り、<code>*</code> で全部）。空なら bot は許可しない</td><td><code>""</code></td><td><code>"dependabot[bot]"</code></td></tr>
+<tr><td><code>allowed_non_write_users</code></td><td>書き込み権限のないユーザーでも起動を許可する（危険な設定）</td><td><code>""</code></td><td><code>"user1,user2"</code></td></tr>
+<tr><td><code>allow_fork_prs</code></td><td>フォークからの PR でも実行するか</td><td><code>"false"</code></td><td><code>"true"</code></td></tr>
+<tr><td><code>restrict_untrusted_prs</code></td><td>書き込み権限のない人の PR では、パッケージマネージャーやシェルなど、チェックアウトしたコードを実行するコマンドを禁止する</td><td><code>"true"</code></td><td><code>"false"</code></td></tr>
+<tr><td><code>include_comments_by_actor</code></td><td>Claude に渡すコメントを、指定した人のものに絞る</td><td><code>""</code>（全員）</td><td><code>"*[bot]"</code></td></tr>
+<tr><td><code>exclude_comments_by_actor</code></td><td>指定した人のコメントを除外する（include より優先）</td><td><code>""</code></td><td><code>"*[bot]"</code></td></tr>
+<tr><td><code>additional_permissions</code></td><td>追加で要求する GitHub の権限</td><td><code>""</code></td><td><code>"actions: read"</code></td></tr>
+</table>
+
+<h3>2-5. ブランチ・コミット</h3>
+<table>
+<tr><th>キー</th><th>役割</th><th>既定値</th><th>値の例</th></tr>
+<tr><td><code>base_branch</code></td><td>新しいブランチの元にするブランチ</td><td>なし（デフォルトブランチ）</td><td><code>"develop"</code></td></tr>
+<tr><td><code>branch_prefix</code></td><td>Claude が作るブランチ名の接頭辞</td><td><code>"claude/"</code></td><td><code>"claude-"</code></td></tr>
+<tr><td><code>branch_name_template</code></td><td>ブランチ名のテンプレート</td><td><code>""</code></td><td><code>"{{prefix}}{{entityType}}-{{entityNumber}}"</code></td></tr>
+<tr><td><code>use_commit_signing</code></td><td>GitHub のコミット署名を使う</td><td><code>"false"</code></td><td><code>"true"</code></td></tr>
+<tr><td><code>ssh_signing_key</code></td><td>コミット署名に使う SSH 秘密鍵（use_commit_signing より優先）</td><td><code>""</code></td><td><code>${{ secrets.SSH_KEY }}</code></td></tr>
+<tr><td><code>bot_id</code></td><td>git 操作に使う GitHub のユーザー ID</td><td><code>"41898282"</code></td><td>—</td></tr>
+<tr><td><code>bot_name</code></td><td>git 操作に使う GitHub のユーザー名</td><td><code>"claude[bot]"</code></td><td>—</td></tr>
+</table>
+
+<h3>2-6. コメント・出力の見た目</h3>
+<table>
+<tr><th>キー</th><th>役割</th><th>既定値</th><th>値の例</th></tr>
+<tr><td><code>use_sticky_comment</code></td><td>PR や issue へのコメントを1つにまとめて更新する</td><td><code>"false"</code></td><td><code>"true"</code></td></tr>
+<tr><td><code>classify_inline_comments</code></td><td>インラインコメントを投稿する前に、本当のレビューか試しのものかを分類する</td><td><code>"true"</code></td><td><code>"false"</code></td></tr>
+<tr><td><code>include_fix_links</code></td><td>PR レビューに「Fix this」リンクを付ける</td><td><code>"true"</code></td><td><code>"false"</code></td></tr>
+<tr><td><code>display_report</code></td><td>Step Summary に Claude Code のレポートを表示する（信頼できる入力のときだけ使う）</td><td><code>"false"</code></td><td><code>"true"</code></td></tr>
+<tr><td><code>show_full_output</code></td><td>Claude Code の JSON 出力を全部ログに出す（ログは公開されるので、秘密情報が出るおそれがある）</td><td><code>"false"</code></td><td><code>"true"</code></td></tr>
+</table>
+
+<h3>2-7. 実行環境</h3>
+<table>
+<tr><th>キー</th><th>役割</th><th>既定値</th><th>値の例</th></tr>
+<tr><td><code>path_to_claude_code_executable</code></td><td>独自の Claude Code 実行ファイルのパス（インストールを省略する）</td><td><code>""</code></td><td>パス</td></tr>
+<tr><td><code>path_to_bun_executable</code></td><td>独自の Bun 実行ファイルのパス</td><td><code>""</code></td><td>パス</td></tr>
+</table>
+
+<h2>3. 出力（outputs）</h2>
+<p class="note">後のステップで <code>${{ steps.&lt;id&gt;.outputs.&lt;名前&gt; }}</code> として参照できる値です。</p>
+<table>
+<tr><th>名前</th><th>内容</th></tr>
+<tr><td><code>conclusion</code></td><td>実行結果</td></tr>
+<tr><td><code>execution_file</code></td><td>実行ログのファイル</td></tr>
+<tr><td><code>branch_name</code></td><td>Claude が作ったブランチ名</td></tr>
+<tr><td><code>github_token</code></td><td>使われた GitHub トークン</td></tr>
+<tr><td><code>structured_output</code></td><td>構造化出力の結果</td></tr>
+<tr><td><code>session_id</code></td><td>セッション ID</td></tr>
+</table>
+
+<div class="card warn">
+<p style="margin:0"><b>出典と注意</b>：2026-12-21 に <a href="https://github.com/anthropics/claude-code-action/blob/main/action.yml">action.yml</a> と <a href="https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md">docs/usage.md</a> から作成しました。説明文は要約です。入力は今後増えたり減ったりすることがあるので、正確な内容は必ず原文で確認してください。GitHub Actions 共通のキーについては <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax">GitHub Docs: Workflow syntax</a> を参照してください。</p>
+</div>
+</main>
+</body>
+</html>

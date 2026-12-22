@@ -84,6 +84,7 @@
     </label>
     <label><input type="checkbox" id="shuffle"> 順番をシャッフル</label>
     <span style="flex:1"></span>
+    <button class="btn" id="resetBtn" style="font-weight:400">進捗をリセット</button>
     <label class="btn" style="font-weight:400">別のJSONを開く
       <input type="file" id="fileInput" accept=".json,application/json" hidden>
     </label>
@@ -2340,6 +2341,54 @@ const keyOf = (q) => (q.sourceFile || "") + "#" + q.questionLabel;
 // 「CCDV-F_問題集No.1（日本語問題集）.json」→「No.1」
 const shortSource = (f) => (f && (f.match(/No\.\d+/) || [f])[0]) || "";
 
+// ---------- 進捗の保存（localStorage） ----------
+// file:// で開いたページはブラウザ上で同じ保存場所を共有するため、分野（ページのタイトル）ごとにキーを分ける。
+// 別のJSONを読み込んだ後は null にして、分野の進捗を上書きしないようにする。
+let storageKey = "ccdvf-progress:" + document.title;
+
+function saveProgress() {
+  if (!storageKey) return;
+  const state = {
+    version: 1,
+    filterSource: $("filterSource").value,
+    shuffle: $("shuffle").checked,
+    order: questions.map(keyOf), // シャッフル後の並びも戻せるよう、出題順を問題のキーで残す
+    current,
+    answers: [...answers],       // Map はそのままでは JSON にならないので [キー, 選んだindexの配列] の配列にする
+  };
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state));
+  } catch (err) {
+    // 容量オーバーや保存が禁止された環境でも、演習自体は続けられるようにする
+    console.warn("進捗を保存できませんでした", err);
+  }
+}
+
+// 保存された進捗を questions・current・answers と画面の設定に戻す。戻せたら true を返す
+function loadProgress() {
+  let state;
+  try {
+    state = JSON.parse(localStorage.getItem(storageKey)); // 保存がなければ JSON.parse(null) で null になる
+  } catch (err) {
+    console.warn("保存された進捗を読めませんでした", err);
+    return false;
+  }
+  if (!state || state.version !== 1 || !Array.isArray(state.order) || !Array.isArray(state.answers)) return false;
+
+  // 問題データが後から変わった場合に備えて、今のデータにない問題は捨てる
+  const byKey = new Map(allQuestions.map((q) => [keyOf(q), q]));
+  const restored = state.order.map((k) => byKey.get(k)).filter(Boolean);
+  if (restored.length === 0) return false;
+
+  answers = new Map(state.answers.filter(([k]) => byKey.has(k)));
+  questions = restored;
+  current = Math.min(Math.max(0, Number(state.current) || 0), questions.length - 1);
+  const hasSource = [...$("filterSource").options].some((o) => o.value === state.filterSource);
+  $("filterSource").value = hasSource ? state.filterSource : "";
+  $("shuffle").checked = Boolean(state.shuffle);
+  return true;
+}
+
 // ---------- 表示用の小さな部品 ----------
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -2417,6 +2466,7 @@ function buildQuestionList() {
   $("result").classList.add("hidden");
   $("quiz").classList.remove("hidden");
   render();
+  saveProgress();
 }
 
 // ---------- 1問の表示 ----------
@@ -2516,9 +2566,15 @@ $("answerBtn").addEventListener("click", () => {
   if (need > 1 && picked.length !== need) { alert(`${need}つ選択してください。`); return; }
   answers.set(keyOf(q), picked);
   render();
+  saveProgress();
 });
-$("prevBtn").addEventListener("click", () => { if (current > 0) { current--; render(); } });
-$("nextBtn").addEventListener("click", () => { if (current < questions.length - 1) { current++; render(); } });
+$("prevBtn").addEventListener("click", () => { if (current > 0) { current--; render(); saveProgress(); } });
+$("nextBtn").addEventListener("click", () => { if (current < questions.length - 1) { current++; render(); saveProgress(); } });
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("回答と進み具合をすべて消して、最初からやり直しますか？")) return;
+  answers = new Map();
+  buildQuestionList(); // 回答なし・1問目の状態で保存し直される
+});
 $("finishBtn").addEventListener("click", showResult);
 for (const id of ["filterCategory", "filterSource", "shuffle"]) $(id).addEventListener("change", buildQuestionList);
 
@@ -2533,6 +2589,7 @@ $("fileInput").addEventListener("change", async (e) => {
     // 元の問題集にはsourceFileがないので、ファイル名を入れておく（回答の記録のキーに使う）
     data.forEach((q) => allQuestions.push({ ...q, sourceFile: q.sourceFile || file.name }));
     answers = new Map();
+    storageKey = null; // 分野の進捗を、別のJSONの回答で上書きしないようにする
     document.title = file.name;
     setupFilters();
     buildQuestionList();
@@ -2560,6 +2617,7 @@ function showResult() {
       $("result").classList.add("hidden");
       $("quiz").classList.remove("hidden");
       render();
+      saveProgress();
     });
     table.append(el("tr", {}, [
       el("td", { text: shortSource(r.q.sourceFile) }),
@@ -2583,7 +2641,8 @@ function showResult() {
 }
 
 setupFilters();
-buildQuestionList();
+if (loadProgress()) render();
+else buildQuestionList();
 </script>
 </body>
 </html>
